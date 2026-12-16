@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { renderEmailPresentation } from "../../src/lib/email/presentation";
+import { renderEmailPresentation } from "../../lib/email/presentation";
 import { previewManifest } from "../lib/preview-manifest";
 
 const localeNames = {

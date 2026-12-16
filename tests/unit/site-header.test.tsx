@@ -27,9 +27,9 @@ vi.mock("@/components/app-navigation", () => ({
   },
 }));
 
-import { AppHeader } from "@/components/app-header";
+import { SiteHeader } from "@/components/site-header";
 
-describe("AppHeader", () => {
+describe("SiteHeader", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -45,11 +45,12 @@ describe("AppHeader", () => {
     });
 
     const markup = renderToStaticMarkup(
-      await AppHeader({ locale: "es", projectName: "Example Workspace" }),
+      await SiteHeader({ locale: "es", projectName: "Example Workspace" }),
     );
 
     expect(markup).toContain('<a href="/"');
-    expect(markup).toContain(">Example Workspace</a>");
+    expect(markup).toContain(">Example Workspace</span></a>");
+    expect(markup).toContain('href="#main-content"');
 
     expect(mocks.appNavigation).toHaveBeenCalledWith(
       expect.objectContaining({

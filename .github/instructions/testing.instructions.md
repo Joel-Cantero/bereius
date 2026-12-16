@@ -1,6 +1,6 @@
 ---
 description: "Use when writing or updating Vitest, Testing Library, integration, Playwright, fixture, or performance tests. Covers test placement, isolation, real database boundaries, and quality gates."
-applyTo: "tests/**,src/**/*.test.ts,src/**/*.test.tsx,vitest.config.ts,playwright.config.ts"
+applyTo: "tests/**,**/*.test.ts,**/*.test.tsx,vitest.config.ts,playwright.config.ts"
 ---
 
 # Testing

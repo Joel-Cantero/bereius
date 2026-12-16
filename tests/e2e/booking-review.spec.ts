@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 
 import { test, expect } from "@playwright/test";
 import { Pool } from "pg";
-import enMessages from "../../src/messages/en.json";
-import esMessages from "../../src/messages/es.json";
-import caMessages from "../../src/messages/ca.json";
+import enMessages from "../../messages/en.json";
+import esMessages from "../../messages/es.json";
+import caMessages from "../../messages/ca.json";
 
 import {
   cleanupAuthenticatedUsers,

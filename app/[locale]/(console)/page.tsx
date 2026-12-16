@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import type { ConsoleSection } from "@/components/console-sections";
+import type { ConsoleSection } from "@/modules/console/sections";
 import { Link } from "@/i18n/navigation";
 import { parseLoginLocale } from "@/modules/login/schema";
 import { getEnv } from "@/lib/env";

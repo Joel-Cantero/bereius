@@ -19,7 +19,7 @@ const eslintConfig = defineConfig([
     // Agent skill templates are reference material, not application source.
     ".agents/**",
     // Prisma-generated client
-    "src/generated/**",
+    "generated/**",
     // Vitest coverage report output
     "coverage/**",
   ]),

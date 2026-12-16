@@ -1,11 +1,11 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
-// Wires next-intl's request config (src/i18n/request.ts) into the build.
-const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+// Wires next-intl's request config (i18n/request.ts) into the build.
+const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 // Baseline security headers applied to every response (constitution Principle X).
-// CSP and request-specific headers are applied in src/proxy.ts. HSTS is safe in
+// CSP and request-specific headers are applied in proxy.ts. HSTS is safe in
 // dev because browsers ignore it over plain HTTP.
 const securityHeaders = [
   {

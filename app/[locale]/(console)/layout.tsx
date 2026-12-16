@@ -1,6 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 
-import { ConsoleShell } from "@/components/console-shell";
+import { ConsoleShell } from "@/modules/console/components/console-shell";
 import { parseLoginLocale } from "@/modules/login/schema";
 import { buildConsoleNavigation } from "@/modules/console/navigation";
 

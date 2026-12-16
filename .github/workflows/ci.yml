@@ -122,13 +122,13 @@ jobs:
               esac
 
               case "$file" in
-                emails/*|src/lib/email/*|tests/e2e/email-preview-catalog.spec.ts|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|tsconfig.json|.github/workflows/ci.yml)
+                emails/*|lib/email/*|tests/e2e/email-preview-catalog.spec.ts|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|tsconfig.json|.github/workflows/ci.yml)
                   email_preview=true
                   ;;
               esac
 
               case "$file" in
-                .dockerignore|docker/*|emails/*|patches/*|prisma/*|public/*|src/*|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|next.config.ts|postcss.config.mjs|prisma.config.ts|tsconfig.json|.github/workflows/ci.yml)
+                .dockerignore|docker/*|emails/*|patches/*|prisma/*|public/*|app/*|components/*|hooks/*|i18n/*|instrumentation.ts|lib/*|messages/*|modules/*|proxy.ts|server/*|types/*|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|next.config.ts|postcss.config.mjs|prisma.config.ts|tsconfig.json|.github/workflows/ci.yml)
                   images=true
                   ;;
               esac

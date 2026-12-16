@@ -20,17 +20,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Stack and architecture
 
 - Use the repository's installed stack: Next.js 16 App Router, React 19, TypeScript 6, PostgreSQL, Prisma 7, Zod 4, NextAuth 4, next-intl, Tailwind CSS 4, Vitest, and Playwright.
-- Organize product code by domain under `src/modules/<domain>`. Keep shared framework, UI, and infrastructure code in `src/app`, `src/components`, `src/lib`, or `src/server` as appropriate.
-- Preserve the normal dependency direction: client UI -> API route or Server Action -> domain service -> `src/lib/db.ts`/Prisma. Server Components may call server-only domain services directly.
+- Organize product code by domain under `modules/<domain>`. Keep shared framework, UI, and infrastructure code in `app`, `components`, `lib`, or `server` as appropriate.
+- Preserve the normal dependency direction: client UI -> API route or Server Action -> domain service -> `lib/db.ts`/Prisma. Server Components may call server-only domain services directly.
 - Keep client components free of Prisma, secrets, Node-only modules, and server-only services. Mark server-only modules with `import "server-only"`.
-- Use the `@/*` path alias for imports from `src/*`.
+- Use the `@/*` path alias for imports from the repository root.
 
 ## Project conventions
 
 - Validate untrusted input at the boundary with Zod. Never trust client-supplied identity, authorization, locale, role, or ownership data.
-- Keep UI copy in `src/messages/<locale>.json`; preserve English, Spanish, and Catalan catalogs together. Use the locale-aware helpers in `src/i18n` for application navigation.
-- Read runtime configuration through `src/lib/env.ts`. Never commit secrets or add credentials to source, logs, images, or fixtures.
-- Use the structured server logger from `src/lib/logger.ts`, preserving redaction and request correlation. Do not import it into Edge Runtime code such as `src/proxy.ts`.
+- Keep UI copy in `messages/<locale>.json`; preserve English, Spanish, and Catalan catalogs together. Use the locale-aware helpers in `i18n` for application navigation.
+- Read runtime configuration through `lib/env.ts`. Never commit secrets or add credentials to source, logs, images, or fixtures.
+- Use the structured server logger from `lib/logger.ts`, preserving redaction and request correlation. Do not import it into Edge Runtime code such as `proxy.ts`.
 - Make database changes through `prisma/schema.prisma` and a new forward-only migration. Do not rewrite migrations that may have been applied.
 - Prefer the nearest existing implementation and focused tests as the pattern for a change. Do not introduce a new abstraction unless it removes concrete complexity or matches an established boundary.
 

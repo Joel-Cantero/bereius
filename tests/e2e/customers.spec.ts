@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { Pool } from "pg";
-import en from "../../src/messages/en.json";
-import es from "../../src/messages/es.json";
-import ca from "../../src/messages/ca.json";
+import en from "../../messages/en.json";
+import es from "../../messages/es.json";
+import ca from "../../messages/ca.json";
 import { seedAuthenticatedUser, installAuthSessionCookie, cleanupAuthenticatedUsers } from "./helpers/authenticated-user";
 
 test.describe.configure({ mode: "serial" });

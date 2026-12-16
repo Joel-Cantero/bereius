@@ -89,6 +89,15 @@ the mandatory `before_specify` hook stops without creating a branch.
 
 ## Architecture
 
+The application follows the template's App Router organization at the repository root.
+The localized layout composes [`SiteHeader`](components/site-header.tsx) and
+[`SiteFooter`](components/site-footer.tsx). Route groups under
+[`app/[locale]`](app/%5Blocale%5D) separate account entry (`(auth)`),
+policies (`(legal)`), and the workspace (`(console)`) without changing public
+URLs. Reusable UI primitives live in [`components/ui`](components/ui);
+the workspace sidebar and its permission-aware navigation live in
+[`modules/console`](modules/console), alongside the other domain modules.
+
 ```
 Development                     Production
 -----------                     ----------
@@ -234,11 +243,11 @@ part of forward recovery and must remain reusable by later valid submissions.
 
 ## Booking pipeline
 
-The booking module (`src/modules/booking`) replaces the retired n8n workflow. Requests arrive from
+The booking module (`modules/booking`) replaces the retired n8n workflow. Requests arrive from
 the public Gravity Forms form, are reviewed on screen, and become a Holded contact and estimate
 on approval. A bank-backed payment selection creates the linked reserve invoice.
 
-- **No new service.** A scheduler starts from [`src/instrumentation.ts`](src/instrumentation.ts) in
+- **No new service.** A scheduler starts from [`instrumentation.ts`](instrumentation.ts) in
   every Node instance and runs the hourly Gravity Forms intake and the outbox drain. Unpaid bookings
   remain awaiting payment after their deadline. Jobs are claimed atomically in PostgreSQL, so
   running more than one instance is safe.

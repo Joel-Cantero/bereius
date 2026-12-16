@@ -1,5 +1,6 @@
 import { defineConfig } from "vitest/config";
-import { fileURLToPath } from "node:url";
+
+const applicationDirectories = "{app,components,hooks,i18n,lib,messages,modules,server,types}";
 
 // Vitest config for unit/component tests (constitution Principle XII).
 // JSX is transformed by esbuild using tsconfig's "jsx": "react-jsx".
@@ -16,7 +17,7 @@ export default defineConfig({
           fileParallelism: true,
           include: [
             "tests/unit/**/*.{test,spec}.{ts,tsx}",
-            "src/**/*.{test,spec}.{ts,tsx}",
+            `${applicationDirectories}/**/*.{test,spec}.{ts,tsx}`,
           ],
         },
       },
@@ -32,17 +33,16 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: process.env.CI ? ["text"] : ["text", "html", "lcov"],
-      include: ["src/**/*.{ts,tsx}"],
+      include: [`${applicationDirectories}/**/*.{ts,tsx}`, "instrumentation.ts", "proxy.ts"],
       exclude: [
-        "src/generated/**",
-        "src/**/*.d.ts",
-        "src/**/*.{test,spec}.{ts,tsx}",
+        "**/*.d.ts",
+        "**/*.{test,spec}.{ts,tsx}",
         // Framework composition roots are exercised against the production
         // standalone artifact by Playwright; unit coverage tracks app logic.
-        "src/app/\\[locale\\]/**",
-        "src/i18n/navigation.ts",
-        "src/i18n/request.ts",
-        "src/lib/db.ts",
+        "app/\\[locale\\]/**",
+        "i18n/navigation.ts",
+        "i18n/request.ts",
+        "lib/db.ts",
       ],
       thresholds: {
         statements: 80,
@@ -54,7 +54,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      "@": import.meta.dirname,
     },
   },
 });

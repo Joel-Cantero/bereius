@@ -53,7 +53,7 @@ pnpm-debug.log*
 /backups
 
 # prisma generated client
-/src/generated
+/generated
 
 # vercel
 .vercel

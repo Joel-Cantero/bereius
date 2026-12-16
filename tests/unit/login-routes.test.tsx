@@ -57,8 +57,8 @@ vi.mock("@/modules/login/components/login-form", () => ({
 
 import LoginErrorPage, {
   generateMetadata as generateErrorMetadata,
-} from "@/app/[locale]/login/error/page";
-import LoginPage, { generateMetadata } from "@/app/[locale]/login/page";
+} from "@/app/[locale]/(auth)/login/error/page";
+import LoginPage, { generateMetadata } from "@/app/[locale]/(auth)/login/page";
 
 describe("localized login routes", () => {
   beforeEach(() => {

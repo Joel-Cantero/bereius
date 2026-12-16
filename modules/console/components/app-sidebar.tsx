@@ -17,8 +17,8 @@ import {
   type ConsoleLink,
   type ConsoleSection,
   type ConsoleUser,
-} from "@/components/console-sections";
-import { NavUser } from "@/components/nav-user";
+} from "@/modules/console/sections";
+import { NavUser } from "@/modules/console/components/nav-user";
 import { Link, usePathname } from "@/i18n/navigation";
 
 export function AppSidebar({

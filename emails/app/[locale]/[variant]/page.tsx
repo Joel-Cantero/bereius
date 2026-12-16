@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 
-import { renderEmailPresentation } from "../../../../src/lib/email/presentation";
+import { renderEmailPresentation } from "../../../../lib/email/presentation";
 import { PreviewInspector } from "../../../components/preview-inspector";
 import {
   findPreviewEntry,

@@ -154,7 +154,7 @@ describe("createPersonalDataExportRegistry", () => {
   it("contains no filesystem, model, or glob auto-discovery", async () => {
     const source = await readFile(
       new URL(
-        "../../src/modules/account/data-export/registry.ts",
+        "../../modules/account/data-export/registry.ts",
         import.meta.url,
       ),
       "utf8",

@@ -30,7 +30,7 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
-import { AppFooter } from "@/components/app-footer";
+import { SiteFooter } from "@/components/site-footer";
 
 type Locale = keyof typeof catalogs;
 type Namespace = "Footer" | "Policies";
@@ -70,11 +70,11 @@ function installTranslations() {
 
 async function renderFooter(locale: Locale) {
   document.body.innerHTML = renderToStaticMarkup(
-    await AppFooter({ locale, supportEmail: "support@example.test" }),
+    await SiteFooter({ locale, projectName: "Example Workspace", supportEmail: "support@example.test" }),
   );
 }
 
-describe("AppFooter", () => {
+describe("SiteFooter", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     installTranslations();
@@ -93,6 +93,7 @@ describe("AppFooter", () => {
     });
 
     expect(screen.getAllByRole("contentinfo")).toHaveLength(1);
+    expect(within(footer).getByText("Example Workspace")).toBeVisible();
     expect(within(footer).getAllByRole("navigation")).toHaveLength(1);
     expect(within(navigation).getByRole("list")).toBeInTheDocument();
     expect(within(navigation).getAllByRole("listitem")).toHaveLength(2);

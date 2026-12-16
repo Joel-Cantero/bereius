@@ -54,13 +54,13 @@ vi.mock("@/modules/signup/components/signup-form", () => ({
 
 import PrivacyPage, {
   generateMetadata as generatePrivacyMetadata,
-} from "@/app/[locale]/privacy/page";
+} from "@/app/[locale]/(legal)/privacy/page";
 import SignupPage, {
   generateMetadata as generateSignupMetadata,
-} from "@/app/[locale]/signup/page";
+} from "@/app/[locale]/(auth)/signup/page";
 import TermsPage, {
   generateMetadata as generateTermsMetadata,
-} from "@/app/[locale]/terms/page";
+} from "@/app/[locale]/(legal)/terms/page";
 
 describe("localized signup routes", () => {
   beforeEach(() => {

@@ -5,14 +5,14 @@ This module owns the localized authenticated account profile feature.
 ## Base UI and Avatar primitive
 
 - The repository already includes `@base-ui/react`; no package installation is required.
-- The profile avatar uses a local shadcn-compatible primitive in `src/components/ui/avatar.tsx`.
+- The profile avatar uses a local shadcn-compatible primitive in `components/ui/avatar.tsx`.
 
 ## Ownership and boundaries
 
-- Domain behavior lives inside `src/modules/account`.
+- Domain behavior lives inside `modules/account`.
 - Server-only profile reads and writes live in `service.ts` and `actions/update-profile.ts`.
 - Client interactivity is isolated to `components/profile-form.tsx`.
-- Shared routing and metadata composition stay in localized `src/app/[locale]` routes.
+- Shared routing and metadata composition stay in localized `app/[locale]` routes.
 
 ## Mutation scope and API constraints
 

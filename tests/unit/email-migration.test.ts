@@ -4,6 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
+import { applicationFiles } from "../helpers/application-files";
 
 const root = process.cwd();
 
@@ -78,11 +79,11 @@ describe("completed HTTP email migration", () => {
   });
 
   it("keeps SMTP out of the account email path", async () => {
-    // The booking channel under src/lib/mail sends as the organisation's own
+    // The booking channel under lib/mail sends as the organisation's own
     // mailbox and is never a fallback for account mail, which is what FR-043 of
     // the HTTP provider migration forbids.
-    const bookingChannel = path.join(root, "src/lib/mail");
-    const sourceFiles = (await filesUnder(path.join(root, "src")))
+    const bookingChannel = path.join(root, "lib/mail");
+    const sourceFiles = (await applicationFiles())
       .filter((file) => /\.(?:ts|tsx)$/.test(file))
       .filter((file) => !file.startsWith(bookingChannel + path.sep));
     const e2eFiles = (await filesUnder(path.join(root, "tests/e2e"))).filter((file) =>
@@ -95,7 +96,7 @@ describe("completed HTTP email migration", () => {
   });
 
   it("keeps the account email providers free of any SMTP transport", async () => {
-    const providerFiles = (await filesUnder(path.join(root, "src/lib/email"))).filter(
+    const providerFiles = (await filesUnder(path.join(root, "lib/email"))).filter(
       (file) => /\.(?:ts|tsx)$/.test(file),
     );
     const source = await combinedContents(providerFiles);
@@ -136,13 +137,13 @@ describe("completed HTTP email migration", () => {
   });
 
   it("adds no provider webhook or runtime endpoint override", async () => {
-    const appFiles = await filesUnder(path.join(root, "src/app"));
+    const appFiles = await filesUnder(path.join(root, "app"));
     expect(appFiles.map((file) => path.relative(root, file))).not.toEqual(
       expect.arrayContaining([expect.stringMatching(/webhook/i)]),
     );
 
     const source = await combinedContents(
-      (await filesUnder(path.join(root, "src"))).filter((file) => /\.(?:ts|tsx)$/.test(file)),
+      await applicationFiles(),
     );
     expect(source).not.toMatch(
       /process\.env\.(?:MAIL|BREVO|MAILJET|PROVIDER)_(?:API_)?(?:URL|ENDPOINT)/,

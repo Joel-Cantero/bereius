@@ -2,8 +2,8 @@ import type {
   EmailLocale,
   EmailPresentationRequest,
   EmailVariant,
-} from "../../src/lib/email/presentation";
-import { validateEmailBrand } from "../../src/lib/email/presentation";
+} from "../../lib/email/presentation";
+import { validateEmailBrand } from "../../lib/email/presentation";
 
 const projectName = process.env.PROJECT_NAME ?? "Example Workspace";
 

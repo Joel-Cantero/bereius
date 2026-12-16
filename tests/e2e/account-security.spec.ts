@@ -8,9 +8,9 @@ import {
 import { source as axeSource } from "axe-core";
 import { Pool } from "pg";
 
-import caMessages from "../../src/messages/ca.json";
-import enMessages from "../../src/messages/en.json";
-import esMessages from "../../src/messages/es.json";
+import caMessages from "../../messages/ca.json";
+import enMessages from "../../messages/en.json";
+import esMessages from "../../messages/es.json";
 
 import {
   cleanupAuthenticatedUsers,

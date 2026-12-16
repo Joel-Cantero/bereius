@@ -6,9 +6,9 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
-import { AppFooter } from "@/components/app-footer";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import { AuthInitializer } from "@/modules/login/components/amplify-auth";
-import { AppHeader } from "@/components/app-header";
 import { ThemeProvider } from "@/components/theme-provider";
 import { routing } from "@/i18n/routing";
 import { getEnv } from "@/lib/env";
@@ -87,10 +87,10 @@ export default async function LocaleLayout({
           disableTransitionOnChange
           nonce={nonce}
         >
-          {/* Messages/locale are inherited from src/i18n/request.ts. */}
+          {/* Messages/locale are inherited from i18n/request.ts. */}
           <NextIntlClientProvider>
             {AMPLIFY && <AuthInitializer config={AMPLIFY} />}
-            <AppHeader locale={locale} projectName={BRAND.productName} />
+            <SiteHeader locale={locale} projectName={BRAND.productName} />
             <div
               id="main-content"
               tabIndex={-1}
@@ -98,7 +98,7 @@ export default async function LocaleLayout({
             >
               {children}
             </div>
-            <AppFooter locale={locale} supportEmail={BRAND.supportEmail} />
+            <SiteFooter locale={locale} projectName={BRAND.productName} supportEmail={BRAND.supportEmail} />
           </NextIntlClientProvider>
         </ThemeProvider>
       </body>

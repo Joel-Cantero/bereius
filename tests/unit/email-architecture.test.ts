@@ -4,6 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
+import { applicationFiles } from "../helpers/application-files";
 
 const root = process.cwd();
 
@@ -33,13 +34,13 @@ describe("transactional email architecture", () => {
       lockfile.indexOf("packages:"),
     );
     const renderSource = await readFile(
-      path.join(root, "src/lib/email/presentation/render.tsx"),
+      path.join(root, "lib/email/presentation/render.tsx"),
       "utf8",
     );
     const componentSource = await readFile(
       path.join(
         root,
-        "src/lib/email/presentation/components/email-document.tsx",
+        "lib/email/presentation/components/email-document.tsx",
       ),
       "utf8",
     );
@@ -79,9 +80,7 @@ describe("transactional email architecture", () => {
   });
 
   it("keeps the preview project out of application imports and the runner image", async () => {
-    const sourceFiles = (await filesUnder(path.join(root, "src"))).filter(
-      (file) => /\.(?:ts|tsx)$/u.test(file),
-    );
+    const sourceFiles = await applicationFiles();
     const applicationSource = (
       await Promise.all(sourceFiles.map((file) => readFile(file, "utf8")))
     ).join("\n");
@@ -117,7 +116,7 @@ describe("transactional email architecture", () => {
 
   it("keeps application UI primitives out of transactional email markup", async () => {
     const presentationFiles = (
-      await filesUnder(path.join(root, "src/lib/email/presentation"))
+      await filesUnder(path.join(root, "lib/email/presentation"))
     ).filter((file) => /\.(?:ts|tsx)$/u.test(file));
     const presentationSource = (
       await Promise.all(presentationFiles.map((file) => readFile(file, "utf8")))
@@ -139,7 +138,7 @@ describe("transactional email architecture", () => {
       "generic-confirmation.tsx",
     ];
     const templateFiles = await filesUnder(
-      path.join(root, "src/lib/email/presentation/templates"),
+      path.join(root, "lib/email/presentation/templates"),
     );
     expect(templateFiles.map((file) => path.basename(file))).toEqual(
       expect.arrayContaining(futureTemplates),
@@ -153,11 +152,8 @@ describe("transactional email architecture", () => {
       "securityAlert",
       "genericConfirmation",
     ];
-    const productionFiles = (
-      await filesUnder(path.join(root, "src"))
-    ).filter(
+    const productionFiles = (await applicationFiles()).filter(
       (file) =>
-        /\.(?:ts|tsx)$/u.test(file) &&
         !file.includes(`${path.sep}lib${path.sep}email${path.sep}presentation${path.sep}`),
     );
     for (const file of productionFiles) {
@@ -170,7 +166,7 @@ describe("transactional email architecture", () => {
     }
 
     const deliveryBoundary = await readFile(
-      path.join(root, "src/lib/email/index.ts"),
+      path.join(root, "lib/email/index.ts"),
       "utf8",
     );
     expect(deliveryBoundary).not.toMatch(
@@ -179,7 +175,7 @@ describe("transactional email architecture", () => {
   });
 
   it("exposes no provider webhook route or administrative delivery view", async () => {
-    const appFiles = await filesUnder(path.join(root, "src/app"));
+    const appFiles = await filesUnder(path.join(root, "app"));
     const relativePaths = appFiles.map((file) => path.relative(root, file));
 
     expect(relativePaths.filter((file) => /webhook/i.test(file))).toEqual([]);
@@ -200,9 +196,7 @@ describe("transactional email architecture", () => {
   });
 
   it("keeps provider endpoints fixed in source code", async () => {
-    const sourceFiles = (await filesUnder(path.join(root, "src"))).filter((file) =>
-      /\.(?:ts|tsx)$/.test(file),
-    );
+    const sourceFiles = await applicationFiles();
     const source = (
       await Promise.all(sourceFiles.map((file) => readFile(file, "utf8")))
     ).join("\n");
@@ -251,13 +245,17 @@ describe("transactional email architecture", () => {
       const relativePath = path.relative(previewRoot, file);
       const applicationImports = [
         ...source.matchAll(
-          /(?:from\s+|import\s*\()\s*["']([^"']*(?:src\/|@\/)[^"']*)["']/gu,
+          /(?:from\s+|import\s*\()\s*["']((?:\.\.?\/|@\/)[^"']*)["']/gu,
         ),
       ].map((match) => match[1]);
 
       for (const specifier of applicationImports) {
-        expect(specifier, path.relative(root, file)).toMatch(
-          /(?:^@\/lib\/email\/presentation(?:\/|$)|src\/lib\/email\/presentation(?:\/|$))/u,
+        const target = specifier.startsWith("@/")
+          ? path.resolve(root, specifier.slice(2))
+          : path.resolve(path.dirname(file), specifier);
+        if (!path.relative(previewRoot, target).startsWith("..")) continue;
+        expect(path.relative(root, target).split(path.sep).join("/"), relativePath).toMatch(
+          /^lib\/email\/presentation(?:\/|$)/u,
         );
       }
       const environmentReads = [

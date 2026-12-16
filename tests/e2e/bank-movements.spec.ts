@@ -3,9 +3,9 @@ import { createCipheriv, randomBytes, randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { Pool } from "pg";
 
-import caMessages from "../../src/messages/ca.json";
-import enMessages from "../../src/messages/en.json";
-import esMessages from "../../src/messages/es.json";
+import caMessages from "../../messages/ca.json";
+import enMessages from "../../messages/en.json";
+import esMessages from "../../messages/es.json";
 
 import {
   cleanupAuthenticatedUsers,

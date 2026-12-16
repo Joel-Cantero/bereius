@@ -15,7 +15,7 @@ import { getRequestId } from "@/lib/request-context";
 // For readable local logs, pipe through pino-pretty: `pnpm dev | pnpm exec pino-pretty`.
 //
 // NOTE: this module is server-only and relies on Node APIs — do NOT import it
-// from the edge runtime (e.g. `src/proxy.ts`); use `console` there instead.
+// from the edge runtime (e.g. `proxy.ts`); use `console` there instead.
 export function createLogger(
   envSource: NodeJS.ProcessEnv = process.env,
   destination?: DestinationStream,

@@ -1,12 +1,13 @@
 // @vitest-environment node
 
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
+import { applicationFiles } from "../helpers/application-files";
 
 const root = process.cwd();
-const HEALTH_ROUTE = "src/app/api/health/route.ts";
+const HEALTH_ROUTE = "app/api/health/route.ts";
 
 type BoundaryRule = "A" | "B" | "C" | "D";
 
@@ -52,22 +53,22 @@ function isDomainServiceModule(specifier: string) {
 }
 
 function isApiRoute(relativePath: string) {
-  return /^src\/app\/api\/(?:.+\/)?route\.ts$/u.test(relativePath);
+  return /^app\/api\/(?:.+\/)?route\.ts$/u.test(relativePath);
 }
 
 function isDomainService(relativePath: string) {
   return (
-    /^src\/modules\/.+\/service\.ts$/u.test(relativePath) ||
-    /^src\/modules\/.+\/services\/.+\.tsx?$/u.test(relativePath)
+    /^modules\/.+\/service\.ts$/u.test(relativePath) ||
+    /^modules\/.+\/services\/.+\.tsx?$/u.test(relativePath)
   );
 }
 
 function isPublicModuleTypes(relativePath: string) {
-  return /^src\/modules\/.+\/types\.ts$/u.test(relativePath);
+  return /^modules\/.+\/types\.ts$/u.test(relativePath);
 }
 
 function isBankingClientPath(relativePath: string) {
-  return /^src\/modules\/banking\/components\/.+\.tsx?$/u.test(relativePath);
+  return /^modules\/banking\/components\/.+\.tsx?$/u.test(relativePath);
 }
 
 function isBankingPrivateServerModule(specifier: string) {
@@ -180,23 +181,8 @@ function formatViolations(violations: readonly BoundaryViolation[]) {
   );
 }
 
-async function sourceFilesUnder(directory: string): Promise<string[]> {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const nested = await Promise.all(
-    entries.map((entry) => {
-      const entryPath = path.join(directory, entry.name);
-      if (entry.isDirectory()) {
-        // Generated persistence contracts are infrastructure, not application layers.
-        return entry.name === "generated" ? [] : sourceFilesUnder(entryPath);
-      }
-      return /\.tsx?$/u.test(entry.name) ? [entryPath] : [];
-    }),
-  );
-  return nested.flat();
-}
-
 async function readApplicationSources(): Promise<SourceFile[]> {
-  const files = await sourceFilesUnder(path.join(root, "src"));
+  const files = await applicationFiles();
   return await Promise.all(
     files.map(async (file) => ({
       path: toWorkspacePath(file),
@@ -213,7 +199,7 @@ const fixtures: readonly {
   {
     name: "rejects a product route that reads persistence directly",
     file: {
-      path: "src/app/api/signup/activate/route.ts",
+      path: "app/api/signup/activate/route.ts",
       source: `import { db } from "@/lib/db";\nexport async function GET() {\n  await db.user.findFirst();\n  return Response.json({ status: "ok" });\n}\n`,
     },
     expected: ["A"],
@@ -221,7 +207,7 @@ const fixtures: readonly {
   {
     name: "rejects a product route that imports generated persistence contracts",
     file: {
-      path: "src/app/api/account/deletion/verify/route.ts",
+      path: "app/api/account/deletion/verify/route.ts",
       source: `import { UserStatus } from "@/generated/prisma/client";\nexport const status = UserStatus.ACTIVE;\n`,
     },
     expected: ["A"],
@@ -237,7 +223,7 @@ const fixtures: readonly {
   {
     name: "rejects a domain service that constructs a response",
     file: {
-      path: "src/modules/login/service.ts",
+      path: "modules/login/service.ts",
       source: `import "server-only";\nexport async function accepted() {\n  return Response.json({ status: "accepted" });\n}\n`,
     },
     expected: ["B"],
@@ -245,7 +231,7 @@ const fixtures: readonly {
   {
     name: "rejects a nested domain service that constructs a Next response",
     file: {
-      path: "src/modules/account/services/export.ts",
+      path: "modules/account/services/export.ts",
       source: `import { NextResponse } from "next/server";\nexport function build() {\n  return NextResponse.next();\n}\n`,
     },
     expected: ["B"],
@@ -253,7 +239,7 @@ const fixtures: readonly {
   {
     name: "allows a domain service that returns a domain result",
     file: {
-      path: "src/modules/signup/service.ts",
+      path: "modules/signup/service.ts",
       source: `import "server-only";\nimport { db } from "@/lib/db";\nexport async function preflight() {\n  await db.verificationToken.findUnique({ where: { token: "hash" } });\n  return { status: "eligible" } as const;\n}\n`,
     },
     expected: [],
@@ -261,7 +247,7 @@ const fixtures: readonly {
   {
     name: "rejects public module types that depend on persistence",
     file: {
-      path: "src/modules/account/data-export/types.ts",
+      path: "modules/account/data-export/types.ts",
       source: `import type { Prisma } from "@/generated/prisma/client";\nexport type Context = { transaction: Prisma.TransactionClient };\n`,
     },
     expected: ["C"],
@@ -269,7 +255,7 @@ const fixtures: readonly {
   {
     name: "allows a server-only internal type module to depend on persistence",
     file: {
-      path: "src/modules/account/data-export/internal-types.ts",
+      path: "modules/account/data-export/internal-types.ts",
       source: `import "server-only";\nimport type { Prisma } from "@/generated/prisma/client";\nexport type Context = { transaction: Prisma.TransactionClient };\n`,
     },
     expected: [],
@@ -277,7 +263,7 @@ const fixtures: readonly {
   {
     name: "rejects a client module that imports a domain service",
     file: {
-      path: "src/modules/account/data-export/components/data-export-panel.tsx",
+      path: "modules/account/data-export/components/data-export-panel.tsx",
       source: `"use client";\n\nimport { requestExport } from "@/modules/account/data-export/service";\nexport function Panel() {\n  return requestExport;\n}\n`,
     },
     expected: ["D"],
@@ -285,7 +271,7 @@ const fixtures: readonly {
   {
     name: "rejects a client module that imports persistence behind a leading comment",
     file: {
-      path: "src/components/account/session-list.tsx",
+      path: "components/account/session-list.tsx",
       source: `// Client island rendered by the account page.\n"use client";\n\nimport { db } from "@/lib/db";\nexport const client = db;\n`,
     },
     expected: ["D"],
@@ -293,7 +279,7 @@ const fixtures: readonly {
   {
     name: "allows a client module that imports public serializable types",
     file: {
-      path: "src/modules/account/data-export/components/panel.tsx",
+      path: "modules/account/data-export/components/panel.tsx",
       source: `"use client";\n\nimport type { PersonalDataExportCommand } from "@/modules/account/data-export/types";\nexport function Panel(props: { command: PersonalDataExportCommand }) {\n  return props.command;\n}\n`,
     },
     expected: [],
@@ -301,7 +287,7 @@ const fixtures: readonly {
   {
     name: "rejects a banking client that imports runtime credentials",
     file: {
-      path: "src/modules/banking/components/private-panel.tsx",
+      path: "modules/banking/components/private-panel.tsx",
       source: `"use client";\n\nimport { getEnv } from "@/lib/env";\nexport const secret = getEnv;\n`,
     },
     expected: ["D"],
@@ -309,7 +295,7 @@ const fixtures: readonly {
   {
     name: "rejects a banking client that imports secret storage",
     file: {
-      path: "src/modules/banking/components/private-panel.tsx",
+      path: "modules/banking/components/private-panel.tsx",
       source: `"use client";\n\nimport { openSecret } from "@/lib/booking/secrets";\nexport const secret = openSecret;\n`,
     },
     expected: ["D"],
@@ -317,7 +303,7 @@ const fixtures: readonly {
   {
     name: "rejects a banking client that imports the provider client",
     file: {
-      path: "src/modules/banking/components/private-panel.tsx",
+      path: "modules/banking/components/private-panel.tsx",
       source: `"use client";\n\nimport { createHoldedClient } from "@/lib/holded/client";\nexport const provider = createHoldedClient;\n`,
     },
     expected: ["D"],
@@ -325,7 +311,7 @@ const fixtures: readonly {
   {
     name: "rejects a banking client that imports a server action module",
     file: {
-      path: "src/modules/banking/components/private-panel.tsx",
+      path: "modules/banking/components/private-panel.tsx",
       source: `"use client";\n\nimport type { BankSyncActionState } from "@/modules/banking/actions/synchronization";\nexport type State = BankSyncActionState;\n`,
     },
     expected: ["D"],
@@ -333,7 +319,7 @@ const fixtures: readonly {
   {
     name: "allows a banking client to import its public contracts",
     file: {
-      path: "src/modules/banking/components/public-panel.tsx",
+      path: "modules/banking/components/public-panel.tsx",
       source: `"use client";\n\nimport type { BankSyncActionState } from "@/modules/banking/types";\nexport type State = BankSyncActionState;\n`,
     },
     expected: [],
@@ -341,7 +327,7 @@ const fixtures: readonly {
   {
     name: "allows a Server Component to call a domain service",
     file: {
-      path: "src/app/[locale]/account/data/page.tsx",
+      path: "app/[locale]/account/data/page.tsx",
       source: `import { getPersonalDataExportAuthorization } from "@/modules/account/data-export/service";\nexport default async function Page() {\n  return await getPersonalDataExportAuthorization();\n}\n`,
     },
     expected: [],

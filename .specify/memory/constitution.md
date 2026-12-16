@@ -1,8 +1,11 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.8.0 → 1.8.1 (route-classification clarification)
-Ratified: 2026-07-10 | Last amended: 2026-08-27
+Version change: 1.8.1 → 1.8.2 (project layout)
+Ratified: 2026-07-10 | Last amended: 2026-12-16
+
+1.8.2 — Align source paths with the Amplify template's repository-root layout.
+Domain ownership, shared layers and runtime boundaries remain unchanged.
 
 1.8.1 — Classified privacy, terms, authentication, account, account-deleted, and transient error
 pages as non-indexable by default. Required `X-Robots-Tag` for non-HTML API responses and clarified
@@ -507,10 +510,10 @@ Organize application code by domain. The default structure MUST be domain-based 
 infrastructure kept in the common layers:
 
 - **Default: domain modules.** Each business domain lives in its own module under
-  `src/modules/<domain>/` with its own UI, server actions, services, types, and tests.
+  `modules/<domain>/` with its own UI, server actions, services, types, and tests.
 - **Shared stays shared.** Cross-cutting code (UI primitives, `db`, `auth`, validation, helpers,
-  app shell, routing) remains in the shared locations (`src/app`, `src/components`, `src/lib`,
-  `src/server`) and is NOT duplicated into domain modules.
+  app shell, routing) remains in the shared locations (`app`, `components`, `lib`,
+  `server`) and is NOT duplicated into domain modules.
 - **Keep modules cohesive.** A module should encapsulate the full behavior of one domain rather than
   spreading its concerns across unrelated folders.
 
@@ -523,13 +526,13 @@ hardcoded in components.
   locales are added by extending the routing config and message catalogs.
 - **URL scheme**: the default locale has NO prefix; the others are prefixed (`localePrefix:
   as-needed`). English is `/dashboard`, Spanish is `/es/dashboard`, Catalan is `/ca/dashboard`.
-- **Routing** is handled by the `next-intl` middleware in the Next.js proxy file (`src/proxy.ts`),
+- **Routing** is handled by the `next-intl` middleware in the Next.js proxy file (`proxy.ts`),
   which resolves the active locale from the URL prefix, then the `NEXT_LOCALE` cookie, then
   `Accept-Language`.
-- **Structure**: localized pages live under `src/app/[locale]/`; i18n config lives in `src/i18n/`
-  (`routing`, `request`, `navigation`); message catalogs live in `src/messages/<locale>.json`.
+- **Structure**: localized pages live under `app/[locale]/`; i18n config lives in `i18n/`
+  (`routing`, `request`, `navigation`); message catalogs live in `messages/<locale>.json`.
 - **API routes are NOT localized** and stay outside the `[locale]` segment.
-- Use the locale-aware `Link`/`redirect` from `src/i18n/navigation.ts` instead of `next/link` /
+- Use the locale-aware `Link`/`redirect` from `i18n/navigation.ts` instead of `next/link` /
   `next/navigation`.
 
 ## Default Technology Choices
@@ -644,4 +647,4 @@ equivalent, documented exception).
 **Scope**: Self-hosted Docker web applications for Raspberry Pi, VPS, and small production
 deployments.
 
-**Version**: 1.8.1 | **Ratified**: 2026-07-10 | **Last Amended**: 2026-08-27
+**Version**: 1.8.2 | **Ratified**: 2026-07-10 | **Last Amended**: 2026-12-16

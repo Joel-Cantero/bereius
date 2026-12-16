@@ -77,11 +77,11 @@ specs/[YYYYMMDD-english-feature-name]/
   per the constitution. Adjust only the paths a feature actually adds or changes.
   Do NOT split frontend/backend - Next.js combines them in the `app` container
   (constitution Principle II). Organize business code by domain under
-  src/modules/<domain>/; shared code stays in app/, components/, lib/, and server/.
+  modules/<domain>/; shared code stays in app/, components/, lib/, and server/.
 -->
 
 ```text
-src/
+.
 |-- app/                    # Next.js App Router: UI, layouts, pages
 |   |-- api/                # Route handlers (REST/webhooks/health)
 |   `-- globals.css         # Tailwind/global styles
@@ -124,7 +124,7 @@ routes + Server Actions + auth), a one-shot `migrate` service that applies Prism
 (ingress) + `internal` (private) networks (`worker` optional). In development, `docker-compose.yml`
 runs only the `db`; the app runs on the host via `pnpm dev`. Frontend and backend are intentionally
 NOT split (constitution Principle II). Business behavior is organized in cohesive domain modules
-under `src/modules/<domain>/`; cross-cutting infrastructure remains in `app`/`components`/`server`/
+under `modules/<domain>/`; cross-cutting infrastructure remains in `app`/`components`/`server`/
 `lib` and is not duplicated into modules.
 
 ## Complexity Tracking

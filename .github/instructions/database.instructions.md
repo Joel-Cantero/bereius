@@ -1,13 +1,13 @@
 ---
 description: "Use when changing Prisma schema, PostgreSQL persistence, transactions, migrations, database services, rate limits, or data lifecycle behavior. Covers Prisma 7 and forward-only migration safety."
-applyTo: "prisma/**,prisma.config.ts,src/lib/db.ts,src/modules/**/service.ts,src/modules/**/services/**"
+applyTo: "prisma/**,prisma.config.ts,lib/db.ts,modules/**/service.ts,modules/**/services/**"
 ---
 
 # Database and Persistence
 
 - Use the installed Prisma 7 APIs and `@prisma/adapter-pg`. Import the generated client from `@/generated/prisma/client`; do not assume older Prisma engine or configuration conventions.
-- Keep the datasource URL in `prisma.config.ts` and runtime configuration in `src/lib/env.ts`. Never place credentials in the schema, migration SQL, source, logs, or fixtures.
-- Access the application client through `src/lib/db.ts`; do not instantiate additional `PrismaClient` objects in product code.
+- Keep the datasource URL in `prisma.config.ts` and runtime configuration in `lib/env.ts`. Never place credentials in the schema, migration SQL, source, logs, or fixtures.
+- Access the application client through `lib/db.ts`; do not instantiate additional `PrismaClient` objects in product code.
 - Keep Prisma access in server-only infrastructure and domain services. Return domain-shaped data or explicit projections rather than leaking broad records into client code.
 - Select only fields required by the caller, especially for users, sessions, tokens, policy acceptances, and exports.
 - Use transactions for state transitions that must remain atomic. Preserve existing advisory locks and concurrency controls when changing signup, token, session, deletion, or export workflows.

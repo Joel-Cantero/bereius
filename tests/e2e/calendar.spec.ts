@@ -1,9 +1,9 @@
 import { createCipheriv, randomBytes, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { Pool } from "pg";
-import en from "../../src/messages/en.json";
-import es from "../../src/messages/es.json";
-import ca from "../../src/messages/ca.json";
+import en from "../../messages/en.json";
+import es from "../../messages/es.json";
+import ca from "../../messages/ca.json";
 import { cleanupAuthenticatedUsers, installAuthSessionCookie, seedAuthenticatedUser } from "./helpers/authenticated-user";
 
 test.describe.configure({ mode: "serial" });

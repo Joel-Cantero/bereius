@@ -45,7 +45,8 @@ export function AppNavigation({
   return (
     <NavigationMenu
       aria-label={labels.ariaLabel}
-      className="min-w-0 max-w-full justify-end"
+      align="end"
+      className="shrink-0 justify-end"
     >
       <NavigationMenuList className="w-auto flex-nowrap justify-end">
         {/* Signed-in users reach their account through the console sidebar. */}

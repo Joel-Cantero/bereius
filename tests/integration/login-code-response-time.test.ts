@@ -24,7 +24,7 @@ const integrationPrefix = "integration-login-code-timing";
 const projectName = getTestProjectName();
 const secret = "integration-auth-secret-at-least-32-chars";
 
-// Matches the accepted-response envelope in src/modules/login/service.ts.
+// Matches the accepted-response envelope in modules/login/service.ts.
 const FLOOR_MS = 500;
 const CEILING_MS = 600;
 const SAMPLES = 3;

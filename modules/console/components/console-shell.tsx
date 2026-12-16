@@ -2,12 +2,12 @@
 
 import type { ReactNode } from "react";
 
-import { AppSidebar } from "@/components/app-sidebar";
+import { AppSidebar } from "@/modules/console/components/app-sidebar";
 import type {
   ConsoleLink,
   ConsoleSection,
   ConsoleUser,
-} from "@/components/console-sections";
+} from "@/modules/console/sections";
 import {
   SidebarInset,
   SidebarProvider,

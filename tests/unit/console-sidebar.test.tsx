@@ -33,8 +33,8 @@ vi.mock("@/i18n/navigation", () => ({
     `${locale === "en" ? "" : `/${locale}`}${href}`,
 }));
 
-import { AppSidebar } from "@/components/app-sidebar";
-import type { ConsoleLink, ConsoleSection } from "@/components/console-sections";
+import { AppSidebar } from "@/modules/console/components/app-sidebar";
+import type { ConsoleLink, ConsoleSection } from "@/modules/console/sections";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { buildConsoleNavigation } from "@/modules/console/navigation";
 

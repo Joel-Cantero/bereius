@@ -5,7 +5,7 @@
     "tsBuildInfoFile": "./.next/cache/tsconfig.tsbuildinfo",
     "paths": {
       "@/*": [
-        "../src/*"
+        "../*"
       ]
     },
     "plugins": [
@@ -20,8 +20,8 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "../src/lib/email/presentation/**/*.ts",
-    "../src/messages/*.json"
+    "../lib/email/presentation/**/*.ts",
+    "../messages/*.json"
   ],
   "exclude": [
     "../node_modules"

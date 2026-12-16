@@ -7,7 +7,7 @@ import type {
   ConsoleLink,
   ConsoleSection,
   ConsoleUser,
-} from "@/components/console-sections";
+} from "@/modules/console/sections";
 import { getPathname } from "@/i18n/navigation";
 import { authOptions } from "@/lib/auth";
 import { getProfileInitials } from "@/modules/account/initials";

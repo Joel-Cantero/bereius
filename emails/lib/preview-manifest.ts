@@ -5,7 +5,7 @@ import {
   type EmailLocale,
   type EmailPresentationRequest,
   type EmailVariant,
-} from "../../src/lib/email/presentation";
+} from "../../lib/email/presentation";
 
 import { createPreviewRequest } from "./preview-fixtures";
 

@@ -1,13 +1,13 @@
 ---
 description: "Use when implementing Next.js route handlers, Server Actions, authentication endpoints, public mutations, or domain service boundaries. Covers validation, authorization, abuse controls, and HTTP responsibilities."
-applyTo: "src/app/api/**,src/modules/**/actions/**"
+applyTo: "app/api/**,modules/**/actions/**"
 ---
 
 # API and Server Actions
 
 - Check the relevant Next.js 16 guide in `node_modules/next/dist/docs/` before relying on framework API knowledge.
 - Keep handlers and actions at the transport boundary: parse input, authenticate and authorize, apply request-level controls, call domain services, and translate outcomes into HTTP responses, redirects, or action state.
-- Put reusable business rules, state transitions, and persistence workflows in the owning `src/modules/<domain>` service. Do not copy direct Prisma access from legacy route exceptions unless framework integration makes it necessary.
+- Put reusable business rules, state transitions, and persistence workflows in the owning `modules/<domain>` service. Do not copy direct Prisma access from legacy route exceptions unless framework integration makes it necessary.
 - Validate every untrusted payload, path parameter, query parameter, locale, and callback destination with Zod or an existing domain parser before use.
 - Derive identity, role, ownership, and authorization from the trusted server session and database. Never accept them from client input.
 - For sensitive public or mutating routes, preserve the canonical-origin checks, CSRF protection, PostgreSQL-backed rate limits, provider availability checks, and non-enumerating responses used by neighboring routes.

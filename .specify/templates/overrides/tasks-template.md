@@ -21,8 +21,8 @@ description: "Task list template for feature implementation"
 
 ## Path Conventions
 
-- **Application**: `src/app/` for routes and layouts; `src/modules/<domain>/` for business behavior
-- **Shared infrastructure**: `src/components/`, `src/lib/`, `src/server/`
+- **Application**: `app/` for routes and layouts; `modules/<domain>/` for business behavior
+- **Shared infrastructure**: `components/`, `lib/`, `server/`
 - **Tests**: `tests/unit/`, `tests/integration/`, and optional `tests/e2e/`
 - Paths shown below follow this repository's TypeScript/Next.js structure; adjust the domain name from plan.md
 
@@ -67,7 +67,7 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] T005 [P] Implement authentication/authorization framework
 - [ ] T006 [P] Setup API routing and middleware structure
 - [ ] T007 Create base models/entities that all stories depend on
-- [ ] T008 Configure structured logging (Pino -> stdout) and error handling infrastructure (src/lib/logger.ts)
+- [ ] T008 Configure structured logging (Pino -> stdout) and error handling infrastructure (lib/logger.ts)
 - [ ] T009 Setup environment configuration management
 
 **Checkpoint**: Foundation ready - user story implementation can now begin in parallel
@@ -90,9 +90,9 @@ Examples of foundational tasks (adjust based on your project):
 ### Implementation for User Story 1
 
 - [ ] T012 [P] [US1] Add [Entity1] to prisma/schema.prisma and create its migration
-- [ ] T013 [P] [US1] Define [Entity2] types in src/modules/[domain]/types.ts
-- [ ] T014 [US1] Implement [Service] in src/modules/[domain]/services/[service].ts (depends on T012, T013)
-- [ ] T015 [US1] Implement [endpoint/feature] in src/app/[location]/route.ts
+- [ ] T013 [P] [US1] Define [Entity2] types in modules/[domain]/types.ts
+- [ ] T014 [US1] Implement [Service] in modules/[domain]/services/[service].ts (depends on T012, T013)
+- [ ] T015 [US1] Implement [endpoint/feature] in app/[location]/route.ts
 - [ ] T016 [US1] Add validation and error handling
 - [ ] T017 [US1] Add structured logging (Pino) for user story 1 operations
 - [ ] T018 [US1] Verify threat/abuse controls for public or privileged operations
@@ -115,8 +115,8 @@ Examples of foundational tasks (adjust based on your project):
 ### Implementation for User Story 2
 
 - [ ] T021 [P] [US2] Add [Entity] to prisma/schema.prisma and create its migration
-- [ ] T022 [US2] Implement [Service] in src/modules/[domain]/services/[service].ts
-- [ ] T023 [US2] Implement [endpoint/feature] in src/app/[location]/route.ts
+- [ ] T022 [US2] Implement [Service] in modules/[domain]/services/[service].ts
+- [ ] T023 [US2] Implement [endpoint/feature] in app/[location]/route.ts
 - [ ] T024 [US2] Integrate with User Story 1 components (if needed)
 
 **Checkpoint**: At this point, User Stories 1 AND 2 should both work independently
@@ -137,8 +137,8 @@ Examples of foundational tasks (adjust based on your project):
 ### Implementation for User Story 3
 
 - [ ] T027 [P] [US3] Add [Entity] to prisma/schema.prisma and create its migration
-- [ ] T028 [US3] Implement [Service] in src/modules/[domain]/services/[service].ts
-- [ ] T029 [US3] Implement [endpoint/feature] in src/app/[location]/route.ts
+- [ ] T028 [US3] Implement [Service] in modules/[domain]/services/[service].ts
+- [ ] T029 [US3] Implement [endpoint/feature] in app/[location]/route.ts
 
 **Checkpoint**: All user stories should now be independently functional
 
@@ -207,7 +207,7 @@ Task: "Integration test for [user journey] in tests/integration/[name].test.ts"
 
 # Launch all models for User Story 1 together:
 Task: "Add [Entity1] to prisma/schema.prisma and create its migration"
-Task: "Define [Entity2] types in src/modules/[domain]/types.ts"
+Task: "Define [Entity2] types in modules/[domain]/types.ts"
 ```
 
 ---

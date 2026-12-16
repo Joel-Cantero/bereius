@@ -25,7 +25,7 @@ import {
   iconFor,
   type ConsoleLink,
   type ConsoleUser,
-} from "@/components/console-sections";
+} from "@/modules/console/sections";
 
 export function NavUser({
   user,
