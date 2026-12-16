@@ -167,7 +167,7 @@ jobs:
           fi
           if [[ "$needs_backup" == "true" ]]; then
             export COMPOSE_FILE=docker-compose.prod.yml
-            backup_output="$(scripts/db-backup.sh)"
+            backup_output="$(bash scripts/db-backup.sh)"
             printf '%s\n' "$backup_output"
             backup_path="${backup_output#Backup written to }"
             gzip -t "$backup_path"

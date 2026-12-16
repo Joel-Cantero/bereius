@@ -221,7 +221,7 @@ test("completes a localized keyboard-only explicit download in every supported l
     );
     expect(response.headers()["cache-control"]).toBe("no-store, private");
     expect(response.headers().pragma).toBe("no-cache");
-    expect(Number(response.headers()["content-length"])).toBeGreaterThan(0);
+    expect((await response.body()).byteLength).toBeGreaterThan(0);
     expect(download.suggestedFilename()).toMatch(
       /^personal-data-export-[0-9]{8}T[0-9]{6}Z\.json$/u,
     );
