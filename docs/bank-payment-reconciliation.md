@@ -27,6 +27,11 @@ The invoice total is the actual receipt, including any accepted difference withi
 booking total. The original estimate and original expected total are unchanged. Conversion creates a
 linked draft; the complete stay lines are replaced before approval.
 
+Movement verification starts at the earlier of the booking date and the available value date.
+Holded can omit an existing movement when queried from the later booking date. Only the search
+window changes; the worker still verifies the exact movement and registers the receipt on its
+booking date.
+
 ## Durable evidence
 
 Inspect the authorized movement/reservation status and the operation row, its related IntegrationJob,

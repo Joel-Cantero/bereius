@@ -139,13 +139,13 @@ class PaymentOperationBlocked extends Error {
 }
 
 async function readMovement(client: BankPaymentClient, input: {
-  accountId: string; movementId: string; date: Date;
+  accountId: string; movementId: string; startDate: string;
 }) {
   const cursors = new Set<string>();
   let cursor: string | undefined;
   for (let page = 0; page < 200; page += 1) {
     const result = await client.listBankMovements({
-      accountId: input.accountId, startDate: input.date.toISOString().slice(0, 10), cursor,
+      accountId: input.accountId, startDate: input.startDate, cursor,
     });
     const row = result.items.find((item) => item.id === input.movementId);
     if (row) {
@@ -180,7 +180,11 @@ export async function runBankPaymentJob(
   }
   const { advanceCents, depositCents } = receivedInvoiceAmounts(operation.amountCents);
   const accountId = operation.movement.account.holdedAccountId;
-  const bankInput = { accountId, movementId: operation.movement.holdedMovementId, date: operation.receivedAt };
+  const bankInput = { accountId, movementId: operation.movement.holdedMovementId };
+  const valueDate = operation.movement.valueDate;
+  // Holded can omit a movement when the lookup starts after its value date.
+  const movementStartDate = (valueDate && valueDate < operation.receivedAt ? valueDate : operation.receivedAt)
+    .toISOString().slice(0, 10);
 
   async function advance(stage: BankPaymentStage, data: { invoiceId?: string; collectionId?: string } = {}) {
     await db.$transaction(async (tx) => {
@@ -281,7 +285,7 @@ export async function runBankPaymentJob(
     ]);
     if (!advanceService.accountId || !depositService.accountId) throw new PaymentOperationBlocked("missing_invoice_accounts");
     async function verifyMovement(reconciled = false) {
-      const movement = await readMovement(client, bankInput);
+      const movement = await readMovement(client, { ...bankInput, startDate: movementStartDate });
       if (movement.banking_account_id !== accountId || movement.currency !== "EUR" ||
           movement.amount !== (operation.amountCents / 100).toFixed(2) ||
           movement.booking_date.slice(0, 10) !== operation.receivedAt.toISOString().slice(0, 10) ||

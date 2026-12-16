@@ -24,7 +24,7 @@ const estimateId = "b".repeat(24);
 const contactId = "c".repeat(24);
 const collectionId = "d".repeat(24);
 
-async function fixture(amountCents = 30_100) {
+async function fixture(amountCents = 30_100, valueDate?: Date) {
   const scope = createBankingFixtureScope("payment-operation");
   scopes.add(scope);
   const actor = await db.user.create({ data: scope.user() });
@@ -36,7 +36,7 @@ async function fixture(amountCents = 30_100) {
   });
   const account = await db.holdedTreasuryAccount.create({ data: scope.treasuryAccount({ active: false }) });
   const movement = await db.bankMovement.create({
-    data: scope.movement(account, { amountMinor: BigInt(amountCents), narrative: "E-1 received" }),
+    data: scope.movement(account, { amountMinor: BigInt(amountCents), narrative: "E-1 received", valueDate }),
   });
   return { scope, actor, customer, booking, account, movement, amountCents };
 }
@@ -57,6 +57,7 @@ function provider(context: Awaited<ReturnType<typeof fixture>>) {
   let paid = false;
   let reconciled = false;
   const day = new Date().toISOString().slice(0, 10);
+  const filterDate = (context.movement.valueDate ?? context.movement.bookingDate).toISOString().slice(0, 10);
   const client: BankPaymentClient = {
     getEstimate: vi.fn(async () => ({
       id: estimateId, number: "E-1", description: null, date: null, totalCents: 100_000,
@@ -85,10 +86,11 @@ function provider(context: Awaited<ReturnType<typeof fixture>>) {
     })),
     registerInvoicePayment: vi.fn(async () => { paid = true; }),
     reconcileBankPayment: vi.fn(async () => { reconciled = true; }),
-    listBankMovements: vi.fn(async () => ({
-      items: [{
+    listBankMovements: vi.fn(async ({ startDate }) => ({
+      items: startDate > filterDate ? [] : [{
         id: context.movement.holdedMovementId, banking_account_id: context.account.holdedAccountId,
-        booking_date: context.movement.bookingDate.toISOString(), value_date: null,
+        booking_date: context.movement.bookingDate.toISOString(),
+        value_date: context.movement.valueDate?.toISOString() ?? null,
         amount: (context.amountCents / 100).toFixed(2), currency: "EUR",
         status: reconciled ? "reconciled" : "pending",
       }], hasMore: false, cursor: null,
@@ -143,6 +145,23 @@ describe.skipIf(process.env.RUN_INTEGRATION_TESTS !== "true")("durable bank paym
     await db.bankMovement.update({ where: { id: context.movement.id }, data: { amountMinor: BigInt(amount - 1) } });
     await expect(reconcileBankMovements([context.movement.id], undefined, { runId: run.id, pageNumber: 1 }))
       .resolves.toMatchObject({ incidentCount: 1 });
+  });
+
+  it("finds a movement with an earlier value date without changing the registered receipt date", async () => {
+    const context = await fixture(30_100, new Date("2026-09-15T00:00:00Z"));
+    const { job, op } = await started(context);
+    const client = provider(context);
+
+    await runBankPaymentJob(job, { client, config });
+
+    expect(await db.bankPaymentOperation.findUnique({ where: { id: op.id } }))
+      .toMatchObject({ status: "COMPLETED" });
+    expect(await db.payment.findUnique({ where: { bankMovementId: context.movement.id } }))
+      .toMatchObject({ receivedAt: context.movement.bookingDate });
+    expect(client.registerInvoicePayment).toHaveBeenCalledExactlyOnceWith(
+      invoiceId,
+      { amountCents: context.amountCents, accountId: context.account.holdedAccountId, date: context.movement.bookingDate },
+    );
   });
 
   it("returns inverse candidates without requiring a concept reference", async () => {
