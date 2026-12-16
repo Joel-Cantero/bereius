@@ -86,10 +86,7 @@ function toErrorState(error: unknown): SettingsActionState {
     return { status: "error", reason: error.code };
   }
   if (error instanceof IntegrationSettingsError) {
-    return {
-      status: "error",
-      reason: error.code === "storage_unavailable" ? "storage_unavailable" : "invalid",
-    };
+    return { status: "error", reason: "invalid" };
   }
   if (error instanceof BookingSecretError) {
     return { status: "error", reason: "storage_unavailable" };

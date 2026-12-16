@@ -4,15 +4,13 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const key = Buffer.alloc(32, 3);
+const env = vi.hoisted(() => ({ AUTH_SECRET: "test-auth-secret-at-least-32-chars-long" }));
 
-vi.mock("@/lib/env", () => ({
-  getEnv: () => ({ BOOKING: { secretKey: key } }),
-}));
+vi.mock("@/lib/env", () => ({ getEnv: () => env }));
 
 import {
   BookingSecretError,
-  isSecretStorageAvailable,
+  bookingEnvelopeKey,
   openSecret,
   sealSecret,
 } from "@/lib/booking/secrets";
@@ -77,8 +75,23 @@ describe("booking secret storage", () => {
     ).toThrow(BookingSecretError);
   });
 
-  it("reports storage as available when a key is configured", () => {
-    expect(isSecretStorageAvailable()).toBe(true);
+  // Pinned: changing the derivation would make every stored credential unreadable.
+  it("derives a stable 32-byte key from AUTH_SECRET", () => {
+    expect(bookingEnvelopeKey().toString("hex")).toBe(
+      "b11e3302f2d57c53c5f8f29ca9d616f408ea9217a4d8752c3b058ba8b903f58d",
+    );
+  });
+
+  it("cannot open a credential after AUTH_SECRET changes", () => {
+    const sealed = sealSecret("holded-api-key-value");
+    const original = env.AUTH_SECRET;
+    env.AUTH_SECRET = "another-auth-secret-at-least-32-chars";
+
+    try {
+      expect(() => openSecret(sealed)).toThrow(BookingSecretError);
+    } finally {
+      env.AUTH_SECRET = original;
+    }
   });
 
   it("keeps the credential out of the error it throws", () => {

@@ -8,7 +8,7 @@
 4. As an administrator, open **Bookings → Integrations** and enter the destination calendar ID and service-account JSON in **Writable Google Calendar**.
 5. Save, then test the connection. The test verifies writer access without displaying the stored credential again.
 
-The service-account credential is encrypted with `BOOKING_SECRET_KEY` in PostgreSQL. Do not commit the JSON key, add it to fixtures, or paste it into logs or chat. Back up the database and `BOOKING_SECRET_KEY` according to the existing recovery procedure.
+The service-account credential is encrypted in PostgreSQL with a key derived from `AUTH_SECRET`. Do not commit the JSON key, add it to fixtures, or paste it into logs or chat. Back up the database and `AUTH_SECRET` according to the existing recovery procedure.
 
 The ICS feed remains an independent read-only source. Google writes never modify ICS or WordPress availability.
 

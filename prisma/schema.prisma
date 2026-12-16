@@ -544,7 +544,7 @@ model IntegrationSettings {
   // Non-secret configuration: Gravity Forms base URL and form id, SMTP host,
   // port and sender address.
   config           Json
-  // AES-256-GCM envelope of the credential, encrypted with BOOKING_SECRET_KEY.
+  // AES-256-GCM envelope of the credential, encrypted with a key derived from AUTH_SECRET.
   // Null means the integration is not configured, and therefore inactive.
   secretCiphertext Bytes?
   secretIv         Bytes?

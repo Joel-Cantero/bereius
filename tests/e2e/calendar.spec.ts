@@ -1,6 +1,7 @@
 import { createCipheriv, randomBytes, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { Pool } from "pg";
+import { deriveBookingEnvelopeKey } from "../../lib/booking/envelope-key";
 import en from "../../messages/en.json";
 import es from "../../messages/es.json";
 import ca from "../../messages/ca.json";
@@ -16,10 +17,10 @@ function getPool() {
 }
 
 async function installCalendarFixture() {
-  const secretKey = process.env.BOOKING_SECRET_KEY;
-  if (!secretKey) throw new Error("BOOKING_SECRET_KEY is required for calendar fixtures");
+  const authSecret = process.env.AUTH_SECRET;
+  if (!authSecret) throw new Error("AUTH_SECRET is required for calendar fixtures");
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", Buffer.from(secretKey, "base64"), iv);
+  const cipher = createCipheriv("aes-256-gcm", deriveBookingEnvelopeKey(authSecret), iv);
   const ciphertext = Buffer.concat([cipher.update("https://calendar.example.test/feed.ics", "utf8"), cipher.final()]);
   const pool = getPool();
   try {

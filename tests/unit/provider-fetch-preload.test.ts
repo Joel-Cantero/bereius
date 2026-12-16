@@ -69,12 +69,10 @@ describe("provider fetch preload", () => {
     expect(nativeFetch).toHaveBeenCalledWith(unrelatedUrl, undefined);
   });
 
-  it("gives the standalone process an ephemeral credential key without overriding Holded", async () => {
+  it("gives the standalone process the secret its credential key derives from without overriding Holded", async () => {
     const runner = await readFile("scripts/test-e2e.sh", "utf8");
 
-    expect(runner).toMatch(
-      /export BOOKING_SECRET_KEY="\$\(node -e '[^']+Buffer\.alloc\(32[^']+'\)"/u,
-    );
+    expect(runner).toMatch(/^export AUTH_SECRET="[^"]{32,}"$/mu);
     expect(runner).not.toMatch(/HOLDED_(?:BASE_)?URL/u);
   });
 });

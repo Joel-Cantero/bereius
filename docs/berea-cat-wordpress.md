@@ -370,8 +370,8 @@ marked Holded people and freezes recipients exactly as before.
 1. Obtain an explicit deployment request. Deploy compatible WordPress endpoints first and the
   additive Bereius migration/application next. Verify the WordPress host supports its named
   database lock and that protected reads work with the dedicated administrative service account.
-2. Save the HTTPS origin, service username and application password in Clients. The existing
-  `BOOKING_SECRET_KEY` envelope encrypts the password. Leave principal writes and daily sync off.
+2. Save the HTTPS origin, service username and application password in Clients. The envelope key
+  derived from `AUTH_SECRET` encrypts the password. Leave principal writes and daily sync off.
 3. Verify the connection and run a preview. Review conflicts and orphan candidates. An account
   is writable only with role `cliente`, account type `principal`, `berea_sync_managed=1`, a
   matching Holded ID and canonical `holded_<id>` username; unrelated accounts are not adopted.

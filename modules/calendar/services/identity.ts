@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash, createHmac } from "node:crypto";
-import { getEnv } from "@/lib/env";
+import { bookingEnvelopeKey } from "@/lib/booking/secrets";
 import type { CalendarEntry } from "@/modules/calendar/ical";
 
 export function calendarSourceKey(source: string) {
@@ -15,9 +15,8 @@ export function calendarEventKey(entry: CalendarEntry) {
 
 export function calendarSelection(sourceKey: string, entry: CalendarEntry) {
   const eventKey = calendarEventKey(entry);
-  const key = getEnv().BOOKING.secretKey;
-  if (!eventKey || !key) return null;
-  const signature = createHmac("sha256", key)
+  if (!eventKey) return null;
+  const signature = createHmac("sha256", bookingEnvelopeKey())
     .update(JSON.stringify([sourceKey, eventKey, entry.start, entry.end, entry.allDay, entry.title]))
     .digest("hex");
   return `${eventKey}:${signature}`;

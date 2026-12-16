@@ -131,7 +131,6 @@ All runtime configuration comes from environment variables.
 |---|---|
 | `PROJECT_NAME`, `BRAND_COLOR`, `SUPPORT_EMAIL`, `APP_DOMAIN`, `DEPLOY_BASE_DIR`, `RUNNER_NAME`, `LOG_LEVEL`, `TRUST_PROXY_HEADERS` _(optional)_ | `POSTGRES_PASSWORD`, `AUTH_SECRET` |
 | `MAIL_ENABLED`, `MAIL_PROVIDER`, `MAIL_FROM`, `MAIL_LOGO_URL` _(optional)_ | `MAIL_API_KEY`, `MAIL_API_SECRET` _(Mailjet only)_ |
-| _(none)_ | `BOOKING_SECRET_KEY` |
 
 `POSTGRES_USER`, `POSTGRES_DB`, `DATABASE_URL` and the image/router names are **derived**
 from `PROJECT_NAME` / `APP_DOMAIN`. Production percent-encodes database credentials when it builds
@@ -169,7 +168,7 @@ honored by the parser.
 The source must resolve to public addresses and return HTTP 200 without redirects on HTTPS port
 443. Downloads are bounded to 10 seconds and 2 MiB. Missing or unavailable sources have explicit
 localized states. Apply the additive `CALENDAR_ICS` migration before deploying this feature. No
-additional environment variable is needed beyond the existing `BOOKING_SECRET_KEY`.
+additional environment variable is needed.
 
 Booking integration settings also support one writable Google Calendar, separate from the
 read-only ICS source. Administrators share the destination calendar with the configured service
@@ -261,9 +260,12 @@ on approval. A bank-backed payment selection creates the linked reserve invoice.
   the Holded API key, the Gravity Forms credentials and the booking SMTP mailbox under
   `/[locale]/bookings/settings`. They are stored AES-256-GCM encrypted, are write-only in the UI,
   and a test-connection action reports a failure category rather than the provider's message.
-- **`BOOKING_SECRET_KEY` is the envelope key** for those credentials, and the only new secret. It
-  must live outside the database it protects. Generate it with `openssl rand -base64 32`. Without
-  it the settings screen refuses to store a credential.
+- **The envelope key is derived from `AUTH_SECRET`** (HKDF-SHA256 with a dedicated label), so it
+  needs no variable of its own and stays outside the database it protects. Rotating `AUTH_SECRET`
+  makes the stored credentials unreadable until they are resealed: export them, run
+  `node scripts/reseal-booking-secrets.mjs` (its header lists the steps) and apply its SQL before the
+  new secret is deployed. The same script moves a database encrypted with the former
+  `BOOKING_SECRET_KEY` to the derived key.
 - **Booking mail is a separate channel.** Operational notices are sent over the configured SMTP
   mailbox, independently of the account mail provider; commercial documents are delivered by Holded.
 

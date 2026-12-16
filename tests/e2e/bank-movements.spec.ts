@@ -3,6 +3,7 @@ import { createCipheriv, randomBytes, randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { Pool } from "pg";
 
+import { deriveBookingEnvelopeKey } from "../../lib/booking/envelope-key";
 import caMessages from "../../messages/ca.json";
 import enMessages from "../../messages/en.json";
 import esMessages from "../../messages/es.json";
@@ -564,8 +565,8 @@ test("queues a reconciliation proposal manually by keyboard without premature co
 test("selects a booking and queues Google confirmation after Holded payment and delivery", async ({ page, context, baseURL, request }) => {
   test.setTimeout(120_000);
   const fixtureUrl = process.env.E2E_PROVIDER_HTTP_URL;
-  const secretKey = process.env.BOOKING_SECRET_KEY;
-  test.skip(!fixtureUrl || !secretKey, "Requires the isolated synthetic provider and encryption key");
+  const authSecret = process.env.AUTH_SECRET;
+  test.skip(!fixtureUrl || !authSecret, "Requires the isolated synthetic provider and AUTH_SECRET");
   const actor = await seedActor("OPERATOR");
   await installAuthSessionCookie(context, actor.sessionToken, baseURL ?? "http://127.0.0.1:3100");
   const account = await seedTreasuryAccount({ configuredById: actor.userId });
@@ -587,7 +588,7 @@ test("selects a booking and queues Google confirmation after Holded payment and 
     } });
     expect(configured.ok()).toBe(true);
     const iv = randomBytes(12);
-    const cipher = createCipheriv("aes-256-gcm", Buffer.from(secretKey!, "base64"), iv);
+    const cipher = createCipheriv("aes-256-gcm", deriveBookingEnvelopeKey(authSecret!), iv);
     const ciphertext = Buffer.concat([cipher.update(`synthetic-${randomUUID()}`, "utf8"), cipher.final()]);
     await pool.query(`DELETE FROM "IntegrationSettings" WHERE "provider" = 'HOLDED'`);
     await pool.query(`INSERT INTO "IntegrationSettings"

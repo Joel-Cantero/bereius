@@ -2,6 +2,7 @@ import "server-only";
 
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
+import { deriveBookingEnvelopeKey } from "@/lib/booking/envelope-key";
 import { getEnv } from "@/lib/env";
 
 const ALGORITHM = "aes-256-gcm";
@@ -16,7 +17,7 @@ export interface SealedSecret {
 
 export class BookingSecretError extends Error {
   constructor(
-    readonly code: "key_missing" | "unreadable",
+    readonly code: "unreadable",
     message: string,
   ) {
     super(message);
@@ -24,24 +25,19 @@ export class BookingSecretError extends Error {
   }
 }
 
-function requireKey(): Buffer {
-  const key = getEnv().BOOKING.secretKey;
-  if (!key) {
-    throw new BookingSecretError(
-      "key_missing",
-      "BOOKING_SECRET_KEY is not configured, so booking credentials cannot be stored",
-    );
-  }
-  return key;
-}
+let cached: { authSecret: string; key: Buffer } | null = null;
 
-export function isSecretStorageAvailable(): boolean {
-  return getEnv().BOOKING.secretKey !== null;
+export function bookingEnvelopeKey(): Buffer {
+  const authSecret = getEnv().AUTH_SECRET;
+  if (cached?.authSecret !== authSecret) {
+    cached = { authSecret, key: deriveBookingEnvelopeKey(authSecret) };
+  }
+  return cached.key;
 }
 
 export function sealSecret(plaintext: string): SealedSecret {
   const iv = randomBytes(IV_BYTES);
-  const cipher = createCipheriv(ALGORITHM, requireKey(), iv);
+  const cipher = createCipheriv(ALGORITHM, bookingEnvelopeKey(), iv);
   const ciphertext = Buffer.concat([
     cipher.update(plaintext, "utf8"),
     cipher.final(),
@@ -59,7 +55,7 @@ export function sealSecret(plaintext: string): SealedSecret {
  * returning something that looks like a credential.
  */
 export function openSecret(sealed: SealedSecret): string {
-  const decipher = createDecipheriv(ALGORITHM, requireKey(), sealed.iv);
+  const decipher = createDecipheriv(ALGORITHM, bookingEnvelopeKey(), sealed.iv);
   decipher.setAuthTag(sealed.authTag);
 
   try {

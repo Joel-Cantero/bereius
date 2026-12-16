@@ -5,7 +5,6 @@ import { z } from "zod";
 import type { IntegrationProvider } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import {
-  isSecretStorageAvailable,
   openSecret,
   sealSecret,
 } from "@/lib/booking/secrets";
@@ -120,7 +119,7 @@ export interface IntegrationStatus {
 
 export class IntegrationSettingsError extends Error {
   constructor(
-    readonly code: "not_configured" | "invalid_config" | "storage_unavailable",
+    readonly code: "not_configured" | "invalid_config",
     message: string,
   ) {
     super(message);
@@ -163,13 +162,6 @@ export interface SaveIntegrationCommand<P extends IntegrationProvider> {
 export async function saveIntegrationSettings<P extends IntegrationProvider>(
   command: SaveIntegrationCommand<P>,
 ): Promise<void> {
-  if (!isSecretStorageAvailable()) {
-    throw new IntegrationSettingsError(
-      "storage_unavailable",
-      "BOOKING_SECRET_KEY is not configured, so credentials cannot be stored",
-    );
-  }
-
   const parsed = CONFIG_SCHEMAS[command.provider].safeParse(command.config);
   if (!parsed.success) {
     throw new IntegrationSettingsError(
