@@ -1036,6 +1036,7 @@
         "ESTIMATE_APPROVED": "Pressupost aprovat a Holded",
         "DELIVERY_STARTED": "Enviament del document iniciat",
         "DELIVERY_ACCEPTED": "Enviament del document acceptat per Holded",
+        "GOOGLE_CALENDAR_EVENT_CREATED": "Esdeveniment creat a Google Calendar",
         "DELIVERY_FAILED": "Enviament del document rebutjat; no s'ha enviat",
         "DELIVERY_UNKNOWN": "Resultat de l'enviament desconegut; reenvio bloquejat",
         "QUOTE_FAILED": "Processament del pressupost interromput per un error",

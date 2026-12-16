@@ -14,11 +14,12 @@ The ICS feed remains an independent read-only source. Google writes never modify
 
 ## Event and confirmation lifecycle
 
-- The event title is the reservation customer/group name.
+- The event title follows `Group name // 30 persones DC` (`PC` for full board); it does not include contact details.
 - The description contains the party size and board type.
 - The stay is an all-day event. Check-in is inclusive and checkout is the exclusive end date.
 - A recorded payment is retained while the booking remains AWAITING_PAYMENT until the Google event is safely reconciled.
 - Event create, booking confirmation/audit, and confirmation-email enqueue are separated by an outbox boundary. No database transaction stays open during a Google request.
+- The booking history shows the creation of the event at the confirmation time, even if the event is later deleted by cancellation.
 - Cancellation deletes the linked event before the local booking transitions to CANCELLED. If Google is unreachable or access was revoked, the cancellation is refused and can be retried after access is restored.
 - Confirmed reservations are not backfilled. This feature does not edit confirmed reservation details or issued Holded documents.
 

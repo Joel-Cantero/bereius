@@ -148,6 +148,10 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         )
       : null;
 
+  const calendarCreation = booking.googleCalendarEvent && booking.googleCalendarEvent.status !== "PENDING"
+    ? booking.auditEvents.find((event) => event.toState === "CONFIRMED")
+    : undefined;
+
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-6">
       <div className="flex flex-col items-start gap-2">
@@ -519,11 +523,18 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
       </section>
 
       <BookingHistory
-        operations={booking.operationEvents.map((event) => ({
-          id: event.id, type: event.type, failureCode: event.failureCode,
-          createdAt: event.createdAt.toISOString(), timeLabel: dateTimeFormat.format(event.createdAt),
-          actorLabel: event.actor?.name ?? null,
-        }))}
+        operations={[
+          ...booking.operationEvents.map((event) => ({
+            id: event.id, type: event.type, failureCode: event.failureCode,
+            createdAt: event.createdAt.toISOString(), timeLabel: dateTimeFormat.format(event.createdAt),
+            actorLabel: event.actor?.name ?? null,
+          })),
+          ...(calendarCreation ? [{
+            id: `google-calendar:${calendarCreation.id}`, type: "GOOGLE_CALENDAR_EVENT_CREATED",
+            createdAt: calendarCreation.createdAt.toISOString(), timeLabel: dateTimeFormat.format(calendarCreation.createdAt),
+            actorLabel: t("detail.systemActor"), failureCode: null,
+          }] : []),
+        ]}
         lifecycle={booking.auditEvents.map((event) => ({
           id: event.id, toState: event.toState, reason: event.reason,
           createdAt: event.createdAt.toISOString(), timeLabel: dateTimeFormat.format(event.createdAt),

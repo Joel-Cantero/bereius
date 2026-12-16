@@ -309,6 +309,32 @@ describe("booking detail estimate delivery warning", () => {
   });
 
   it.each([
+    ["CREATED", "en", enMessages],
+    ["CREATED", "es", esMessages],
+    ["CREATED", "ca", caMessages],
+    ["DELETED", "en", enMessages],
+    ["PENDING", "en", enMessages],
+    [null, "en", enMessages],
+  ] as const)(
+    "shows the Google Calendar creation in history only for an event that was created (%s, %s)",
+    async (status, locale, messages) => {
+      mocks.getTranslations.mockResolvedValue((key: string) => translate(key, messages));
+      mocks.getBookingDetail.mockResolvedValue({
+        ...bookingWithDelivery("ACCEPTED"),
+        state: status === "DELETED" ? "CANCELLED" : status === "PENDING" ? "AWAITING_PAYMENT" : "CONFIRMED",
+        googleCalendarEvent: status ? { status } : null,
+        auditEvents: status === "PENDING" ? [] : [{ id: "confirmation", fromState: "AWAITING_PAYMENT", toState: "CONFIRMED", reason: null,
+          actor: null, createdAt: new Date("2026-10-01T10:00:00Z") }],
+      });
+      render(await BookingDetailPage({ params: Promise.resolve({ locale, id: "booking-1" }) }), locale, messages);
+      const history = within(screen.getByRole("region", { name: messages.Bookings.detail.history }));
+      const entry = history.queryByText(messages.Bookings.operations.events.GOOGLE_CALENDAR_EVENT_CREATED, { exact: false });
+      if (status === "CREATED" || status === "DELETED") expect(entry).toBeVisible();
+      else expect(entry).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
     ["once the request has been approved", { state: "AWAITING_PAYMENT" }],
     ["once an estimate is linked", { state: "IN_REVIEW" }],
   ])("does not offer to change the customer %s", async (_case, overrides) => {
