@@ -26,7 +26,7 @@ An administrator configures the destination Google Calendar and its authorized s
 
 ### User Story 2 - Confirm a reservation with a Google event (Priority: P1)
 
-An operator confirms a reservation only after its event has been successfully created in the writable Google Calendar. The event uses the guest or group name as its title and includes party size and board type in its description. Arrival and departure are represented as an all-day stay, with the departure date exclusive.
+An operator confirms a reservation only after its event has been successfully created in the writable Google Calendar. The title combines the guest or group name, party size and board type (for example `Group name // 30 persones DC`), without contact details. The description includes the party size and board type. Arrival and departure are represented as an all-day stay, with the departure date exclusive.
 
 **Why this priority**: The calendar event is part of the confirmation commitment requested by the user; a confirmed reservation must not silently lack its destination event.
 
@@ -124,6 +124,6 @@ The feature adds an external provider dependency to reservation confirmation and
 
 - The service account is shared onto the destination calendar with permission to create, update, and delete events.
 - The destination Google Calendar is configured before operators confirm reservations.
-- The default event title is the customer or group name; the description contains party size and board type.
+- The booking history displays the creation of the Google Calendar event at confirmation, including after a later cancellation.
 - All-day event end dates follow the existing booking convention: the departure date is exclusive.
 - Retry controls are available to authorized operators from the relevant booking workflow.

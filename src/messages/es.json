@@ -1036,6 +1036,7 @@
         "ESTIMATE_APPROVED": "Presupuesto aprobado en Holded",
         "DELIVERY_STARTED": "Envío del documento iniciado",
         "DELIVERY_ACCEPTED": "Envío del documento aceptado por Holded",
+        "GOOGLE_CALENDAR_EVENT_CREATED": "Evento creado en Google Calendar",
         "DELIVERY_FAILED": "Envío del documento rechazado; no se ha enviado",
         "DELIVERY_UNKNOWN": "Resultado del envío desconocido; reenvío bloqueado",
         "QUOTE_FAILED": "Procesamiento del presupuesto interrumpido por un error",

@@ -99,6 +99,7 @@ export async function getBookingDetail(bookingRequestId: string) {
     include: {
       customer: true,
       bankPaymentOperation: { select: { bookingRequestId: true, stage: true, status: true } },
+      googleCalendarEvent: { select: { status: true } },
       documents: {
         orderBy: { issuedAt: "asc" },
         include: { delivery: { select: { status: true } } },

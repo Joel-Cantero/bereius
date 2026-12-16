@@ -30,10 +30,12 @@ export function googleCalendarEventId(bookingRequestId: string): string {
 }
 
 export function toGoogleCalendarEvent(booking: GoogleCalendarReservation): calendar_v3.Schema$Event {
+  const selfCatering = booking.boardType === "SELF_CATERING";
+  const partySize = `${booking.headcount} ${booking.headcount === 1 ? "persona" : "persones"}`;
   return {
     id: googleCalendarEventId(booking.id),
-    summary: booking.customerName,
-    description: `${booking.headcount} personas\nRégimen: ${booking.boardType === "SELF_CATERING" ? "Derecho a cocina" : "Pensión completa"}`,
+    summary: `${booking.customerName} // ${partySize} ${selfCatering ? "DC" : "PC"}`,
+    description: `${booking.headcount} personas\nRégimen: ${selfCatering ? "Derecho a cocina" : "Pensión completa"}`,
     start: { date: booking.startDate.toISOString().slice(0, 10) },
     end: { date: booking.endDate.toISOString().slice(0, 10) },
   };
@@ -93,8 +95,8 @@ function mapGoogleError(error: unknown): GoogleCalendarError {
   return new GoogleCalendarError("unavailable");
 }
 
-function sameEvent(existing: calendar_v3.Schema$Event, expected: calendar_v3.Schema$Event): boolean {
-  return existing.id === expected.id && existing.summary === expected.summary &&
+function sameEvent(existing: calendar_v3.Schema$Event, expected: calendar_v3.Schema$Event, previousTitle: string): boolean {
+  return existing.id === expected.id && (existing.summary === expected.summary || existing.summary === previousTitle) &&
     existing.description === expected.description &&
     existing.start?.date === expected.start?.date && existing.end?.date === expected.end?.date;
 }
@@ -107,11 +109,12 @@ async function findExistingEvent(
   api: ReturnType<typeof calendarApi>,
   calendarId: string,
   expected: calendar_v3.Schema$Event,
+  previousTitle: string,
 ): Promise<calendar_v3.Schema$Event | null> {
   try {
     const response = await getEvent(api, calendarId, expected.id!);
     const existing = response.data;
-    if (!sameEvent(existing, expected)) throw new GoogleCalendarError("event_conflict");
+    if (!sameEvent(existing, expected, previousTitle)) throw new GoogleCalendarError("event_conflict");
     return existing;
   } catch (error) {
     if (error instanceof GoogleCalendarError) throw error;
@@ -128,7 +131,8 @@ export async function ensureGoogleCalendarEvent(
   const { api, calendarId } = createCalendarClient(config, secret);
   await verifyGoogleCalendarAccess(config, secret);
   const expected = toGoogleCalendarEvent(booking);
-  const existing = await findExistingEvent(api, calendarId, expected);
+  // An insert started before the title change may have succeeded without a response.
+  const existing = await findExistingEvent(api, calendarId, expected, booking.customerName);
   if (existing) return { eventId: expected.id!, created: false };
 
   try {
@@ -138,7 +142,7 @@ export async function ensureGoogleCalendarEvent(
     // The insert may have succeeded even if its response was lost. Reuse its
     // deterministic ID and verify the resulting event before any retry.
     try {
-      const afterInsert = await findExistingEvent(api, calendarId, expected);
+      const afterInsert = await findExistingEvent(api, calendarId, expected, booking.customerName);
       if (afterInsert) return { eventId: expected.id!, created: false };
     } catch (reconcileError) {
       if (reconcileError instanceof GoogleCalendarError && reconcileError.code === "event_conflict") {

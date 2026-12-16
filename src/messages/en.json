@@ -1036,6 +1036,7 @@
         "ESTIMATE_APPROVED": "Estimate approved in Holded",
         "DELIVERY_STARTED": "Document delivery started",
         "DELIVERY_ACCEPTED": "Document delivery accepted by Holded",
+        "GOOGLE_CALENDAR_EVENT_CREATED": "Event created in Google Calendar",
         "DELIVERY_FAILED": "Document delivery rejected; not sent",
         "DELIVERY_UNKNOWN": "Delivery outcome unknown; resend blocked",
         "QUOTE_FAILED": "Quote processing stopped because of an error",

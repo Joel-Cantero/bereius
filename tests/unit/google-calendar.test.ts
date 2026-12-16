@@ -66,11 +66,16 @@ describe("Google Calendar booking events", () => {
   it("maps the booking to an all-day event with an exclusive checkout date", () => {
     expect(toGoogleCalendarEvent(reservation)).toEqual({
       id: googleCalendarEventId(reservation.id),
-      summary: "Test Group",
+      summary: "Test Group // 30 persones DC",
       description: "30 personas\nRégimen: Derecho a cocina",
       start: { date: "2026-12-06" },
       end: { date: "2026-12-08" },
     });
+  });
+
+  it("uses the singular and PC for one guest on full board", () => {
+    expect(toGoogleCalendarEvent({ ...reservation, headcount: 1, boardType: "FULL_BOARD" }).summary)
+      .toBe("Test Group // 1 persona PC");
   });
 
   it("inserts once after confirming writer access and an absent stable id", async () => {
@@ -99,6 +104,15 @@ describe("Google Calendar booking events", () => {
       { calendarId: "calendar@example.test" }, credential, reservation,
     )).resolves.toMatchObject({ eventId: event.id });
 
+    expect(mocks.insert).not.toHaveBeenCalled();
+  });
+
+  it("does not duplicate a matching event that was created with the old title", async () => {
+    mocks.get.mockResolvedValue({ data: { ...toGoogleCalendarEvent(reservation), summary: reservation.customerName } });
+
+    await expect(ensureGoogleCalendarEvent(
+      { calendarId: "calendar@example.test" }, credential, reservation,
+    )).resolves.toMatchObject({ created: false });
     expect(mocks.insert).not.toHaveBeenCalled();
   });
 
