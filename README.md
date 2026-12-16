@@ -19,10 +19,13 @@ The non-negotiable engineering principles for this architecture live in [`.speci
 
 The separate [Amplify configuration](./amplify.jsonc) uses the passwordless
 [template](https://github.com/Joel-Cantero/amplify-next-template/tree/605443fe1838d37978797c57c5d25821386a3871)
-with localized `/login` and `/signup` routes. Use `aws amplifygen3 local run` after
+with one localized `/login` flow. Legacy `/signup` links redirect to `/login` in
+Amplify. New identities complete their profile and consent after verification;
+existing users sign in directly. Use `aws amplifygen3 local run` after
 `pnpm install --frozen-lockfile` and `pnpm db:generate`. Set the normal project,
 branding, `NEXTAUTH_URL` and `AUTH_SECRET` variables, but **omit `DATABASE_URL`**
-in Amplify. The platform supplies the backend URL and publishable key. Never put
+in Amplify. [`branding.ts`](./branding.ts) defines the Amplify color and logo;
+Docker still uses `BRAND_COLOR`. The platform supplies the backend URL and publishable key. Never put
 the relay password in a file. Set `NEXTAUTH_URL` to the exact environment URL.
 Docker remains on the existing login and PostgreSQL path.
 
@@ -212,7 +215,7 @@ part of forward recovery and must remain reusable by later valid submissions.
 
 ## Signup and login lifecycle
 
-- **Signup is explicit registration.** Signed-out visitors use `/signup`, `/es/signup`, or
+- **Legacy Docker signup is explicit registration.** Signed-out visitors use `/signup`, `/es/signup`, or
   `/ca/signup` and provide a validated name, normalized email, and one unchecked combined Terms and
   Privacy acceptance. Signup is the only flow allowed to create a `PENDING` user.
 - **Login remains existing-user-only.** Ordinary email login resolves only `ACTIVE` users. Unknown

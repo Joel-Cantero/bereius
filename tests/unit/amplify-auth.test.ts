@@ -32,6 +32,7 @@ describe("Amplify identity boundary", () => {
 
   it("doesn't grant a session by email or overwrite an existing operator", async () => {
     mocks.user.mockResolvedValue({ id: "legacy" });
+    await expect(completeAmplifyAuth(config, new Headers(), login)).resolves.toEqual({ status: "denied" });
     await expect(completeAmplifyAuth(config, new Headers(), signup)).resolves.toEqual({ status: "denied" });
     expect(mocks.create).not.toHaveBeenCalled();
     expect(mocks.session).not.toHaveBeenCalled();
@@ -39,7 +40,7 @@ describe("Amplify identity boundary", () => {
 
   it("requires consent and creates a pending account only for explicit signup", async () => {
     expect(completionSchema.safeParse({ ...signup, policyAccepted: false }).success).toBe(false);
-    await expect(completeAmplifyAuth(config, new Headers(), login)).resolves.toEqual({ status: "denied" });
+    await expect(completeAmplifyAuth(config, new Headers(), login)).resolves.toEqual({ status: "profile" });
     expect(mocks.create).not.toHaveBeenCalled();
     await expect(completeAmplifyAuth(config, new Headers(), signup)).resolves.toEqual({ status: "pending" });
     expect(mocks.create).toHaveBeenCalledWith({ data: expect.objectContaining({

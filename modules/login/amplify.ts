@@ -36,12 +36,13 @@ export async function completeAmplifyAuth(
     where: { provider_providerAccountId: identity },
     select: { user: { select: { id: true, normalizedEmail: true, status: true } } },
   });
-  if (!account && input.mode === "signup") {
+  if (!account) {
     // Never attach an unrecognised identity to an existing operator by email.
     const existing = await db.user.findUnique({
       where: { normalizedEmail: email.data }, select: { id: true },
     });
     if (existing) return { status: "denied" } as const;
+    if (input.mode === "login") return { status: "profile" } as const;
     const now = new Date();
     await db.user.create({
       data: {
@@ -55,7 +56,7 @@ export async function completeAmplifyAuth(
     });
     return { status: "pending" } as const;
   }
-  if (!account || account.user.normalizedEmail !== email.data) return { status: "denied" } as const;
+  if (account.user.normalizedEmail !== email.data) return { status: "denied" } as const;
   if (account.user.status !== "ACTIVE") return { status: "pending" } as const;
   const createSession = authOptions.adapter?.createSession;
   if (!createSession || !authOptions.session?.maxAge) throw new Error("Missing database session adapter");

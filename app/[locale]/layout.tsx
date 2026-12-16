@@ -90,7 +90,7 @@ export default async function LocaleLayout({
           {/* Messages/locale are inherited from i18n/request.ts. */}
           <NextIntlClientProvider>
             {AMPLIFY && <AuthInitializer config={AMPLIFY} />}
-            <SiteHeader locale={locale} projectName={BRAND.productName} />
+            <SiteHeader locale={locale} projectName={BRAND.productName} amplify={Boolean(AMPLIFY)} />
             <div
               id="main-content"
               tabIndex={-1}

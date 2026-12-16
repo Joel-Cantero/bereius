@@ -117,6 +117,23 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+:is(header[data-template], .template-surface) {
+  --background: #f7f9fc;
+  --foreground: #16243d;
+  --muted-foreground: #526179;
+  --border: #dce3ed;
+  --input: #dce3ed;
+  --ring: var(--foreground);
+}
+
+.dark :is(header[data-template], .template-surface) {
+  --background: #121b2b;
+  --foreground: #edf2fa;
+  --muted-foreground: #b6c3d6;
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

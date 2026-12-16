@@ -9,8 +9,7 @@ import { authOptions } from "@/lib/auth";
 import { getEnv } from "@/lib/env";
 import { noIndexMetadata } from "@/lib/seo";
 import { getSessionUserId } from "@/modules/account/session";
-import { AmplifyAuth } from "@/modules/login/components/amplify-auth";
-import { getHomePathForLocale } from "@/modules/login/schema";
+import { getLoginPathForLocale } from "@/modules/login/schema";
 import {
   SignupForm,
   type SignupRecoveryState,
@@ -39,6 +38,7 @@ export async function generateMetadata({ params }: SignupPageProps): Promise<Met
 
 export default async function SignupPage({ params, searchParams }: SignupPageProps) {
   const locale = parseSignupLocale((await params).locale);
+  if (getEnv().AMPLIFY) redirect(getLoginPathForLocale(locale));
   const recoveryState = parseRecoveryState((await searchParams)?.state);
   setRequestLocale(locale);
   const session = await getServerSession(authOptions);
@@ -46,10 +46,7 @@ export default async function SignupPage({ params, searchParams }: SignupPagePro
     redirect(locale === "en" ? "/" : `/${locale}`);
   }
   const t = await getTranslations({ locale, namespace: "Signup" });
-  const { PROJECT_NAME, AMPLIFY } = getEnv();
-  if (AMPLIFY) {
-    return <AmplifyAuth config={AMPLIFY} locale={locale} mode="signup" destination={getHomePathForLocale(locale)} brand={PROJECT_NAME} />;
-  }
+  const { PROJECT_NAME } = getEnv();
 
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">

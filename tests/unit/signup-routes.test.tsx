@@ -68,6 +68,21 @@ describe("localized signup routes", () => {
     mocks.getServerSession.mockResolvedValue(null);
   });
 
+  it.each([["en", "/login"], ["es", "/es/login"], ["ca", "/ca/login"]])(
+    "redirects old %s signup links to the unified Amplify login",
+    async (locale, destination) => {
+      vi.stubEnv("DATABASE_URL", undefined);
+      vi.stubEnv("AMPLIFY_BACKEND_URL", "https://backend.example.test");
+      vi.stubEnv("AMPLIFY_BACKEND_PUBLISHABLE_KEY", "synthetic");
+      try {
+        await expect(SignupPage({ params: Promise.resolve({ locale }) }))
+          .rejects.toThrow(`REDIRECT:${destination}`);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
   it.each([
     ["en", "/terms", "/privacy", "/login"],
     ["es", "/terms", "/privacy", "/login"],

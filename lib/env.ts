@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { branding } from "@/branding";
 
 import {
   EMAIL_HEALTH_TIMEOUT_MS,
@@ -184,7 +185,7 @@ const rawEnvSchema = z
       {
         envField: "BRAND_COLOR",
         brandField: "primaryColor",
-        value: env.BRAND_COLOR,
+        value: env.AMPLIFY_BACKEND_URL ? branding.colors.primary : env.BRAND_COLOR,
         required: true,
         rule: "must be a six-digit #RRGGBB color",
       },
@@ -293,7 +294,7 @@ const envSchema = rawEnvSchema.transform((env): Env => {
   const brand = validateEmailBrand({
     productName: env.PROJECT_NAME,
     canonicalOrigin: env.NEXTAUTH_URL,
-    primaryColor: env.BRAND_COLOR,
+    primaryColor: env.AMPLIFY_BACKEND_URL ? branding.colors.primary : env.BRAND_COLOR,
     supportEmail: env.SUPPORT_EMAIL,
     logoUrl: env.MAIL_ENABLED ? env.MAIL_LOGO_URL : undefined,
   });

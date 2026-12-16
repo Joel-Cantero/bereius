@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { GalleryVerticalEndIcon } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -30,17 +30,37 @@ export function AuthInitializer({ config }: { config: Config }) {
   return null;
 }
 
-export function AmplifyAuth({ config, locale, mode, destination, brand }: {
-  config: Config; locale: "en" | "es" | "ca"; mode: "signup" | "login"; destination: string; brand: string;
+async function complete(auth: Backend["auth"], destination: string, profile?: FormData) {
+  const csrf = await fetch("/api/auth/csrf", { cache: "no-store" });
+  if (!csrf.ok) return "failed";
+  const { csrfToken } = await csrf.json();
+  const response = await fetch("/api/auth/amplify", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify(profile
+      ? { mode: "signup", csrfToken, name: profile.get("name"), policyAccepted: profile.has("policy") }
+      : { mode: "login", csrfToken }),
+  });
+  if (!response.ok) return response.status === 403 ? "denied" : response.status === 429 ? "limited" : "failed";
+  const { status } = await response.json();
+  if (status === "profile" && !profile) return "profile";
+  if (status !== "authenticated" && status !== "pending") return "failed";
+  if ((await auth.signOut()).error) return "failed";
+  if (status === "pending") return "pending";
+  location.assign(destination);
+  return "checking";
+}
+
+export function AmplifyAuth({ config, locale, destination, brand }: {
+  config: Config; locale: "en" | "es" | "ca"; destination: string; brand: string;
 }) {
   const t = useTranslations("AmplifyAuth");
   const login = useTranslations("Login");
   const signup = useTranslations("Signup");
-  const [screen, setScreen] = useState<"checking" | "email" | "link" | "profile" | "pending">("checking");
+  const [screen, setScreen] = useState<"checking" | "email" | "link" | "profile" | "pending" | "retry">("checking");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const registering = mode === "signup";
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
     async function check() {
@@ -48,14 +68,20 @@ export function AmplifyAuth({ config, locale, mode, destination, brand }: {
       const { data, error } = await auth.getSession();
       if (error || auth.getRedirectResult?.().error) throw new Error("Session unavailable");
       if (!active) return;
-      setEmail(data.session?.user.email ?? "");
-      setScreen(data.session ? "profile" : "email");
+      if (!data.session) return setScreen("email");
+      setEmail(data.session.user.email ?? "");
+      const result = await complete(auth, destination);
+      if (!active) return;
+      if (result === "failed" || result === "limited" || result === "denied") {
+        setError(t(result));
+        setScreen("retry");
+      } else setScreen(result);
     }
     void check().catch(() => {
-      if (active) { setError(t("failed")); setScreen("email"); }
+      if (active) { setError(t("failed")); setScreen("retry"); }
     });
     return () => { active = false; };
-  }, [config, t]);
+  }, [config, destination, attempt, t]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,30 +93,18 @@ export function AmplifyAuth({ config, locale, mode, destination, brand }: {
       if (screen === "email") {
         const parsed = loginEmailSchema.safeParse(email);
         if (!parsed.success) return setError(login("validation.email.invalid"));
-        const callback = new URL(getPathname({ locale, href: registering ? "/signup" : "/login" }), location.origin);
-        if (!registering) callback.searchParams.set("callbackUrl", destination);
+        const callback = new URL(getPathname({ locale, href: "/login" }), location.origin);
+        callback.searchParams.set("callbackUrl", destination);
         const result = await auth.signIn.magicLink({ email: parsed.data, callbackURL: callback.href });
         if (result.error) return setError(t(result.error.status === 429 ? "limited" : "failed"));
         setScreen("link");
         return;
       }
-      const csrf = await fetch("/api/auth/csrf", { cache: "no-store" });
-      if (!csrf.ok) return setError(t("failed"));
-      const { csrfToken } = await csrf.json();
-      const response = await fetch("/api/auth/amplify", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ mode, csrfToken, ...(registering
-          ? { name: form.get("name"), policyAccepted: form.has("policy") } : {}) }),
-      });
-      if (!response.ok) {
-        return setError(t(response.status === 403 ? "denied" : response.status === 429 ? "limited" : "failed"));
+      if (screen === "profile") {
+        const result = await complete(auth, destination, form);
+        if (result === "failed" || result === "limited" || result === "denied") setError(t(result));
+        else setScreen(result);
       }
-      const { status } = await response.json();
-      const signedOut = await auth.signOut();
-      if (signedOut.error) return setError(t("failed"));
-      if (status === "authenticated") location.assign(destination);
-      else if (status === "pending") setScreen("pending");
-      else setError(t("failed"));
     } catch {
       setError(t("failed"));
     } finally {
@@ -99,26 +113,26 @@ export function AmplifyAuth({ config, locale, mode, destination, brand }: {
   }
 
   return (
-    <main className="flex min-h-[70svh] items-center justify-center p-6">
+    <main className="template-surface flex flex-1 flex-col items-center justify-center bg-background px-6 py-12 text-foreground md:p-10">
       <form className="w-full max-w-sm" onSubmit={submit}>
         <FieldGroup>
           <div className="flex flex-col items-center gap-2 text-center">
-            <Link href="/" className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <GalleryVerticalEndIcon aria-hidden /><span className="sr-only">{brand}</span>
+            <Link href="/" className="rounded-xl focus-visible:outline-offset-4">
+              <BrandLogo className="size-10" /><span className="sr-only">{brand}</span>
             </Link>
-            <h1 className="mt-2 text-xl font-bold">{registering ? signup("heading.title") : login("heading.title")}</h1>
-            <FieldDescription role="status">
+            <h1 className="mt-2 text-xl font-bold">{t("title")}</h1>
+            <FieldDescription role="status" className="text-center wrap-anywhere">
               {screen === "checking" ? t("checking") : screen === "pending" ? t("pending")
-                : screen === "link" ? login("checkEmail.description", { email })
-                : screen === "profile" ? email : t("intro")}
+                : screen === "link" ? t("linkSent", { email })
+                : screen === "profile" ? t("profileIntro") : t("intro")}
             </FieldDescription>
           </div>
           {screen === "email" && <Field>
-            <FieldLabel htmlFor="email">{login("fields.email.label")}</FieldLabel>
-            <Input id="email" type="email" autoComplete="email" required maxLength={254}
+            <FieldLabel htmlFor="email" className="sr-only">{t("email")}</FieldLabel>
+            <Input id="email" name="email" type="email" className="h-11 md:text-base" placeholder={t("email")} autoComplete="email" required maxLength={254}
               value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} />
           </Field>}
-          {screen === "profile" && registering && <>
+          {screen === "profile" && <>
             <Field>
               <FieldLabel htmlFor="name">{signup("fields.name.label")}</FieldLabel>
               <Input name="name" id="name" autoComplete="name" required maxLength={80} />
@@ -133,21 +147,27 @@ export function AmplifyAuth({ config, locale, mode, destination, brand }: {
             </Field>
           </>}
           {error && <p role="alert" className="text-destructive">{error}</p>}
-          {(screen === "email" || screen === "profile") && <Button type="submit" disabled={busy}>
-            {busy ? t("working") : screen === "email" ? login("actions.submitIdle")
-              : registering ? signup("actions.submitIdle") : login("code.actions.submitIdle")}
-          </Button>}
+          {(screen === "email" || screen === "profile") && <Field>
+            <Button type="submit" className="h-10 rounded-full" disabled={busy}>
+              {busy ? t("working") : screen === "email" ? t("sendLink") : t("saveProfile")}
+            </Button>
+          </Field>}
+          {screen === "email" && <FieldDescription className="text-center">{t("signupNotice")}</FieldDescription>}
           {screen === "link" && <Button type="button" variant="outline" onClick={() => setScreen("email")}>
-            {login("actions.backToLogin")}
+            {t("changeEmail")}
           </Button>}
-          {screen === "profile" && <Button type="button" variant="outline" disabled={busy} onClick={async () => {
-            const { auth } = await getBackend(config);
-            if ((await auth.signOut()).error) return setError(t("failed"));
-            setEmail(""); setError(""); setScreen("email");
+          {screen === "retry" && <Button type="button" onClick={() => {
+            setError(""); setScreen("checking"); setAttempt(value => value + 1);
+          }}>{login("actions.backToLogin")}</Button>}
+          {(screen === "profile" || screen === "retry") && <Button type="button" variant="outline" disabled={busy} onClick={async () => {
+            try {
+              const { auth } = await getBackend(config);
+              if ((await auth.signOut()).error) return setError(t("failed"));
+              setEmail(""); setError(""); setScreen("email");
+            } catch {
+              setError(t("failed"));
+            }
           }}>{t("switch")}</Button>}
-          <Link className="text-center text-sm underline" href={registering ? "/login" : "/signup"}>
-            {registering ? signup("actions.login") : signup("heading.title")}
-          </Link>
         </FieldGroup>
       </form>
     </main>
