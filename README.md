@@ -15,6 +15,46 @@ The non-negotiable engineering principles for this architecture live in [`.speci
 - **Infra**: Docker + Docker Compose · Traefik ingress · Cloudflare Tunnel (home hosting)
 - **CI/CD**: GitHub Actions (GitHub-hosted CI + self-hosted deployment runner)
 
+### Amplify Gen 3 migration
+
+The separate [Amplify configuration](./amplify.jsonc) uses the passwordless
+[template](https://github.com/Joel-Cantero/amplify-next-template/tree/605443fe1838d37978797c57c5d25821386a3871)
+with localized `/login` and `/signup` routes. Use `aws amplifygen3 local run` after
+`pnpm install --frozen-lockfile` and `pnpm db:generate`. Set the normal project,
+branding, `NEXTAUTH_URL` and `AUTH_SECRET` variables, but **omit `DATABASE_URL`**
+in Amplify. The platform supplies the backend URL and publishable key. Never put
+the relay password in a file. Set `NEXTAUTH_URL` to the exact environment URL.
+Docker remains on the existing login and PostgreSQL path.
+
+Amplify verifies the email; a server-side provider ID mapping in `Account`
+determines which active Bereius user may obtain a database session. Signing up
+requires name and policy acceptance and creates a pending user, not automatic
+console access. An operator must review and activate new accounts. A matching
+email alone never binds an existing user. Existing sessions must sign in again.
+
+Deploy to `preview` first. The baseline under `migrations/` was generated from a
+clean PostgreSQL 17 replay of the Prisma history, including partial indexes and
+check constraints. Subsequent Amplify changes require new SQL migrations. Do not
+run Prisma migrations on the relay. Browser roles have no direct table access.
+
+For initial transfer only, set `AWS_PROFILE`, `AWS_REGION`, `BEREIUS_APP_ARN`
+and an explicit `BEREIUS_IDENTITY_MAP` (legacy user ID to verified Amplify subject,
+provided privately). Pipe `node scripts/amplify-import.mjs snapshot-sql` into
+`psql -XqAt -v ON_ERROR_STOP=1` on the source, and pipe its output directly into
+`node scripts/amplify-import.mjs preview check` for a **synthetic** rehearsal.
+Enable pipeline failure propagation. Never send real rows to preview, logs or
+disk. `check` rolls back; `apply` commits after checking all rows and identity
+links. Only target an empty application schema. Production requires authorization
+and a verified backup. Existing OAuth accounts or in-flight work require review.
+No sessions, verification codes, export grants or rate limits are copied.
+
+An initial copy is not a live cutover. Leave the original service authoritative,
+do not edit both stores, and reconcile changes after freezing source writes.
+The Amplify web runtime does **not** run the persistent scheduler. Before switching
+traffic, provision the integration encryption key and mail configuration through
+managed secrets, verify the providers and enable exactly one independent worker.
+Rolling back application code does not undo a database import.
+
 ## Requirements
 
 - Node.js 24 LTS + pnpm (`corepack enable`)

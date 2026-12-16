@@ -1,0 +1,13 @@
+.secrets/
+amplify.local.json
+.env*
+.agents/
+.claude/
+.specify/
+.github/
+.vscode/
+backups/
+docs/
+specs/
+skills/
+scripts/amplify-import.mjs

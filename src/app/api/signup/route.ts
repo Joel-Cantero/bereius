@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
   if (!isCanonicalRequestOrigin(request, canonicalUrl)) {
     return Response.json({ status: "misdirected_request" }, { status: 421 });
   }
-  if (!env.MAIL.enabled) {
+  if (env.AMPLIFY || !env.MAIL.enabled) {
     return Response.json({ status: "unavailable" }, { status: 503 });
   }
 

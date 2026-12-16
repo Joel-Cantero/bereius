@@ -69,7 +69,7 @@ function throttled(
 
 export async function POST(request: NextRequest) {
   const env = getEnv();
-  if (!env.MAIL.enabled) {
+  if (env.AMPLIFY || !env.MAIL.enabled) {
     return Response.json({ status: "unavailable" }, { status: 503 });
   }
 

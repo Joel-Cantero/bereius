@@ -11,6 +11,16 @@ import {
 
 describe("request context", () => {
   afterEach(() => vi.unstubAllEnvs());
+  it("requires both the Amplify viewer URL and forwarded host to match", () => {
+    vi.stubEnv("AMPLIFY_BACKEND_BRANCH_ARN", "synthetic");
+    const origin = new URL("https://example.test");
+    const request = (host: string, forwarded: string) => new Request(`https://${host}/api/auth/csrf`, {
+      headers: { host: "internal.compute.test", "x-forwarded-host": forwarded },
+    });
+    expect(isCanonicalRequestOrigin(request("example.test", "example.test"), origin)).toBe(true);
+    expect(isCanonicalRequestOrigin(request("other.test", "example.test"), origin)).toBe(false);
+    expect(isCanonicalRequestOrigin(request("example.test", "other.test"), origin)).toBe(false);
+  });
   it("keeps a valid incoming request id", () => {
     const request = new Request("https://example.test/api/health", {
       headers: { "x-request-id": "edge-01:request_42" },

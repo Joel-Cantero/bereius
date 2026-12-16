@@ -523,6 +523,16 @@
       "home": "Volver al inicio"
     }
   },
+  "AmplifyAuth": {
+    "intro": "Te enviaremos un enlace para verificar tu correo sin contraseña.",
+    "checking": "Comprobando la sesión…",
+    "working": "Procesando…",
+    "pending": "Correo verificado. El acceso está pendiente de aprobación.",
+    "failed": "No se ha podido completar la solicitud. Revisa los datos e inténtalo de nuevo.",
+    "denied": "No hay una cuenta vinculada para este acceso. Contacta con el administrador.",
+    "limited": "Demasiados intentos. Inténtalo más tarde.",
+    "switch": "Usar otro correo"
+  },
   "Login": {
     "page": {
       "metadata": {

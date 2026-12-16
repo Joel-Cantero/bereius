@@ -523,6 +523,16 @@
       "home": "Torna a l'inici"
     }
   },
+  "AmplifyAuth": {
+    "intro": "T'enviarem un enllaç per verificar el correu sense contrasenya.",
+    "checking": "Comprovant la sessió…",
+    "working": "Processant…",
+    "pending": "Correu verificat. L'accés està pendent d'aprovació.",
+    "failed": "No s'ha pogut completar la sol·licitud. Revisa les dades i torna-ho a provar.",
+    "denied": "No hi ha cap compte vinculat a aquest accés. Contacta amb l'administrador.",
+    "limited": "Massa intents. Torna-ho a provar més tard.",
+    "switch": "Utilitza un altre correu"
+  },
   "Login": {
     "page": {
       "metadata": {

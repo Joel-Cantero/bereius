@@ -2,7 +2,8 @@ import { getEnv } from "@/lib/env";
 
 export function register(): void {
   try {
-    getEnv();
+    // Amplify request runtimes cannot own the persistent outbox scheduler.
+    if (getEnv()?.AMPLIFY) return;
   } catch (error) {
     if (
       process.env.NEXT_RUNTIME === "nodejs" &&

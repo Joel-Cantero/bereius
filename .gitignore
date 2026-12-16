@@ -61,3 +61,6 @@ pnpm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.amplify/
+.secrets/
+/amplify.local.json

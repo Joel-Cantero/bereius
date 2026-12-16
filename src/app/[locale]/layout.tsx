@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
 import { AppFooter } from "@/components/app-footer";
+import { AuthInitializer } from "@/modules/login/components/amplify-auth";
 import { AppHeader } from "@/components/app-header";
 import { ThemeProvider } from "@/components/theme-provider";
 import { routing } from "@/i18n/routing";
@@ -66,7 +67,7 @@ export default async function LocaleLayout({
     notFound();
   }
   setRequestLocale(locale);
-  const { BRAND } = getEnv();
+  const { BRAND, AMPLIFY } = getEnv();
   const brandCss = `:root{--primary:${BRAND.primaryColor};--primary-foreground:${BRAND.actionForeground};--ring:${BRAND.primaryColor};--sidebar-primary:${BRAND.primaryColor};--sidebar-primary-foreground:${BRAND.actionForeground}}`;
 
   return (
@@ -88,6 +89,7 @@ export default async function LocaleLayout({
         >
           {/* Messages/locale are inherited from src/i18n/request.ts. */}
           <NextIntlClientProvider>
+            {AMPLIFY && <AuthInitializer config={AMPLIFY} />}
             <AppHeader locale={locale} projectName={BRAND.productName} />
             <div
               id="main-content"

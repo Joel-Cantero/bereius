@@ -45,6 +45,7 @@ async function getCurrentSessionUserId(request: NextRequest, origin: string) {
 
 export async function GET(request: NextRequest) {
   const env = getEnv();
+  if (env.AMPLIFY) return Response.json({ status: "unavailable" }, { status: 404 });
   const canonical = new URL(env.NEXTAUTH_URL);
   if (!isCanonicalRequestOrigin(request, canonical)) {
     return Response.json({ status: "misdirected_request" }, { status: 421 });

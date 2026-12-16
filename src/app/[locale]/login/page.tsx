@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { getEnv } from "@/lib/env";
 import { noIndexMetadata } from "@/lib/seo";
 import { LoginForm } from "@/modules/login/components/login-form";
+import { AmplifyAuth } from "@/modules/login/components/amplify-auth";
 import { parseLoginCallbackPath, parseLoginLocale } from "@/modules/login/schema";
 
 type LoginPageProps = {
@@ -25,7 +26,10 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
   const callbackUrl = parseLoginCallbackPath(locale, resolvedSearchParams.callbackUrl);
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "Login" });
-  const { PROJECT_NAME } = getEnv();
+  const { PROJECT_NAME, AMPLIFY } = getEnv();
+  if (AMPLIFY) {
+    return <AmplifyAuth config={AMPLIFY} locale={locale} mode="login" destination={callbackUrl} brand={PROJECT_NAME} />;
+  }
 
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">

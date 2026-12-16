@@ -1,4 +1,7 @@
 .git
+.secrets
+.amplify
+amplify.local.json
 .github
 .next
 out

@@ -43,7 +43,9 @@ export function contentSecurityPolicy(nonce: string): string {
     `style-src ${styles.join(" ")}`,
     "img-src 'self' data: blob: https:",
     "font-src 'self'",
-    "connect-src 'self'",
+    process.env.AMPLIFY_BACKEND_URL
+      ? `connect-src 'self' ${new URL(process.env.AMPLIFY_BACKEND_URL).origin}`
+      : "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -95,7 +95,13 @@ function validateBookingConfig(
 const rawEnvSchema = z
   .object({
     PROJECT_NAME: z.string().min(1, "PROJECT_NAME is required"),
-    DATABASE_URL: z.string().url("DATABASE_URL must be a valid URL"),
+    DATABASE_URL: z.string().url("DATABASE_URL must be a valid URL").optional(),
+    AMPLIFY_BACKEND_URL: z.url().refine((value) => {
+      const url = new URL(value);
+      return !url.username && !url.password && !url.search && !url.hash &&
+        (url.protocol === "https:" || (url.protocol === "http:" && url.hostname === "localhost"));
+    }).optional(),
+    AMPLIFY_BACKEND_PUBLISHABLE_KEY: z.string().trim().min(1).optional(),
     // At least 32 chars: matches `openssl rand -base64 32` output and rejects weak
     // or placeholder secrets at startup (constitution Principle X).
     AUTH_SECRET: z
@@ -148,6 +154,12 @@ const rawEnvSchema = z
     BOOKING_SECRET_KEY: optionalString,
   })
   .superRefine((env, context) => {
+    if (Boolean(env.AMPLIFY_BACKEND_URL) !== Boolean(env.AMPLIFY_BACKEND_PUBLISHABLE_KEY)) {
+      context.addIssue({ code: "custom", path: ["AMPLIFY_BACKEND_URL"], message: "Provide both Amplify backend settings" });
+    }
+    if (env.DATABASE_URL && env.AMPLIFY_BACKEND_URL) {
+      context.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "Configure either DATABASE_URL or Amplify, never both" });
+    }
     const senderName = env.PROJECT_NAME.trim();
     if (
       senderName.length === 0 ||
@@ -275,7 +287,7 @@ export type Env = Pick<
   | "ACCOUNT_DATA_EXPORT_MAX_BYTES"
   | "ACCOUNT_DATA_EXPORT_TIMEOUT_MS"
   | "TRUST_PROXY_HEADERS"
-> & { BRAND: EmailBrand; MAIL: MailConfig; BOOKING: BookingConfig };
+> & { BRAND: EmailBrand; MAIL: MailConfig; BOOKING: BookingConfig; AMPLIFY?: { baseUrl: string; publishableKey: string } };
 
 const envSchema = rawEnvSchema.transform((env): Env => {
   const brand = validateEmailBrand({
@@ -288,6 +300,9 @@ const envSchema = rawEnvSchema.transform((env): Env => {
   const base = {
     PROJECT_NAME: env.PROJECT_NAME,
     DATABASE_URL: env.DATABASE_URL,
+    AMPLIFY: env.AMPLIFY_BACKEND_URL && env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
+      ? { baseUrl: env.AMPLIFY_BACKEND_URL, publishableKey: env.AMPLIFY_BACKEND_PUBLISHABLE_KEY }
+      : undefined,
     AUTH_SECRET: env.AUTH_SECRET,
     NEXTAUTH_URL: env.NEXTAUTH_URL,
     LOG_LEVEL: env.LOG_LEVEL,
@@ -338,6 +353,9 @@ const envSchema = rawEnvSchema.transform((env): Env => {
 });
 
 export function validateEnv(env: NodeJS.ProcessEnv): Env {
+  if (!env.DATABASE_URL && !env.AMPLIFY_BACKEND_URL) {
+    throw new Error("Invalid environment configuration:\nDATABASE_URL or AMPLIFY_BACKEND_URL is required");
+  }
   const parsed = envSchema.safeParse(env);
 
   if (!parsed.success) {

@@ -31,6 +31,9 @@ async function rejectUnauthorizedInternalProvider(
 	context: AuthRouteContext,
 ) {
 	const { nextauth = [] } = await context.params;
+	if (nextauth[1] === "email" && getEnv().AMPLIFY) {
+		return Response.json({ status: "unavailable" }, { status: 404 });
+	}
 	if (nextauth[1] === "signup") {
 		if (nextauth[0] === "callback" && getSignupActivationAuthorization()) {
 			return null;

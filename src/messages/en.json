@@ -523,6 +523,16 @@
       "home": "Return home"
     }
   },
+  "AmplifyAuth": {
+    "intro": "We'll send a link to verify your email without a password.",
+    "checking": "Checking your session…",
+    "working": "Processing…",
+    "pending": "Email verified. Access is pending approval.",
+    "failed": "We couldn't complete the request. Check your details and try again.",
+    "denied": "No account is linked to this sign-in. Contact your administrator.",
+    "limited": "Too many attempts. Try again later.",
+    "switch": "Use another email"
+  },
   "Login": {
     "page": {
       "metadata": {

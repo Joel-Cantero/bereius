@@ -9,6 +9,8 @@ import { authOptions } from "@/lib/auth";
 import { getEnv } from "@/lib/env";
 import { noIndexMetadata } from "@/lib/seo";
 import { getSessionUserId } from "@/modules/account/session";
+import { AmplifyAuth } from "@/modules/login/components/amplify-auth";
+import { getHomePathForLocale } from "@/modules/login/schema";
 import {
   SignupForm,
   type SignupRecoveryState,
@@ -44,7 +46,10 @@ export default async function SignupPage({ params, searchParams }: SignupPagePro
     redirect(locale === "en" ? "/" : `/${locale}`);
   }
   const t = await getTranslations({ locale, namespace: "Signup" });
-  const { PROJECT_NAME } = getEnv();
+  const { PROJECT_NAME, AMPLIFY } = getEnv();
+  if (AMPLIFY) {
+    return <AmplifyAuth config={AMPLIFY} locale={locale} mode="signup" destination={getHomePathForLocale(locale)} brand={PROJECT_NAME} />;
+  }
 
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">

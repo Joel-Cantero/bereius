@@ -15,9 +15,17 @@ const globalForPrisma = globalThis as unknown as {
 
 const env = getEnv();
 
+class AmplifyPg extends PrismaPg {
+  override async connect() {
+    const { createDatabaseConnector } = await import("@aws-amplifygen3/db-js");
+    const config = await createDatabaseConnector().pgConfig();
+    return new PrismaPg(config).connect();
+  }
+}
+
 function createPrismaClient() {
   const client = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: env.DATABASE_URL }),
+    adapter: env.AMPLIFY ? new AmplifyPg({}) : new PrismaPg({ connectionString: env.DATABASE_URL }),
     log: [
       { emit: "event", level: "warn" },
       { emit: "event", level: "error" },

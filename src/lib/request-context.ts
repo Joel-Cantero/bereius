@@ -58,6 +58,12 @@ export function isCanonicalRequestOrigin(
     return false;
   }
 
+  // Amplify replaces Host with its internal compute host. Both the adapter's
+  // viewer URL and the forwarded host must identify our configured origin.
+  if (process.env.AMPLIFY_BACKEND_BRANCH_ARN) {
+    return requestUrl.origin === canonicalUrl.origin &&
+      request.headers.get("x-forwarded-host") === canonicalUrl.host;
+  }
   const forwardedHost = trustProxyHeaders
     ? request.headers.get("x-forwarded-host")
     : null;

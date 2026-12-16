@@ -7,7 +7,7 @@
     "node": ">=24.15.0 <25.0.0"
   },
   "scripts": {
-    "predev": "docker compose up -d --wait db && pnpm db:deploy && NODE_ENV=development node prisma/seed.mjs",
+    "predev": "if [ -z \"$AMPLIFY_BACKEND_URL\" ]; then docker compose up -d --wait db && pnpm db:deploy && NODE_ENV=development node prisma/seed.mjs; fi",
     "dev": "next dev",
     "build": "NODE_ENV=production next build",
     "start": "next start",
@@ -29,6 +29,9 @@
     "email:dev": "NEXT_TELEMETRY_DISABLED=1 next dev emails --hostname 127.0.0.1 --port 3001"
   },
   "dependencies": {
+    "@aws-amplifygen3/auth-js": "1.0.0",
+    "@aws-amplifygen3/backend-client-js": "1.0.0",
+    "@aws-amplifygen3/db-js": "1.0.0",
     "@base-ui/react": "^1.9.0",
     "@googleapis/calendar": "^20.2.0",
     "@next-auth/prisma-adapter": "1.0.7",
@@ -58,6 +61,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@aws-amplifygen3/adapter-nextjs": "1.1.0",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "^10.4.2",
