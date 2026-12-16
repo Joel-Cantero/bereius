@@ -2,7 +2,7 @@ import "server-only";
 
 import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
-import { paymentDeadlineFrom } from "@/modules/booking/services/expiry";
+import { paymentDeadlineFrom } from "@/modules/booking/services/payment-deadline";
 import {
   BookingTransitionError,
   transitionBooking,

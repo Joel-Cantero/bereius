@@ -199,9 +199,9 @@ the public Gravity Forms form, are reviewed on screen, and become a Holded conta
 on approval. A bank-backed payment selection creates the linked reserve invoice.
 
 - **No new service.** A scheduler starts from [`src/instrumentation.ts`](src/instrumentation.ts) in
-  every Node instance and runs the hourly Gravity Forms intake, the outbox drain, and the daily
-  expiry of unpaid requests. Jobs are claimed atomically in PostgreSQL, so running more than one
-  instance is safe.
+  every Node instance and runs the hourly Gravity Forms intake and the outbox drain. Unpaid bookings
+  remain awaiting payment after their deadline. Jobs are claimed atomically in PostgreSQL, so
+  running more than one instance is safe.
 - **External calls go through an outbox.** Approving is a local transaction; the Holded calls and
   the booking email are queued and retried with backoff, so a decision is never lost because a
   provider was unreachable. Exhausted jobs are parked in a visible dead state.
@@ -247,11 +247,8 @@ introduced.
   confirmed reconciliation evidence and payment-operation claims remain protected, while old operational runs and incidents are
   pruned separately.
 - **Outage recovery.** Existing movements remain visible when Holded is unavailable. Runs use leases,
-  bounded exponential retries and durable progress; booking expiry requires fresh clean bank evidence
-  and is deferred during degradation. Expiry checks never call Holded. After a clean manual scan,
-  only bookings already due when that scan first started are evaluated, including after retries;
-  pending reconciliation proposals remain protected. Later deadlines need another manual refresh.
-  Holded degradation does not make `/api/health` unhealthy.
+  bounded exponential retries and durable progress. Neither a provider outage nor a completed scan
+  expires unpaid bookings. Holded degradation does not make `/api/health` unhealthy.
 - **Private observability.** Logs contain local run/account IDs, fixed codes, enums, counters and
   durations only. Credentials, provider IDs and cursors, dates, amounts, narratives, references,
   counterparties, response bodies and provider messages are redacted or excluded. The localized
@@ -270,10 +267,11 @@ failure, redeploy compatible code without reversing the migration; correct schem
 forward migration. Restore a verified logical backup only for actual database recovery, following the
 existing empty-target restore procedure.
 
-The manual-only change requires no additional schema migration. Verify an authorized refresh and
-its terminal status after rollout; opening the bank page or saving its settings must not import
-movements. Rolling back to older banking code restores automatic scans and pre-expiry provider
-calls, so obtain approval before doing so. Validation evidence and outstanding Holded API budget
+The expiry-retirement change adds a forward-only migration. Verify that previously expired bookings
+return to awaiting payment with their audit history intact, and that no payment or calendar event is
+created. The new image must run with this migration; do not roll back to older booking code.
+Verify an authorized banking refresh and its terminal status after rollout; opening the bank page or
+saving its settings must not import movements. Validation evidence and outstanding Holded API budget
 work are tracked in
 [`specs/20261001-holded-api-budget/plan.md`](specs/20261001-holded-api-budget/plan.md).
 
@@ -285,6 +283,7 @@ See the [bank payment recovery runbook](docs/bank-payment-reconciliation.md) and
 ## Database, backups & health
 
 - **Migrations**: versioned in `prisma/migrations/`; applied by the `migrate` service on deploy.
+  Deployments create and gzip-verify a logical database backup before applying migrations.
 - **Persistent data**: the named volume `pgdata`.
 - **Backup / restore**: `pnpm db:backup:dev` creates a portable logical development dump and
   `pnpm db:restore:dev <file>` restores it. Other stacks require an explicit selection, for example

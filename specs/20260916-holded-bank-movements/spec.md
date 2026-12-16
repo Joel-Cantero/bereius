@@ -225,7 +225,7 @@ to existing data and unrelated workflows.
   MUST NOT block unrelated Bereius functions.
 - **FR-019**: Valid movements and valid pages processed before a later item or page failure MAY be
   retained, but the run MUST be marked partial and the unresolved remainder MUST remain retryable.
-- **FR-060**: Initial, manual, explicit-retry, and pre-expiry synchronization MUST scan or resume the
+- **FR-060**: Initial, manual, and explicit-retry synchronization MUST scan or resume the
   complete retained window. A recent scheduled scan MUST NOT authorize retention-floor advancement,
   and only a terminal exhausted run covering the complete prior window MAY do so.
 - **FR-061**: Synchronization MUST persist valid income movements only. Valid expense movements
@@ -465,7 +465,7 @@ personal data; the unredacted response MUST NOT be committed, logged, or retaine
 - Routine scheduled runs use a 14-day overlap only while a terminal exhausted full-window scan is
   less than 24 hours old. Clean success and incident-bearing partial exhaustion qualify, while an
   interrupted partial run does not. This lowers provider traffic without using stale evidence for
-  manual recovery, historical correction coverage, retention, or booking expiry.
+  manual recovery, historical correction coverage, retention, or overdue-booking reconciliation.
 - Existing booking retention, backup, and authorized personal-data access policies apply to
   payment-linked movement fields and reconciliation audit records.
 - The production scheduler can invoke work at least every six hours; its concrete mechanism is a

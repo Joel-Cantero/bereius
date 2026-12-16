@@ -86,7 +86,6 @@ const labels: Record<string, string> = {
   "synchronization.nextAttempt": "Next retry: {date}",
   "synchronization.pendingProposals": "{count} pending proposals",
   "synchronization.retainedData": "Previously imported movements remain available for review.",
-  "synchronization.expiryDeferred": "Unpaid bookings wait for a fresh complete scan.",
   "synchronization.progress.pages": "{count} pages",
   "synchronization.progress.items": "{count} items",
   "synchronization.progress.inserted": "{count} inserted",

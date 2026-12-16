@@ -49,7 +49,7 @@ pnpm test -- \
 RUN_INTEGRATION_TESTS=true pnpm test -- \
   tests/integration/bank-sync.test.ts \
   tests/integration/bank-reconciliation.test.ts \
-   tests/integration/bank-expiry.test.ts \
+   tests/integration/booking-expiry-migration.test.ts \
    tests/integration/bank-retention.test.ts
 
 pnpm test -- \
@@ -72,8 +72,9 @@ Expected proof:
 - **Reconciliation with PostgreSQL**: only exact positive income/reference/currency/amount matches
   propose; confirmation atomically creates one linked payment, decision, booking transition, and
   audit event; dismissal/replay/correction cannot duplicate or auto-reverse it.
-- **Expiry with PostgreSQL**: due bookings expire only after a fresh complete scan and remain
-  awaiting payment on outage, partial scan, active retry, or pending proposal.
+- **Overdue bookings with PostgreSQL**: the migration returns previously expired bookings to
+  awaiting payment without creating payments or losing history. Overdue bookings remain eligible
+  for reconciliation.
 - **Retention with PostgreSQL**: the floor advances only after a committed terminal page records
    complete exhaustion; old unprotected movements and terminal run/incidents are pruned in bounded
    batches, protected records remain, and the next scan cannot re-import pruned rows.
@@ -139,11 +140,9 @@ limited to confirming the already verified read contract and must not capture pa
 9. **Provider correction** (US1, US3). Correct a movement before confirmation so it no longer
    matches; the proposal becomes invalidated. Correct a confirmed movement; the human decision stays
    intact and a sanitized review incident appears, with no automatic reversal.
-10. **Expiry freshness**. Seed an older successful run, then start expiry and prove that old success
-   cannot authorize a transition. Simulate provider outage/partial response immediately before
-   expiry; the due booking remains `AWAITING_PAYMENT`. Restore a complete scan whose first lease is
-   after the captured expiry-attempt time, verify normal conditional expiry with no candidate, and
-   verify a pending proposal still defers expiry.
+10. **Overdue payment**. Seed an overdue `AWAITING_PAYMENT` booking, then complete a manual scan
+   with no matching income. The booking stays awaiting payment. Import a qualifying late payment
+   and verify an operator can select it from both the movement and the booking.
 11. **Localization, privacy, and accessibility** (US2, US4). Repeat page and action states at
     `/bank-movements`, `/es/bank-movements`, and `/ca/bank-movements`, including 320 px width and
    keyboard-only use. Verify `noindex`, explicit exclusion of all localized movement paths from the

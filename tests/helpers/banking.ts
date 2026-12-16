@@ -157,7 +157,7 @@ export function createBankingFixtureScope(label = "banking") {
     overrides: {
       id?: string;
       gravityEntryId?: string;
-      state?: "IN_REVIEW" | "AWAITING_PAYMENT" | "CONFIRMED" | "EXPIRED";
+      state?: "IN_REVIEW" | "AWAITING_PAYMENT" | "CONFIRMED";
       advanceCents?: number | null;
       depositCents?: number | null;
       decidedAt?: Date | null;

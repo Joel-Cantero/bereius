@@ -145,17 +145,17 @@ human decision, and concurrent confirmation cannot create a duplicate or partial
 ## Phase 6: User Story 4 - Control and Recover Synchronization (Priority: P2)
 
 **Goal**: Authorized staff can request one durable refresh, see accurate progress and failure state,
-retry safely, and prevent unpaid expiry whenever fresh complete bank evidence is unavailable.
+and retry safely. Bank synchronization never changes unpaid booking states.
 
 **Independent Test**: Exercise concurrent triggers, interruption after a committed page, lease
 expiry, rate limiting, malformed/missing/repeated cursors, retry exhaustion, and provider outage;
-verify one effective run, safe resume, honest partial/failed states, retained rows, and deferred
-booking expiry.
+verify one effective run, safe resume, honest partial/failed states, retained rows, and overdue
+bookings remaining eligible for reconciliation.
 
 ### Tests for User Story 4
 
 - [X] T040 [US4] Extend `tests/integration/bank-sync.test.ts` with failing concurrency, conditional lease ownership, heartbeat/reclaim, bounded backoff, cooldown, stale-cursor restart, missing/repeated cursor, empty-nonterminal page, `PARTIAL` versus `FAILED`, manual retry, retained-row scenarios, and normal synthetic-provider visibility within two minutes of an accepted manual request
-- [X] T041 [P] [US4] Add failing real-database expiry tests that capture the attempt start, reject older successful/in-flight runs, require a clean run whose first lease is at or after that boundary, and cover missing configuration, outage, retrying/partial/failed runs, concurrent booking changes, and pending-proposal deferral in `tests/integration/bank-expiry.test.ts`
+- [X] T041 [P] [US4] The former real-database expiry tests are retired; a forward migration restores expired bookings and proves audit/payment/calendar invariants in `tests/integration/booking-expiry-migration.test.ts`
 - [X] T042 [P] [US4] Extend `tests/unit/bank-movements-page.test.tsx` with failing queued/running/retrying/succeeded/partial/failed progress, exact six-hour degradation boundaries, distinct unconfigured/initial-active states, latest-success freshness, sanitized incidents, polling cleanup, retry control, retained-data, and manual cooldown states
 - [X] T043 [P] [US4] Add failing scheduler registration, non-overlap, graceful shutdown, due-run, daily retention registration, and isolated task-failure assertions in `tests/unit/instrumentation.test.ts`
 - [X] T044 [P] [US4] Add failing real-database retention tests for first-run history, exhausted-run-only monotonic floor advancement including incident-only `PARTIAL`, incomplete partial/failed deferral, bounded old unmatched movement and dismissed/invalidated proposal deletion, protected payment/pending/confirmed records, 90-day terminal run/incident pruning, and no re-import after pruning in `tests/integration/bank-retention.test.ts`
@@ -164,16 +164,16 @@ booking expiry.
 
 - [X] T045 [US4] Complete lease recovery, six-attempt 30-second-to-one-hour backoff, heartbeat ownership, manual linked retry, stale-cursor page-one fallback, effective retention-floor windows, and progress-aware `PARTIAL`/`FAILED` transitions in `src/modules/banking/services/synchronization.ts`
 - [X] T046 [P] [US4] Implement the operator/admin manual-refresh and explicit-retry Server Action with active-account lookup, one-effective-run behavior, one-minute database cooldown, route revalidation, and no inline provider work in `src/modules/banking/actions/synchronization.ts`
-- [X] T047 [US4] Add complete English, Spanish, and Catalan refresh, progress, freshness, retry, partial/failure, expiry-deferral, degradation, retention-safe, and sanitized incident messages in `src/messages/en.json`, `src/messages/es.json`, and `src/messages/ca.json`
+- [X] T047 [US4] Add complete English, Spanish, and Catalan refresh, progress, freshness, retry, partial/failure, degradation, retention-safe, and sanitized incident messages in `src/messages/en.json`, `src/messages/es.json`, and `src/messages/ca.json`
 - [X] T048 [US4] Build the manual refresh control with disabled pending states, polite polling via `router.refresh()`, terminal stop/unmount cleanup, progress counters, freshness, and retry affordance in `src/modules/banking/components/synchronization-control.tsx`
 - [X] T049 [US4] Extend the authorized page projection with the latest run, latest successful time, sanitized incidents, pending proposal count, retry eligibility, and stale/failed integration-degradation state in `src/modules/banking/services/queries.ts`
 - [X] T050 [US4] Integrate the synchronization control and honest stale/partial/error/degraded presentations while preserving access to earlier rows in `src/app/[locale]/(console)/bank-movements/page.tsx`
-- [X] T051 [P] [US4] Implement expiry orchestration that captures `expiryAttemptStartedAt`, rejects older successful/in-flight evidence, creates or waits for a clean `EXPIRY` run first leased at or after that boundary, rechecks booking/proposal state transactionally, and otherwise defers without mutation in `src/modules/banking/services/expiry.ts` and `src/modules/booking/services/expiry.ts`
+- [X] T051 [P] [US4] Remove automatic booking expiry, keep the payment deadline as a reference only, and restore previously expired bookings without creating payments or calendar events in the booking lifecycle, scheduler, and forward migration
 - [X] T052 [P] [US4] Implement bounded daily cleanup with `exhaustedAt`-gated monotonic floor advancement, old unprotected movement/proposal deletion, payment and pending/confirmed proposal protection, and 90-day terminal run/incident pruning in `src/modules/banking/services/retention.ts`
-- [X] T053 [US4] Wire retryable banking work, freshness-gated expiry, and daily retention into the existing non-overlapping scheduler with graceful shutdown and per-task failure isolation in `src/modules/booking/services/scheduler.ts`
+- [X] T053 [US4] Wire retryable banking work and daily retention into the existing non-overlapping scheduler with graceful shutdown and per-task failure isolation in `src/modules/booking/services/scheduler.ts`
 
-**Checkpoint**: US4 exposes accurate durable progress and recovery to authorized users, while a
-provider failure neither hides prior movements nor allows unsafe booking expiry.
+**Checkpoint**: US4 exposes accurate durable progress and recovery to authorized users, while
+provider failures neither hide prior movements nor change overdue booking states.
 
 ---
 
@@ -202,7 +202,7 @@ provider failure neither hides prior movements nor allows unsafe booking expiry.
 - **Phase 5 - US3**: Depends on US1 persisted movements and booking documents; it can proceed in
   parallel with US2.
 - **Phase 6 - US4**: Its synchronization controls depend on US1, its page integration depends on
-  US2, and pending-proposal expiry deferral depends on US3.
+  US2, and overdue-booking reconciliation depends on US3.
 - **Phase 7 - Polish**: Depends on every story selected for delivery.
 
 ### User Story Completion Order
@@ -236,8 +236,8 @@ flowchart LR
   T027 touch independent UI files.
 - **US3**: T030, T031, and T032 can be authored in parallel; service work remains ordered because
   proposal confirmation depends on the transaction-aware booking boundary.
-- **US4**: T040 through T044 can be authored in parallel; after T045, the manual action, expiry
-  orchestrator, and retention service can be implemented in separate files before scheduler
+- **US4**: T040 through T044 can be authored in parallel; after T045, the manual action,
+  reconciliation, and retention service can be implemented in separate files before scheduler
   integration.
 - **Polish**: T054 through T056 and T058 through T059 touch separate verification/documentation
   surfaces; T057 depends on the provider-fixture extension in T056.
@@ -272,7 +272,7 @@ Task: "T032 proposal UI tests in tests/unit/bank-movements-page.test.tsx"
 
 ```text
 Task: "T040 run recovery tests in tests/integration/bank-sync.test.ts"
-Task: "T041 expiry freshness tests in tests/integration/bank-expiry.test.ts"
+Task: "T041 expiry migration and audit history test in tests/integration/booking-expiry-migration.test.ts"
 Task: "T042 progress UI tests in tests/unit/bank-movements-page.test.tsx"
 Task: "T043 scheduler tests in tests/unit/instrumentation.test.ts"
 Task: "T044 retention tests in tests/integration/bank-retention.test.ts"
@@ -288,14 +288,14 @@ Task: "T044 retention tests in tests/integration/bank-retention.test.ts"
    scheduling.
 4. Stop and run the US1 checkpoint against synthetic responses and real PostgreSQL.
 5. Treat this as a technical MVP; production reconciliation still requires US3, and safe operator
-   recovery plus expiry requires US4.
+   recovery plus overdue-booking reconciliation requires US4.
 
 ### Incremental Delivery
 
 1. **Foundation + US1**: Establish a complete, idempotent, minimal local bank read model.
 2. **US2**: Deliver private staff visibility and exact filtered totals without changing bookings.
 3. **US3**: Enable strict human-reviewed payment reconciliation on the proven movement data.
-4. **US4**: Add manual control, transparent recovery, and the payment-aware expiry safety gate.
+4. **US4**: Add manual control, transparent recovery, and overdue-booking reconciliation.
 5. **Polish**: Prove privacy, architecture, migration/recovery, and production-artifact behavior.
 
 Each checkpoint is independently demonstrable. No increment permits a provider write, automatic

@@ -961,7 +961,6 @@
       "nextAttempt": "Pròxim reintent: {date}",
       "pendingProposals": "{count, plural, one {# proposta pendent} other {# propostes pendents}}",
       "retainedData": "Els moviments importats anteriorment continuen disponibles per revisar-los.",
-      "expiryDeferred": "Les reserves impagades no caducaran fins que es completi correctament una revisió bancària nova.",
       "progress": {
         "pages": "{count, plural, one {# pàgina} other {# pàgines}}",
         "items": "{count, plural, one {# element} other {# elements}}",
@@ -1098,7 +1097,8 @@
       "pendingQuote": "Els imports apareixen quan s'emet el pressupost.",
       "incompleteLinkedEstimate": "Al pressupost vinculat li falten dades necessàries per relacionar pagaments.",
       "refreshLinkedEstimate": "Actualitza el pressupost vinculat",
-      "systemActor": "Tasca programada"
+      "systemActor": "Tasca programada",
+      "expiryRetired": "Caducitat automàtica eliminada"
     },
     "actions": {
       "approve": "Aprova",

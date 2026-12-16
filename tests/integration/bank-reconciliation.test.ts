@@ -7,6 +7,7 @@ vi.mock("server-only", () => ({}));
 import { db } from "@/lib/db";
 import {
   listBookingPaymentCandidates,
+  listMovementBookingCandidates,
   queryBankMovements,
 } from "@/modules/banking/services/queries";
 import {
@@ -74,6 +75,7 @@ describe.skipIf(!runIntegrationTests)("bank movement reconciliation", () => {
         amountMinor: BigInt(31_500),
       }),
     });
+
     await db.bankMovement.create({
       data: scope.movement(accountData, {
         bookingDate: new Date("2026-09-14T00:00:00.000Z"),
@@ -91,6 +93,30 @@ describe.skipIf(!runIntegrationTests)("bank movement reconciliation", () => {
       amountMinor: "31500",
       expectedAmountMinor: "30000",
       estimateReferenceFound: false,
+    });
+  });
+
+  it("offers a late payment from both the movement and the overdue booking", async () => {
+    const { scope, booking, accountData } = await matchingContext(
+      "bank-reconciliation-overdue-booking",
+    );
+    await db.bookingRequest.update({
+      where: { id: booking.id },
+      data: { paymentDueAt: new Date("2026-09-18T12:00:00.000Z") },
+    });
+    const movement = await db.bankMovement.create({
+      data: scope.movement(accountData, {
+        bookingDate: new Date("2026-09-19T00:00:00.000Z"),
+        narrative: "Synthetic transfer without estimate reference",
+        amountMinor: BigInt(30_000),
+      }),
+    });
+
+    await expect(listBookingPaymentCandidates(booking.id)).resolves.toContainEqual(
+      expect.objectContaining({ movementId: movement.id, estimateReferenceFound: false }),
+    );
+    await expect(listMovementBookingCandidates(movement.id)).resolves.toMatchObject({
+      candidates: [expect.objectContaining({ bookingRequestId: booking.id })],
     });
   });
 

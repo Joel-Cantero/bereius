@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { HoldedDeliveryError, type HoldedClient } from "@/lib/holded/client";
 import type { HoldedConfig } from "@/modules/booking/services/settings";
 import type { OutboxJob } from "@/modules/booking/services/outbox";
-import { paymentDeadlineFrom } from "@/modules/booking/services/expiry";
+import { paymentDeadlineFrom } from "@/modules/booking/services/payment-deadline";
 import { quoteJobKey, requestQuoteResend, runQuoteJob } from "@/modules/booking/services/quoting";
 
 const config: HoldedConfig = {

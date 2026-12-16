@@ -961,7 +961,6 @@
       "nextAttempt": "Next retry: {date}",
       "pendingProposals": "{count, plural, one {# pending proposal} other {# pending proposals}}",
       "retainedData": "Previously imported movements remain available for review.",
-      "expiryDeferred": "Unpaid bookings will not expire until a fresh, complete bank scan succeeds.",
       "progress": {
         "pages": "{count, plural, one {# page} other {# pages}}",
         "items": "{count, plural, one {# item} other {# items}}",
@@ -1098,7 +1097,8 @@
       "pendingQuote": "Amounts appear once the estimate has been issued.",
       "incompleteLinkedEstimate": "The linked estimate is missing information needed to match payments.",
       "refreshLinkedEstimate": "Refresh linked estimate",
-      "systemActor": "Scheduled job"
+      "systemActor": "Scheduled job",
+      "expiryRetired": "Automatic expiry removed"
     },
     "actions": {
       "approve": "Approve",

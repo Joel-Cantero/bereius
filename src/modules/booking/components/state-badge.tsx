@@ -12,7 +12,6 @@ const TONES: Record<BookingState, string> = {
   INVOICED: "bg-teal-100 text-teal-900 dark:bg-teal-950 dark:text-teal-200",
   COMPLETED: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400",
   REJECTED: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200",
-  EXPIRED: "bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-200",
   CANCELLED: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400",
 };
 

@@ -961,7 +961,6 @@
       "nextAttempt": "Próximo reintento: {date}",
       "pendingProposals": "{count, plural, one {# propuesta pendiente} other {# propuestas pendientes}}",
       "retainedData": "Los movimientos importados anteriormente siguen disponibles para su revisión.",
-      "expiryDeferred": "Las reservas impagadas no caducarán hasta completar correctamente una revisión bancaria nueva.",
       "progress": {
         "pages": "{count, plural, one {# página} other {# páginas}}",
         "items": "{count, plural, one {# elemento} other {# elementos}}",
@@ -1098,7 +1097,8 @@
       "pendingQuote": "Los importes aparecen cuando se emite el presupuesto.",
       "incompleteLinkedEstimate": "Al presupuesto vinculado le faltan datos necesarios para relacionar pagos.",
       "refreshLinkedEstimate": "Actualizar presupuesto vinculado",
-      "systemActor": "Trabajo programado"
+      "systemActor": "Trabajo programado",
+      "expiryRetired": "Caducidad automática eliminada"
     },
     "actions": {
       "approve": "Aprobar",

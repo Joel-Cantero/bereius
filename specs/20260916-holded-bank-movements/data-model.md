@@ -28,7 +28,7 @@ No accounting category is represented by this enum.
 |---|---|
 | `SCHEDULED` | Six-hour synchronization: 14-day overlap after recent full evidence, otherwise the complete retained window. |
 | `MANUAL` | An operator or administrator requested an immediate full-window refresh. |
-| `EXPIRY` | A final freshness check required before expiring unpaid bookings. |
+| `EXPIRY` | Legacy value; no booking-expiry scan is enqueued. Retained for old run records only. |
 
 ### `BankSyncStatus`
 
@@ -197,7 +197,7 @@ Durable request, queue item, lease, checkpoint, retry state, and user-visible pr
 |---|---|---:|---|
 | `id` | String | yes | Local cuid primary key; safe to expose to authorized UI. |
 | `accountId` | String | yes | FK to treasury account, `RESTRICT` on delete. |
-| `trigger` | `BankSyncTrigger` | yes | Scheduled, manual, or pre-expiry. |
+| `trigger` | `BankSyncTrigger` | yes | Scheduled or manual; legacy `EXPIRY` rows remain readable. |
 | `status` | `BankSyncStatus` | yes | Starts `QUEUED`. |
 | `requestedById` | String? | no | Manual actor; null for system runs, `SET NULL` on user deletion. |
 | `resumedFromRunId` | String? | no | Prior terminal partial/failed run supplying a safe cursor. |

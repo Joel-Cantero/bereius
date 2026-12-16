@@ -2,8 +2,11 @@
 
 ## Contract and rollout
 
-Apply migrations before starting the new application image. Existing payments, reserve invoices and
-queued legacy reserve-invoice jobs are not backfilled, converted or resent.
+Build the new image, take and verify a production database backup, then apply migrations before
+starting the new application image. Existing payments, reserve invoices and queued legacy
+reserve-invoice jobs are not backfilled, converted or resent. The booking-expiry migration restores
+expired bookings to `AWAITING_PAYMENT`, preserves their audit events, and makes older application
+images incompatible; recover forward rather than rolling back to an older image.
 
 Both strict reconciliation proposals and manually selected payment candidates enqueue
 `banking.payment`. Each operation uniquely claims one booking and one movement. The received amount,
@@ -14,6 +17,11 @@ treasury reconciliation, that invoice series F exists, and that both configured 
 sales channels. The advance uses `s_iva_10`; the EUR 200 deposit explicitly uses
 `s_iva_nosujeto`, not a generic zero-rate VAT tax. Check these fiscal settings with the account owner.
 The source estimate must already be approved. A receipt must exceed EUR 200.
+
+Passing the payment due date does not expire bookings or block reconciliation. The migration
+restores previously expired bookings to `AWAITING_PAYMENT` and preserves their history; it does not
+register a payment, issue a document, or block dates in the calendar. Check availability before
+confirming a restored booking.
 
 The invoice total is the actual receipt, including any accepted difference within 5% of the expected
 booking total. The original estimate and original expected total are unchanged. Conversion creates a
@@ -39,7 +47,7 @@ HoldedDocument and DocumentDelivery. Logs use local IDs and stable failure codes
 `UNKNOWN` and `BLOCKED` require operator review and never automatically repeat fiscal writes.
 An interrupted claimed job is detected after 15 minutes. Its unfinished operation is parked UNKNOWN;
 an already SENT operation may safely retry its local transaction without contacting Holded.
-These claims also block expiry, manual payment, cancellation, advance editing and estimate relinking.
+These claims also block manual payment, cancellation, advance editing and estimate relinking.
 There is deliberately no destructive cleanup of partial fiscal work.
 
 ## Evidence-based recovery

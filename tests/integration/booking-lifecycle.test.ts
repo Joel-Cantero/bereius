@@ -24,7 +24,6 @@ const ALL_STATES: readonly BookingState[] = [
   "INVOICED",
   "COMPLETED",
   "REJECTED",
-  "EXPIRED",
   "CANCELLED",
 ];
 
@@ -32,7 +31,6 @@ const LEGAL_TRANSITIONS: ReadonlyArray<[BookingState, BookingState]> = [
   ["IN_REVIEW", "AWAITING_PAYMENT"],
   ["IN_REVIEW", "REJECTED"],
   ["AWAITING_PAYMENT", "CONFIRMED"],
-  ["AWAITING_PAYMENT", "EXPIRED"],
   ["AWAITING_PAYMENT", "CANCELLED"],
   ["CONFIRMED", "INVOICED"],
   ["CONFIRMED", "CANCELLED"],
@@ -264,7 +262,7 @@ describe.skipIf(!runIntegrationTests)("booking lifecycle integration", () => {
   });
 
   it("treats the closing states as terminal", () => {
-    for (const state of ["COMPLETED", "REJECTED", "EXPIRED", "CANCELLED"] as const) {
+    for (const state of ["COMPLETED", "REJECTED", "CANCELLED"] as const) {
       expect(isTerminal(state)).toBe(true);
     }
     for (const state of ["IN_REVIEW", "AWAITING_PAYMENT"] as const) {

@@ -146,21 +146,11 @@ matching rule. A stale/non-pending proposal returns `proposal_changed`.
 
 There is no automatic reversal, refund, cancellation, or second payment.
 
-## Expiry Freshness Gate
+## Overdue bookings
 
-Before moving any due booking from `AWAITING_PAYMENT` to `EXPIRED`:
-
-1. resolve the active configured treasury account;
-2. require a successful complete movement synchronization that includes provider data fetched after
-   the expiry attempt began, reusing an already-running fresh run when possible;
-3. generate current proposals from that synchronization;
-4. if synchronization is unavailable, failed, retrying, or partial, defer expiry and leave the
-   booking/account data unchanged; and
-5. only then run existing conditional expiry transitions for bookings still awaiting payment.
-
-This gate prevents releasing a booking while an unread transfer exists. It does not auto-confirm a
-proposal: a matching payment still awaits an operator, so a due booking with a pending proposal is
-also deferred.
+Bank synchronization never expires a booking. An overdue booking in `AWAITING_PAYMENT` remains
+eligible for payment proposals and manual reconciliation under the normal matching rules. No
+proposal confirms a booking without an operator.
 
 ## Reconciliation Contract Tests
 
