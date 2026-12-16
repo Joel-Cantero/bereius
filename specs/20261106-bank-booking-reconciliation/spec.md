@@ -19,6 +19,8 @@ confirmed. Failures never falsely confirm the booking or duplicate external writ
 
 - FR-001: Use `abs(received - expected) * 100 <= expected * 5`, in integer cents.
 - FR-002: Preserve existing currency, date, human-review and dismissed-pair restrictions.
+  When verifying a movement in Holded, start the lookup at its value date if earlier than its
+  booking date. Verify the original movement and keep its booking date for the registered receipt.
 - FR-003: Invoice exactly the received amount: 200 EUR deposit not subject to VAT and the
   remainder as advance, including 10% VAT. Reject receipts of 200 EUR or less.
 - FR-004: Preserve the original estimate and its agreed amounts; invoice source must refer
