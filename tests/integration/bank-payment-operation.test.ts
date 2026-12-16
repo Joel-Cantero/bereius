@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 
 import { db } from "@/lib/db";
 import { HoldedDeliveryError, HoldedMutationError, type HoldedInvoiceSummary } from "@/lib/holded/client";
-import { beginBankPayment, runBankPaymentJob, BANK_PAYMENT_JOB_KIND, recoverInterruptedBankPayments, type BankPaymentClient } from "@/modules/banking/services/payment-operation";
+import { beginBankPayment, runBankPaymentJob, netPrice, BANK_PAYMENT_JOB_KIND, recoverInterruptedBankPayments, type BankPaymentClient } from "@/modules/banking/services/payment-operation";
 import { listMovementBookingCandidates } from "@/modules/banking/services/queries";
 import { reconcileBankMovements } from "@/modules/banking/services/reconciliation";
 import { recordPayment, cancelBooking, updateAdvance } from "@/modules/booking/services/decisions";
@@ -71,9 +71,9 @@ function provider(context: Awaited<ReturnType<typeof fixture>>) {
     getInvoice: vi.fn(async (): Promise<HoldedInvoiceSummary> => ({
       id: invoiceId, number: "F-1", date: day, dueDate: day,
       totalCents: configured ? context.amountCents : 100_000, status: draft ? "draft" : "approved",
-      contactId, taxIncluded: true, items: [
+      contactId, taxIncluded: false, items: [
         { name: "Bestreta", description: null, serviceId: "advance-service", accountId: "advance-service",
-          units: 1, priceCents: context.amountCents - 20_000, taxes: ["s_iva_10"] },
+          units: 1, priceCents: Math.round(netPrice(context.amountCents - 20_000) * 100), taxes: ["s_iva_10"] },
         { name: "Deposit", description: null, serviceId: "deposit-service", accountId: "deposit-service",
           units: 1, priceCents: 20_000, taxes: ["s_iva_nosujeto"] },
       ],
@@ -128,7 +128,7 @@ describe.skipIf(process.env.RUN_INTEGRATION_TESTS !== "true")("durable bank paym
     expect(await db.integrationJob.findUnique({ where: { idempotencyKey: googleCalendarBookingJobKey(context.booking.id) } }))
       .toMatchObject({ kind: GOOGLE_CALENDAR_BOOKING_JOB_KIND, payload: { bookingRequestId: context.booking.id } });
     expect(client.configureReserveInvoice).toHaveBeenCalledWith(invoiceId, expect.objectContaining({
-      items: [expect.objectContaining({ price: (amount - 20_000) / 100, taxes: ["s_iva_10"] }),
+      items: [expect.objectContaining({ price: netPrice(amount - 20_000), taxes: ["s_iva_10"] }),
         expect.objectContaining({ price: 200, taxes: ["s_iva_nosujeto"] })],
     }));
     expect(client.sendInvoice).toHaveBeenCalledWith(invoiceId,

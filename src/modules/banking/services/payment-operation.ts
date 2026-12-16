@@ -14,7 +14,7 @@ import { prepareDocumentDelivery, deliverPreparedDocument } from "@/modules/book
 import { isCompatibleReserveInvoice } from "@/modules/booking/services/reserve-invoice";
 import { resolveIntegration, type HoldedConfig } from "@/modules/booking/services/settings";
 import { RECEIVED_ADVANCE_LINE, DEPOSIT_LINE, bookingManagementSubject, stayDescription, quoteNotes } from "@/modules/booking/wording";
-import { billableHeadcount, countNights } from "@/modules/booking/services/pricing";
+import { billableHeadcount, countNights, VAT_PERCENT } from "@/modules/booking/services/pricing";
 import { enqueueGoogleCalendarBookingSync } from "@/modules/calendar/services/booking-sync";
 
 export const BANK_PAYMENT_JOB_KIND = "banking.payment";
@@ -54,6 +54,11 @@ export function receivedInvoiceAmounts(amountCents: number) {
   if (!Number.isSafeInteger(amountCents) || amountCents <= RESERVE_DEPOSIT_CENTS ||
       amountCents > 2_147_483_647) throw new ReconciliationError("amount_mismatch");
   return { advanceCents: amountCents - RESERVE_DEPOSIT_CENTS, depositCents: RESERVE_DEPOSIT_CENTS };
+}
+
+/** Net unit price, to four decimals, whose VAT-inclusive amount is `grossCents`. */
+export function netPrice(grossCents: number): number {
+  return Math.round((grossCents * 10_000) / (100 + VAT_PERCENT)) / 10_000;
 }
 
 export async function beginBankPayment(command: {
@@ -349,7 +354,7 @@ export async function runBankPaymentJob(
         language: config.language, paymentMethodId: config.paymentMethodId,
         items: [
           { ...RECEIVED_ADVANCE_LINE, serviceId: config.advanceServiceId,
-            units: 1, price: advanceCents / 100, taxes: ["s_iva_10"], accountId: expected.advance.accountId },
+            units: 1, price: netPrice(advanceCents), taxes: [`s_iva_${VAT_PERCENT}`], accountId: expected.advance.accountId },
           { ...DEPOSIT_LINE, serviceId: config.depositServiceId,
             units: 1, price: depositCents / 100, taxes: ["s_iva_nosujeto"], accountId: expected.deposit.accountId },
         ],

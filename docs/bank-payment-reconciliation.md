@@ -16,6 +16,9 @@ Before enabling actual use, verify that the account's API credential can read/wr
 treasury reconciliation, that invoice series F exists, and that both configured services have their
 sales channels. The advance uses `s_iva_10`; the EUR 200 deposit explicitly uses
 `s_iva_nosujeto`, not a generic zero-rate VAT tax. Check these fiscal settings with the account owner.
+Holded invoices ignore `tax_included` and add VAT on top of each line price, so the advance line is
+sent as its net price to four decimals (received advance / 1.10); the invoice total must still equal
+the received amount exactly.
 The source estimate must already be approved. A receipt must exceed EUR 200.
 
 Passing the payment due date does not expire bookings or block reconciliation. The migration
