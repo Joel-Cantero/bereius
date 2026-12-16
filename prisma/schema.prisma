@@ -155,6 +155,17 @@ enum BookingState {
   INVOICED
   COMPLETED
   REJECTED
+  CANCELLED
+}
+
+// Includes retired states so the lifecycle audit remains unchanged.
+enum BookingAuditState {
+  IN_REVIEW
+  AWAITING_PAYMENT
+  CONFIRMED
+  INVOICED
+  COMPLETED
+  REJECTED
   EXPIRED
   CANCELLED
 }
@@ -470,15 +481,14 @@ model Payment {
 }
 
 model BookingAuditEvent {
-  id               String        @id @default(cuid())
+  id               String            @id @default(cuid())
   bookingRequestId String
-  // Null when the transition was made by a scheduled job, or when the operator
-  // who made it later deleted their account.
+  // Null for a system transition or if the operator later deleted their account.
   actorUserId      String?
-  fromState        BookingState?
-  toState          BookingState
+  fromState        BookingAuditState?
+  toState          BookingAuditState
   reason           String?
-  createdAt        DateTime      @default(now())
+  createdAt        DateTime          @default(now())
 
   bookingRequest BookingRequest @relation(fields: [bookingRequestId], references: [id], onDelete: Cascade)
   actor          User?          @relation("BookingAuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)

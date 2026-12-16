@@ -82,7 +82,7 @@ intake remains pull-only and Bereius accepts no inbound WordPress delegate calls
 **Purpose**: Make external effects retryable and keep them out of the operator's request.
 
 - [X] T015 Implement `src/modules/booking/services/outbox.ts`: enqueue a job with a payload and an idempotency key derived from the booking, claim jobs atomically so two runs cannot process the same row, apply bounded attempts with exponential backoff, and move exhausted jobs to a dead state that is visible rather than silent
-- [X] T016 Implement the scheduler in `src/modules/booking/services/scheduler.ts`: hourly intake, outbox drain, daily expiry of requests past the three-day deadline; log every run with counts and outcomes; shut down gracefully on `SIGTERM` without abandoning a claimed job
+- [X] T016 Implement the scheduler in `src/modules/booking/services/scheduler.ts`: hourly intake and outbox drain; unpaid requests remain awaiting payment after their deadline; log every run with counts and outcomes; shut down gracefully on `SIGTERM` without abandoning a claimed job
 - [X] T017 Start the scheduler from `src/instrumentation.ts` on every Node instance, and pass `BOOKING_SECRET_KEY` through `docker-compose.prod.yml`. A separate `worker` container was rejected: it needs a bundler with a native binary to resolve the `@/` aliases, and the outbox already claims jobs atomically, so co-locating is safe rather than merely convenient
 - [X] T018 Write integration tests in `tests/integration/booking-outbox.test.ts` proving that a claimed job is not claimed twice, that a failing job is retried with backoff and eventually parked, and that a successful job is never executed a second time
 
@@ -119,7 +119,7 @@ intake remains pull-only and Bereius accepts no inbound WordPress delegate calls
 - [X] T029 Implement the approve, reject and cancel Server Actions in `src/modules/booking/actions/decisions.ts`, each validating input with Zod, checking the role, writing the transition and enqueueing the resulting work in the same transaction
 - [X] T030 Implement manual payment recording in `src/modules/booking/actions/payments.ts` and `src/modules/booking/services/payments.ts`, moving a request to confirmed and recording who registered the transfer
 - [X] T031 Add the booking copy to `src/messages/en.json`, `es.json` and `ca.json` in a single change, covering the screens, the state names and the outbound emails
-- [X] T032 Implement the booking notifications — confirmation, rejection, cancellation, expiry, and the operator alert for a new pending request — sent through the booking SMTP channel
+- [X] T032 Implement the booking notifications — confirmation, rejection, cancellation, and the operator alert for a new pending request — sent through the booking SMTP channel
 - [X] T033 Write end-to-end coverage in `tests/e2e/booking-review.spec.ts` for the path from a pending request to an approved one, plus the signed-out redirects and the administrator-only settings guard. No Holded stub is needed: approving writes locally and queues the work
 
 ---

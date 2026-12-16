@@ -92,7 +92,7 @@ from a screen instead of an inbox. n8n is retired completely.
 | Requester | Member of the public who submits the Gravity Forms booking request. Has no account. |
 | Operator | Berea staff member who reviews, approves or rejects requests and confirms payment matches. |
 | Administrator | Operator who can additionally manage users, integration settings and the bank connection. |
-| System | Scheduled jobs handling intake polling, expiry, retries, calendar synchronisation and bank polling. |
+| System | Scheduled jobs handling intake polling, retries, calendar synchronisation and bank work. |
 
 Several users belong to the single organisation (Berea). The data model keeps an explicit
 organisation boundary so a second house could be added later without restructuring, but multi-tenant
@@ -140,9 +140,7 @@ Board type is an enumeration: full board (*pensio completa*, `pc`) or self-cater
     │ awaiting_payment │         │  rejected  │
     └─────────┬────────┘         └────────────┘
               │
-              ├──── 3 days without payment ────▶ ┌─────────┐
-              │                                  │ expired │
-              │ payment recorded                 └─────────┘
+              │ payment recorded
         ┌─────▼──────┐
         │ confirmed  │  calendar event pushed to WordPress
         └─────┬──────┘
@@ -163,7 +161,10 @@ movement and the booking becomes `confirmed`. A state whose only exit is automat
 a booking could only be observed in by accident.
 
 `cancelled` is reachable from `awaiting_payment` and `confirmed`, and always requires a
-reason. Every transition writes an `AuditEvent`.
+reason. Every transition writes an `AuditEvent`. Passing the payment deadline does not change
+the booking state or remove its eligibility for reconciliation. The `expired` state is retired:
+existing expired requests return to `awaiting_payment` without confirming a stay or recording a
+payment. The original expiry and the migration transition remain visible in the history.
 
 ## Flow
 
@@ -243,13 +244,13 @@ Commercial documents and operational notices travel by different paths, delibera
 | Acknowledgement of receipt | Gravity Forms notification | On submission, before the application has seen the entry |
 | Estimate and invoices | Holded, using its mail templates | Estimate on approval, reserve invoice after bank linkage, closing invoice after the stay; estimate and reserve-invoice copies follow the 2026-09-12 delegate policy |
 | Booking confirmation | Application, over SMTP as `hola@berea.cat` | When an operator confirms the payment match |
-| Rejection, cancellation, expiry notices | Application, over SMTP as `hola@berea.cat` | On the corresponding transition |
+| Rejection and cancellation notices | Application, over SMTP as `hola@berea.cat` | On the corresponding transition |
 | Operator notifications | Application, over SMTP as `hola@berea.cat` | New request pending review, proposed payment match, consent about to expire |
 
 Holded owns document delivery because the templates, branding and attachments already live there.
 The acknowledgement stays in Gravity Forms so it reaches the requester immediately rather than
 waiting for the next hourly poll. Everything that depends on application state — confirmation,
-rejection, expiry — is sent by the application, because only it knows that the transition happened.
+rejection — is sent by the application, because only it knows that the transition happened.
 
 ### Two independent mail channels
 
@@ -258,7 +259,7 @@ Account mail and booking mail are separate concerns and must not share configura
 | Channel | Purpose | Transport | Configured in |
 |---|---|---|---|
 | Account | Sign-in links, access codes, account notices for operators | Existing HTTPS provider (Brevo) | Environment (`MAIL_*`) |
-| Booking | Confirmation, rejection, cancellation, expiry, operator alerts | SMTP | Application settings |
+| Booking | Confirmation, rejection, cancellation, operator alerts | SMTP | Application settings |
 
 Keeping them apart means a misconfigured booking mailbox can never lock operators out of the
 application, and changing the public sender address does not require a redeploy.
@@ -339,8 +340,8 @@ Compatibility uses the exact economic amounts and tax treatment after normalizin
 document-level tax mode. Creation and delivery have separate persisted states, and an uncertain
 provider outcome is never retried blindly.
 
-A scheduled job expires requests that reach the deadline without a confirmed payment, which releases
-the dates.
+The payment deadline is a reference for follow-up, not a lifecycle trigger. Unpaid bookings stay
+in `awaiting_payment` until confirmed or explicitly cancelled by an operator.
 
 On confirmation the application publishes a calendar event so the dates are blocked in WP Simple
 Booking Calendar. See *Calendar synchronisation*.
@@ -432,7 +433,7 @@ WP Simple Booking Calendar subscribes to that URL through *Import from iCal URL*
 
 The plugin treats an imported feed as an overlay rendered on top of the calendar rather than as
 stored dates, so the feed is the sole description of application-owned blocks. Removing an event
-from the feed releases the dates on the next refresh, which makes cancellation and expiry work
+from the feed releases the dates on the next refresh, which makes cancellation work
 without any additional call.
 
 Constraints this imposes:
@@ -455,8 +456,7 @@ Constraints this imposes:
 > is not an implementation requirement. Holded is now the sole bank-movement source; see
 > [`../20260916-holded-bank-movements/spec.md`](../20260916-holded-bank-movements/spec.md). There is no
 > consent callback or Enable Banking credential in the current architecture. The principles that
-> remain current are read-only access, exact matching proposals, explicit human confirmation and a
-> fresh-evidence check before booking expiry.
+> remain current are read-only access, exact matching proposals and explicit human confirmation.
 
 The application reads the Berea bank account through Enable Banking, an account information service
 under PSD2, to detect the transfers that confirm bookings. It has read access only: it can never
@@ -533,7 +533,7 @@ a booking is never released while a valid payment sits unread.
 - Intake is idempotent per Gravity Forms entry identifier and creation time, and the cursor advances
   only after the entry is committed.
 - Outbound Holded and calendar operations are idempotent per booking request and retried on failure.
-- Rejection, cancellation and expiry all notify the requester. Confirmation does too.
+- Rejection and cancellation notify the requester. Confirmation does too.
 - Bank transactions are stored once, keyed by entry reference, and a transaction can back at most one
   confirmed payment.
 - Payment matches are proposed automatically and confirmed by a person, never applied silently.
@@ -562,7 +562,7 @@ rather than by a self-service action.
 
 | Category | Period | Rationale |
 |---|---|---|
-| Rejected and expired requests | 12 months from the decision | No contractual relationship exists; the window covers a complaint or a repeat enquiry from the same group |
+| Rejected requests | 12 months from the decision | No contractual relationship exists; the window covers a complaint or a repeat enquiry from the same group |
 | Completed bookings | 6 years from the end of the stay | Covers the four-year tax limitation period, the five-year period for contractual claims, and the six years required for commercial records |
 
 Records are anonymised rather than deleted. Name, tax identifier, email, phone and address are
@@ -659,16 +659,15 @@ credentials.
 | Leak of the SMTP password from the database | Mail sent impersonating the organisation | Encrypted at rest with an environment-held key; never rendered back to the browser |
 | Database dump containing every integration credential | Full access to invoicing, form submissions and the bank | Credentials are encrypted with an envelope key held only in the environment, so a dump alone is not enough |
 | Holded call storm from retry loops | API quota exhausted, documents duplicated | Outbox with bounded attempts and backoff; known identifiers permit reconciliation, while uncertain creates or sends are parked and never repeated automatically |
-| Consent expiry unnoticed | Payments silently stop being detected and bookings expire unpaid | Expiry tracked, administrators warned in advance, connection state visible in settings |
+| Consent expiry unnoticed (former bank provider) | Payments silently stop being detected | Expiry tracked, administrators warned in advance, connection state visible in settings |
 | Personal data retained indefinitely | Regulatory exposure, larger breach impact | Scheduled anonymisation on the retention schedule |
 
 ## Accepted risks
 
 **Overlapping requests.** Two requests for the same dates can both be submitted and approved. The
 availability check in WordPress only runs at submission time, and the application does not place a
-hold. The three-day deposit deadline is the mitigation: unpaid requests expire and release
-themselves. This is a deliberate deferral, not an oversight, and it is revisited if double bookings
-occur in practice.
+hold. Operators should check availability before confirming a late payment and explicitly cancel
+requests that will not proceed.
 
 **Calendar propagation delay.** The plugin caches imported feeds and refreshes them hourly by
 default, so a confirmed booking can remain bookable on the public calendar for up to an hour. This

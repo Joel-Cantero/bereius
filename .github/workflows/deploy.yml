@@ -150,6 +150,31 @@ jobs:
           export NEXTAUTH_URL="https://${APP_DOMAIN}"
           docker compose -f docker-compose.prod.yml build app migrate
           docker compose -f docker-compose.prod.yml up -d --wait db
+          if [[ "$(docker compose -f docker-compose.prod.yml exec -T db \
+            psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+            "SELECT to_regclass('public._prisma_migrations') IS NOT NULL")" == "t" ]]; then
+            needs_backup=false
+            for migration_path in prisma/migrations/*/; do
+              migration_name="${migration_path%/}"
+              migration_name="${migration_name##*/}"
+              applied="$(docker compose -f docker-compose.prod.yml exec -T db \
+                psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+                "SELECT EXISTS (SELECT 1 FROM public._prisma_migrations WHERE migration_name = '${migration_name}' AND finished_at IS NOT NULL AND rolled_back_at IS NULL)")"
+              if [[ "$applied" != "t" ]]; then needs_backup=true; break; fi
+            done
+          else
+            needs_backup=true
+          fi
+          if [[ "$needs_backup" == "true" ]]; then
+            export COMPOSE_FILE=docker-compose.prod.yml
+            backup_output="$(scripts/db-backup.sh)"
+            printf '%s\n' "$backup_output"
+            backup_path="${backup_output#Backup written to }"
+            gzip -t "$backup_path"
+            echo "Pre-migration database backup verified."
+          else
+            echo "No pending migrations; skipping pre-migration backup."
+          fi
           docker compose -f docker-compose.prod.yml stop app
           docker compose -f docker-compose.prod.yml rm -f migrate
           docker compose -f docker-compose.prod.yml run --rm --no-deps migrate

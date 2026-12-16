@@ -527,7 +527,11 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         lifecycle={booking.auditEvents.map((event) => ({
           id: event.id, toState: event.toState, reason: event.reason,
           createdAt: event.createdAt.toISOString(), timeLabel: dateTimeFormat.format(event.createdAt),
-          actorLabel: event.actor?.name ?? event.actor?.email ?? t("detail.systemActor"),
+          actorLabel: event.actor?.name ?? event.actor?.email ?? (
+            event.fromState === "EXPIRED" && event.toState === "AWAITING_PAYMENT"
+              ? t("detail.expiryRetired")
+              : t("detail.systemActor")
+          ),
         }))}
       />
     </main>

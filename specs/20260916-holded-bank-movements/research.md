@@ -334,9 +334,8 @@ Already confirmed payments are never silently reversed if Holded later changes t
 change records a visible non-personal incident for operator resolution. Unconfirmed proposals that
 no longer satisfy the rules are invalidated automatically.
 
-Before expiring due bookings, the expiry flow requires a successful/acceptable final Holded scan.
-If that scan is unavailable or incomplete, expiry is deferred rather than releasing dates while a
-payment may be unread.
+Booking expiry is retired: a late or incomplete Holded scan never changes an unpaid booking's
+state. Overdue bookings remain eligible for the normal human-reviewed reconciliation rules.
 
 **Rationale**: This preserves strict reference-plus-amount matching and human confirmation while
 making movement reuse, payment creation, booking transition, and audit atomic.

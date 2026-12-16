@@ -45,7 +45,6 @@ const BOOKING_STATES: readonly BookingState[] = [
   "INVOICED",
   "COMPLETED",
   "REJECTED",
-  "EXPIRED",
   "CANCELLED",
 ];
 

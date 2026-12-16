@@ -9,7 +9,6 @@ import {
 import { runBankRetention } from "@/modules/banking/services/retention";
 import { BANK_PAYMENT_JOB_KIND, runBankPaymentJob, recoverInterruptedBankPayments } from "@/modules/banking/services/payment-operation";
 import { runAutomaticCustomerSync, retainCustomerHistory } from "@/modules/customers/services/management";
-import { expireUnpaidBookings } from "@/modules/booking/services/expiry";
 import { runIntake } from "@/modules/booking/services/intake";
 import { drainOutbox, type JobHandler } from "@/modules/booking/services/outbox";
 import {
@@ -34,7 +33,6 @@ export const SCHEDULES = {
   banking: BANK_SYNC_SWEEP_INTERVAL_MS,
   intake: HOUR_MS,
   outbox: 60_000,
-  expiry: 24 * HOUR_MS,
   retention: 24 * HOUR_MS,
   customers: 24 * HOUR_MS,
 } as const;
@@ -55,7 +53,6 @@ async function runBankingSweep() {
   if (!lease) return { processed: false };
 
   await processBankSync(lease);
-  await expireUnpaidBookings(new Date(), lease.runId);
   return { processed: true, runId: lease.runId };
 }
 
@@ -66,7 +63,6 @@ const TASKS: Readonly<Record<TaskName, () => Promise<unknown>>> = {
     await recoverInterruptedBankPayments();
     return drainOutbox(JOB_HANDLERS);
   },
-  expiry: () => expireUnpaidBookings(),
   retention: async () => { await runBankRetention(); await retainCustomerHistory(); },
   customers: () => runAutomaticCustomerSync(),
 };

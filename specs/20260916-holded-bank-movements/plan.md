@@ -35,7 +35,7 @@ additive nullable unique `Payment.bankMovementId`, SQL check constraints, and pa
 
 **Testing**: Vitest 4 with jsdom/Testing Library for unit/components; Vitest integration tests against
 real PostgreSQL for migration, leases, page transactions, concurrency, payment/state/audit
-atomicity, expiry, and retention; Playwright 1.63 against the production standalone artifact for
+atomicity and retention; Playwright 1.63 against the production standalone artifact for
 role, locale, UI, metadata, responsive, outage isolation, health separation, and critical
 reconciliation flows. Holded is mocked by extending the existing loopback provider fixture and
 server-process `fetch` preload with synthetic responses
@@ -69,12 +69,13 @@ Prisma models express ordinary relations/indexes; migration SQL owns PostgreSQL 
 check constraints. Deploy compatible application code after the one-shot migrator succeeds. Any
 schema correction is a new forward migration
 
-**Recovery Strategy**: Take and verify the normal logical backup before production migration. A
-code rollback leaves the additive schema and imported records intact. Provider/process failures
-resume from the last page transaction through an expiring lease; stale rejected cursors restart the
-retained window idempotently. Never delete movement history outside the specified retention policy
-or rewrite an applied migration to recover. Restore the whole database only when forward repair
-cannot preserve correctness
+**Recovery Strategy**: Take and verify a logical backup before the booking-expiry migration. The
+migration restores expired bookings and changes the booking-state enum, so older application images
+are incompatible. Recover forward with a compatible image; restore the whole database only when
+forward repair cannot preserve correctness. Provider/process failures resume from the last page
+transaction through an expiring lease; stale rejected cursors restart the retained window
+idempotently. Never delete movement history outside the specified retention policy or rewrite an
+applied migration to recover.
 
 **Performance Goals**: Attempt scheduled synchronization at least every six hours with a 14-day
 overlap after a full scan less than 24 hours old; complete at least one retained-window scan daily;
@@ -87,7 +88,7 @@ scenario without client-side bulk loading
 **Constraints**: Holded is read-only and its verified movement endpoint has no update timestamp,
 direction field, separate reference, or counterparty. Every run must therefore rescan its frozen
 effective `start_date`; routine scheduled runs use a 14-day overlap only after recent complete
-full-window evidence, while initial, daily full, manual, retry, and expiry runs use the retained
+full-window evidence, while initial, daily full, manual, and retry runs use the retained
 floor. All runs classify by exact signed amount and project the one description as
 concept/reference. Initial ingestion accepts only the evidenced two-decimal `EUR` representation;
 non-200 bodies are opaque and error categories use transport/status only. Amounts use BigInt minor
@@ -129,9 +130,9 @@ There are no gate violations and no complexity exception to justify.
 | Boundary | Owns | Must not own |
 |---|---|---|
 | `src/lib/holded/client.ts` | Authenticated read transport, verified DTO parsing, body/timeout/error bounds | Persistence, UI projections, booking decisions, treasury writes |
-| `src/modules/banking` | Account selection, movement normalization/querying, run leases/checkpoints, incidents, proposals, refresh/configuration actions, banking UI, expiry orchestration | Credentials, generic auth, direct booking state mutation, raw provider storage |
+| `src/modules/banking` | Account selection, movement normalization/querying, run leases/checkpoints, incidents, proposals, refresh/configuration actions, banking UI | Credentials, generic auth, direct booking state mutation, raw provider storage |
 | `src/modules/booking` | Payment validation/write boundary, legal booking transitions, audit events, confirmation mail | Provider pagination, movement matching heuristics, proposal state |
-| Existing scheduler | One-minute durable-work sweep and daily expiry trigger | Provider state in memory as the sole checkpoint |
+| Existing scheduler | One-minute durable-work sweep | Provider state in memory as the sole checkpoint |
 | PostgreSQL | Uniqueness, run serialization, leases, page commits, exact totals, proposal/payment invariants | Provider credentials or raw payloads |
 
 The older project specification describes Enable Banking conceptually, but no Enable Banking runtime
@@ -196,7 +197,7 @@ change:
 
 For each run:
 
-1. Freeze `windowStartDate`: initial, manual, retry, expiry, and daily full runs use the greater of
+1. Freeze `windowStartDate`: initial, manual, retry, and daily full runs use the greater of
   the configured import date and committed retention floor. A routine scheduled run may instead
   use the greater of that full-window start and the UTC date 14 calendar days earlier, but only
   when a terminal exhausted full-window run completed less than 24 hours earlier. Clean success
@@ -249,7 +250,7 @@ minimal authorized projections and no cursors, credentials, raw errors, or unnee
 All copy lands in English, Spanish, and Catalan catalogs together. The page uses existing console
 navigation and `noIndexMetadata`; the sitemap remains restricted to existing public paths.
 
-### Reconciliation and Booking Expiry
+### Reconciliation and Overdue Bookings
 
 Proposal generation follows [contracts/reconciliation.md](./contracts/reconciliation.md) exactly:
 positive `INCOME`, matching ISO currency, booking in `AWAITING_PAYMENT`, literal estimate document
@@ -265,14 +266,11 @@ the BigInt value fits the existing positive `amountCents` integer, and invokes
 `transitionBooking(..., tx)` so the standard audit event remains authoritative. Confirmation mail is
 queued only after commit.
 
-Replace the scheduler's direct unpaid-expiry call with a banking-owned orchestration step. It
-captures `expiryAttemptStartedAt` before resolving synchronization work and accepts only a clean run
-whose first lease began at or after that boundary. An older success cannot authorize expiry; an
-older in-flight run may finish first, but the orchestrator must then enqueue a qualifying `EXPIRY`
-run. Only after fresh clean exhaustion may a short transaction recheck that each due booking is
-still `AWAITING_PAYMENT` and has no pending proposal before calling `transitionBooking(..., tx)` to
-`EXPIRED`. Missing configuration, outage, retry, partial/failed scan, or pending proposal defers
-expiry without releasing the booking.
+Passing a payment deadline does not change the booking lifecycle. Overdue bookings stay
+`AWAITING_PAYMENT` and remain eligible for ordinary movement matching and operator confirmation.
+The deployment migration restores bookings previously marked `EXPIRED` to `AWAITING_PAYMENT`,
+records that restoration in the audit history, and retains the old enum value only for those audit
+records. The migration does not create payments, confirmations, or calendar events.
 
 ## Data Model and Contracts
 
@@ -283,7 +281,7 @@ expiry without releasing the booking.
 - [contracts/bank-movements-ui.md](./contracts/bank-movements-ui.md): private routes, URL filters,
   projections/totals, run states, actions, localization, accessibility, and role boundaries.
 - [contracts/reconciliation.md](./contracts/reconciliation.md): exact candidate rules, manual
-  decisions, atomic postconditions, provider corrections, and expiry freshness.
+  decisions, atomic postconditions, provider corrections, and overdue-booking behavior.
 
 ## Project Structure
 
@@ -330,7 +328,6 @@ src/
 |   |   |   `-- treasury-account-settings.tsx
 |   |   `-- services/
 |   |       |-- accounts.ts
-|   |       |-- expiry.ts
 |   |       |-- movements.ts
 |   |       |-- queries.ts
 |   |       |-- reconciliation.ts
@@ -338,8 +335,8 @@ src/
 |   |       `-- synchronization.ts
 |   |-- booking/services/
 |   |   |-- decisions.ts             # Transaction-aware payment boundary
-|   |   |-- expiry.ts                # Direct ungated schedule removed/refactored
-|   |   `-- scheduler.ts             # Banking sweep and gated expiry registration
+|   |   |-- payment-deadline.ts      # Reference date only; never expires a booking
+|   |   `-- scheduler.ts             # Banking and durable-work sweeps
 |   `-- console/navigation.ts        # Role-filtered movement link
 `-- messages/{en,es,ca}.json         # All movement/settings/action copy
 
@@ -356,7 +353,7 @@ tests/
 |-- integration/
 |   |-- bank-sync.test.ts
 |   |-- bank-reconciliation.test.ts
-|   |-- bank-expiry.test.ts
+|   |-- booking-expiry-migration.test.ts
 |   `-- bank-retention.test.ts
 `-- e2e/bank-movements.spec.ts
 ```
@@ -373,12 +370,14 @@ add operational complexity without solving a requirement at the measured scale.
 2. Apply the additive migration through the existing one-shot `migrate` service. It creates tables,
    enums, foreign keys, checks, partial uniqueness, and the nullable Payment relation; it performs no
    provider call, destructive rewrite, or data backfill.
-3. Deploy the application image. Older code can coexist with the additive schema during rollback;
-   new code tolerates no configured treasury account by showing setup state and deferring expiry.
+3. Build the new application image before applying the migration, then deploy it immediately after
+   the migration. The migration restores existing expired bookings and changes the booking-state
+   enum; older images are not compatible. Recover forward rather than rolling back to an older image.
 4. As an administrator, select a provider-listed non-archived account and confirm/default its first
    import date. This creates durable due work; it does not alter the credential.
 5. Verify application health, banking degradation reporting, one controlled non-production read,
-  terminal run counts/freshness, filters, strict proposal behavior, expiry deferral, retention, and
+  terminal run counts/freshness, filters, strict proposal behavior, overdue-payment matching,
+  retention, and
   redacted Docker logs.
 6. On provider failure, preserve rows and retry the run. On a rejected stale cursor, restart the same
    configured window. On application failure, redeploy the previous image without touching schema.
@@ -414,7 +413,7 @@ add operational complexity without solving a requirement at the measured scale.
 - exact full-filter totals and deterministic pagination without browser-side bulk data;
 - proposal generation exclusions plus concurrent confirmation, unique movement payment, booking
   transition/audit/payment atomicity, durable dismissal/correction, and post-commit mail;
-- fresh-scan expiry success and deferral on every unsafe state;
+- overdue bookings remain awaiting payment after bank scans and remain available to reconciliation;
 - monotonic retention-floor advancement only after proven page exhaustion, protected-reference behavior,
   bounded deletion, run/incident pruning, and absence of re-import after pruning;
 - three-locale role access, private metadata, progress/error states, keyboard/screen-reader semantics,

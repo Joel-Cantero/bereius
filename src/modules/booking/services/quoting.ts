@@ -15,7 +15,7 @@ import {
 } from "@/modules/booking/services/document-delivery";
 import { enqueueJob, type OutboxJob } from "@/modules/booking/services/outbox";
 import { operationFailureCode, recordBookingOperation } from "@/modules/booking/services/operations";
-import { paymentDeadlineFrom } from "@/modules/booking/services/expiry";
+import { paymentDeadlineFrom } from "@/modules/booking/services/payment-deadline";
 import {
   quoteStay,
   resolveHeadcountBand,

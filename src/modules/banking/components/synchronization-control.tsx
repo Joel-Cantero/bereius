@@ -220,10 +220,7 @@ export function SynchronizationControl({
       ) : null}
 
       {degraded ? (
-        <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-          <p>{t("synchronization.retainedData")}</p>
-          <p>{t("synchronization.expiryDeferred")}</p>
-        </div>
+        <p className="text-sm text-muted-foreground">{t("synchronization.retainedData")}</p>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-3">

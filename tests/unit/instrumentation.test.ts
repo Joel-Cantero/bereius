@@ -7,7 +7,6 @@ const schedulerMocks = vi.hoisted(() => ({
   claimNextBankSync: vi.fn(),
   drainOutbox: vi.fn(),
   enqueueDueBankSyncRuns: vi.fn(),
-  expireUnpaidBookings: vi.fn(),
   loggerError: vi.fn(),
   loggerInfo: vi.fn(),
   processBankSync: vi.fn(),
@@ -39,9 +38,6 @@ vi.mock("@/modules/banking/services/synchronization", () => ({
 }));
 vi.mock("@/modules/banking/services/retention", () => ({
   runBankRetention: schedulerMocks.runBankRetention,
-}));
-vi.mock("@/modules/booking/services/expiry", () => ({
-  expireUnpaidBookings: schedulerMocks.expireUnpaidBookings,
 }));
 vi.mock("@/modules/booking/services/intake", () => ({
   runIntake: schedulerMocks.runIntake,
@@ -89,10 +85,6 @@ describe("Next.js startup registration", () => {
     schedulerMocks.processBankSync.mockResolvedValue(undefined);
     schedulerMocks.runIntake.mockResolvedValue({ created: 0 });
     schedulerMocks.drainOutbox.mockResolvedValue({ processed: 0 });
-    schedulerMocks.expireUnpaidBookings.mockResolvedValue({
-      examined: 0,
-      expired: 0,
-    });
     schedulerMocks.runBankRetention.mockResolvedValue({
       accountsAdvanced: 0,
       movementsDeleted: 0,
@@ -143,10 +135,6 @@ describe("booking worker scheduler", () => {
     schedulerMocks.processBankSync.mockResolvedValue(undefined);
     schedulerMocks.runIntake.mockResolvedValue({ created: 0 });
     schedulerMocks.drainOutbox.mockResolvedValue({ processed: 0 });
-    schedulerMocks.expireUnpaidBookings.mockResolvedValue({
-      examined: 0,
-      expired: 0,
-    });
     schedulerMocks.runBankRetention.mockResolvedValue({
       accountsAdvanced: 0,
       movementsDeleted: 0,
@@ -160,13 +148,12 @@ describe("booking worker scheduler", () => {
     vi.restoreAllMocks();
   });
 
-  it("registers banking sweeps plus daily expiry and retention", () => {
+  it("registers banking sweeps and retention without a booking expiry task", () => {
     expect(SCHEDULES).toEqual({
       customers: 86_400_000,
       banking: 60_000,
       intake: 3_600_000,
       outbox: 60_000,
-      expiry: 86_400_000,
       retention: 86_400_000,
     });
   });
@@ -199,7 +186,6 @@ describe("booking worker scheduler", () => {
 
     expect(schedulerMocks.enqueueDueBankSyncRuns).not.toHaveBeenCalled();
     expect(schedulerMocks.processBankSync).toHaveBeenCalledWith(lease);
-    expect(schedulerMocks.expireUnpaidBookings).toHaveBeenCalledWith(expect.any(Date), lease.runId);
     expect(schedulerMocks.runBankRetention).toHaveBeenCalledOnce();
     await scheduler.stop();
   });
@@ -212,7 +198,6 @@ describe("booking worker scheduler", () => {
 
     expect(schedulerMocks.enqueueDueBankSyncRuns).not.toHaveBeenCalled();
     expect(schedulerMocks.drainOutbox).toHaveBeenCalledOnce();
-    expect(schedulerMocks.expireUnpaidBookings).toHaveBeenCalledOnce();
     expect(schedulerMocks.runBankRetention).toHaveBeenCalledOnce();
     expect(schedulerMocks.loggerError).toHaveBeenCalledWith(
       expect.objectContaining({ event: "worker_task_failed", task: "intake" }),

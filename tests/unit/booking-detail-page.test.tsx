@@ -25,11 +25,11 @@ const mocks = vi.hoisted(() => ({
   setRequestLocale: vi.fn(),
 }));
 
-function translate(key: string) {
+function translate(key: string, messages = enMessages) {
   const value = key.split(".").reduce<unknown>((current, segment) => {
     if (!current || typeof current !== "object") return undefined;
     return (current as Record<string, unknown>)[segment];
-  }, enMessages.Bookings);
+  }, messages.Bookings);
   if (typeof value !== "string") throw new Error(`Missing Bookings.${key}`);
   return value;
 }
@@ -214,7 +214,7 @@ describe("booking detail estimate delivery warning", () => {
       estimates: [],
     });
     mocks.listBookingPaymentCandidates.mockResolvedValue([]);
-    mocks.getTranslations.mockResolvedValue(translate);
+    mocks.getTranslations.mockResolvedValue((key: string) => translate(key));
   });
 
   it("shows a stable non-PII warning for an unknown Holded outcome", async () => {
@@ -231,6 +231,29 @@ describe("booking detail estimate delivery warning", () => {
     );
     expect(screen.getByRole("alert")).not.toHaveTextContent("fiscal@example.test");
   });
+
+  it.each(Object.entries({ en: enMessages, es: esMessages, ca: caMessages }))(
+    "shows the restored booking as awaiting payment and keeps the expiry in its %s history",
+    async (locale, messages) => {
+      mocks.getTranslations.mockResolvedValue((key: string) => translate(key, messages));
+      mocks.getBookingDetail.mockResolvedValue({
+        ...bookingWithDelivery("ACCEPTED"), state: "AWAITING_PAYMENT",
+        paymentDueAt: new Date("2026-12-10T00:00:00.000Z"),
+        auditEvents: [
+          { id: "restored", fromState: "EXPIRED", toState: "AWAITING_PAYMENT", createdAt: new Date("2026-12-16T00:00:00.000Z") },
+          { id: "expired", fromState: "AWAITING_PAYMENT", toState: "EXPIRED", createdAt: new Date("2026-12-11T00:00:00.000Z") },
+        ],
+      });
+
+      render(await BookingDetailPage({ params: Promise.resolve({ locale, id: "booking-1" }) }), locale, messages);
+
+      expect(screen.getByText(messages.Bookings.states.AWAITING_PAYMENT, { exact: true })).toBeVisible();
+      expect(screen.getByRole("heading", { name: messages.Bookings.bankCandidates.title })).toBeVisible();
+      const history = within(screen.getByRole("region", { name: messages.Bookings.detail.history }));
+      expect(history.getByText(new RegExp(messages.Bookings.detail.expiryRetired))).toBeVisible();
+      expect(history.getByText(new RegExp(messages.Bookings.states.EXPIRED))).toBeVisible();
+    },
+  );
 
   it("shows an unfinished bank operation instead of allowing a second payment selection", async () => {
     mocks.getBookingDetail.mockResolvedValue({

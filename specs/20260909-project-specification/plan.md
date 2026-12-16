@@ -20,12 +20,14 @@ Replace the n8n booking workflow with an application-owned pipeline. Booking req
 hourly from the Gravity Forms REST API, persisted with an explicit lifecycle, reviewed and decided
 on screen by an authenticated operator, and — on approval — turned into a Holded contact, estimate
 and reserve invoice. Every transition is attributed and auditable. Payment is recorded by hand in
-this phase; automatic reconciliation arrives in Phase 2.
+this phase; automatic reconciliation arrives in Phase 2. Unpaid bookings remain awaiting payment
+until an operator confirms or cancels them; the payment deadline never triggers an automatic state
+change.
 
 Technical approach: a `booking` domain module under `src/modules/booking` owns the state machine and
 the persistence, and never talks to an external system directly. All outbound work — Holded calls
 and booking email — is queued in a database-backed outbox and drained by a scheduler that also runs
-the hourly intake and the daily expiry. That split exists because approving a booking must succeed
+the hourly intake. That split exists because approving a booking must succeed
 even when Holded is unreachable: the decision is a local write, and the dependent Holded calls are
 retryable work that must not run inside the operator's request. The scheduler starts from
 `src/instrumentation.ts` inside the `app` container rather than in a service of its own — see
@@ -174,9 +176,9 @@ src/
 |       |   |-- contact-sync.ts
 |       |   |-- decisions.ts   # Approve, reject, cancel
 |       |   |-- payments.ts    # Manual payment recording
-|       |   |-- expiry.ts      # Payment deadline and the daily sweep
+|       |   |-- payment-deadline.ts # Payment deadline for operator reference
 |       |   |-- outbox.ts      # Enqueue and drain integration jobs
-|       |   |-- scheduler.ts   # Hourly intake, outbox drain, daily expiry
+|       |   |-- scheduler.ts   # Hourly intake and outbox drain
 |       |   |-- queries.ts     # Read models for the screens
 |       |   `-- settings.ts    # Integration credentials, encrypted at rest
 |       |-- authorization.ts   # Role checks for operator and administrator actions
@@ -213,4 +215,4 @@ which is why it runs in the same process.
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
 | New dependency `nodemailer` | The booking channel must send through an arbitrary SMTP server configured by an administrator | Implementing SMTP, its TLS negotiation and its authentication mechanisms by hand is far more risk than one well-established dependency; sending booking mail through the existing HTTPS provider was rejected because it cannot send as `hola@berea.cat` without changing the DNS of the live domain |
-| New scheduler inside the `app` container | Intake, outbox drain and expiry are scheduled and retryable | A separate `worker` container is the textbook separation, but it needs a bundler with a platform-specific native binary to resolve the `@/` aliases, which is real friction on an ARM64 Raspberry Pi build. The outbox claims jobs atomically and intake is idempotent per entry id and creation time, so running two instances is safe by construction rather than by assumption, and the scheduler therefore runs in every Node instance rather than behind a flag |
+| New scheduler inside the `app` container | Intake and outbox drain are scheduled and retryable | A separate `worker` container is the textbook separation, but it needs a bundler with a platform-specific native binary to resolve the `@/` aliases, which is real friction on an ARM64 Raspberry Pi build. The outbox claims jobs atomically and intake is idempotent per entry id and creation time, so running two instances is safe by construction rather than by assumption, and the scheduler therefore runs in every Node instance rather than behind a flag |

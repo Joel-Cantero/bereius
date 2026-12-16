@@ -9,12 +9,11 @@ import { db } from "@/lib/db";
  */
 const ALLOWED_TRANSITIONS: Readonly<Record<BookingState, readonly BookingState[]>> = {
   IN_REVIEW: ["AWAITING_PAYMENT", "REJECTED"],
-  AWAITING_PAYMENT: ["CONFIRMED", "EXPIRED", "CANCELLED"],
+  AWAITING_PAYMENT: ["CONFIRMED", "CANCELLED"],
   CONFIRMED: ["INVOICED", "CANCELLED"],
   INVOICED: ["COMPLETED"],
   COMPLETED: [],
   REJECTED: [],
-  EXPIRED: [],
   CANCELLED: [],
 };
 
