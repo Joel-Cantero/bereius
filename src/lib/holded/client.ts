@@ -1624,8 +1624,9 @@ export function createHoldedClient(
     },
 
     async getInvoiceEvidence(invoiceId) {
-      const money = z.union([z.string().regex(/^\d+(?:\.\d{1,2})?$/u), z.number().nonnegative()])
-        .transform((value) => Math.round(Number(value) * 100))
+      // Invoice amounts arrive with comma decimals in production (`"1619,64"`).
+      const money = z.union([z.string().regex(/^(?:\d+(?:[.,]\d{1,2})?|\d{1,3}(?:\.\d{3})+,\d{1,2})$/u), z.number().nonnegative()])
+        .transform((value) => Math.round((parseDecimal(value) ?? Number.NaN) * 100))
         .refine(Number.isSafeInteger);
       const evidence = z.object({
         from: z.object({ id: holdedProviderIdSchema, doc_type: z.string() }).nullable(),
