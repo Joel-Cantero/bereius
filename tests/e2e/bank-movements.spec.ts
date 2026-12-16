@@ -629,7 +629,7 @@ test("selects a booking and queues Google confirmation after Holded payment and 
     const writes = requests.filter((item) => item.method !== "GET" && item.logicalUrl.includes("api.holded.com"));
     expect(writes.filter((item) => item.logicalUrl.endsWith("/documents/convert"))).toHaveLength(1);
     expect(JSON.parse(writes.find((item) => item.method === "PUT")!.body)).toMatchObject({
-      items: [{ price: 101, taxes: ["s_iva_10"] }, { price: 200, taxes: ["s_iva_nosujeto"] }],
+      tax_included: false, items: [{ price: 91.8182, taxes: ["s_iva_10"] }, { price: 200, taxes: ["s_iva_nosujeto"] }],
     });
     expect(JSON.parse(writes.find((item) => item.logicalUrl.endsWith("/payments"))!.body)).toMatchObject({ amount: "301.00", treasury_id: account.holdedAccountId });
     expect(JSON.parse(writes.find((item) => item.logicalUrl.endsWith("/reconcile"))!.body)).toEqual({
