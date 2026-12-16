@@ -26,7 +26,7 @@ An administrator configures the destination Google Calendar and its authorized s
 
 ### User Story 2 - Confirm a reservation with a Google event (Priority: P1)
 
-An operator confirms a reservation only after its event has been successfully created in the writable Google Calendar. The title combines the guest or group name, party size and board type (for example `Group name // 30 persones DC`), without contact details. The description includes the party size and board type. Arrival and departure are represented as an all-day stay, with the departure date exclusive.
+An operator confirms a reservation only after its event has been successfully created in the writable Google Calendar. The title combines the guest or group name, party size and board type (for example `Group name // 30 persones DC`), without contact details. The description includes the party size and board type. Arrival and departure are represented as an all-day stay that includes the departure day.
 
 **Why this priority**: The calendar event is part of the confirmation commitment requested by the user; a confirmed reservation must not silently lack its destination event.
 
@@ -58,7 +58,7 @@ An operator cancels a confirmed reservation and its corresponding Google event i
 - The destination calendar is deleted or its identifier changes after configuration.
 - A reservation has already-reconciled payment when event creation fails; payment records remain intact while the reservation stays awaiting payment.
 - An event is missing or has been externally edited when cancellation is attempted.
-- All-day stays preserve the exclusive departure date and the application's Europe/Madrid booking dates.
+- All-day stays include the departure day and preserve the application's Europe/Madrid booking dates.
 
 ## Requirements
 
@@ -68,7 +68,7 @@ An operator cancels a confirmed reservation and its corresponding Google event i
 - **FR-002**: Administrators MUST be able to verify the configured destination, and the application MUST report configuration failures without exposing credentials or provider internals.
 - **FR-003**: The existing ICS source MUST remain read-only and separate; Google Calendar writes MUST NOT alter the ICS source or WordPress availability.
 - **FR-004**: A reservation MUST NOT enter the confirmed state unless its Google Calendar event has been successfully created.
-- **FR-005**: An event MUST contain the reservation's customer or group name, stay dates as an all-day event with an exclusive departure date, party size, and board type.
+- **FR-005**: An event MUST contain the reservation's customer or group name, stay dates as an all-day event that includes the departure day, party size, and board type.
 - **FR-006**: If the destination is unconfigured or an event write fails, the reservation MUST remain awaiting payment; any already-recorded payment MUST remain recorded, and an authorized operator MUST be able to retry.
 - **FR-007**: Repeated confirmation attempts MUST reuse one stable event identity per reservation and MUST reconcile an existing event after an uncertain response; they MUST NOT silently retry with a new identity.
 - **FR-008**: Cancellation of a confirmed reservation MUST delete its linked Google event before cancellation is accepted.
@@ -125,5 +125,5 @@ The feature adds an external provider dependency to reservation confirmation and
 - The service account is shared onto the destination calendar with permission to create, update, and delete events.
 - The destination Google Calendar is configured before operators confirm reservations.
 - The booking history displays the creation of the Google Calendar event at confirmation, including after a later cancellation.
-- All-day event end dates follow the existing booking convention: the departure date is exclusive.
+- Google's exclusive all-day end date is set to the day after departure so the departure day is shown.
 - Retry controls are available to authorized operators from the relevant booking workflow.

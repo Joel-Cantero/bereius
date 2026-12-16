@@ -16,7 +16,7 @@ The ICS feed remains an independent read-only source. Google writes never modify
 
 - The event title follows `Group name // 30 persones DC` (`PC` for full board); it does not include contact details.
 - The description contains the party size and board type.
-- The stay is an all-day event. Check-in is inclusive and checkout is the exclusive end date.
+- The stay is an all-day event that spans check-in through the checkout day. Google's all-day end date is exclusive, so it is sent as the day after checkout.
 - A recorded payment is retained while the booking remains AWAITING_PAYMENT until the Google event is safely reconciled.
 - Event create, booking confirmation/audit, and confirmation-email enqueue are separated by an outbox boundary. No database transaction stays open during a Google request.
 - The booking history shows the creation of the event at the confirmation time, even if the event is later deleted by cancellation.
