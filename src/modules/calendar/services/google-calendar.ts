@@ -37,8 +37,20 @@ export function toGoogleCalendarEvent(booking: GoogleCalendarReservation): calen
     summary: `${booking.customerName} // ${partySize} ${selfCatering ? "DC" : "PC"}`,
     description: `${booking.headcount} personas\nRégimen: ${selfCatering ? "Derecho a cocina" : "Pensión completa"}`,
     start: { date: booking.startDate.toISOString().slice(0, 10) },
-    end: { date: booking.endDate.toISOString().slice(0, 10) },
+    // Google treats an all-day end date as exclusive; add a day so checkout is shown.
+    end: { date: dayAfter(booking.endDate) },
   };
+}
+
+function dayAfter(date: Date): string {
+  return new Date(date.getTime() + 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Title and end date used by events created before the current format. */
+type LegacyEvent = { summary: string; endDate: string };
+
+function legacyEvent(booking: GoogleCalendarReservation): LegacyEvent {
+  return { summary: booking.customerName, endDate: booking.endDate.toISOString().slice(0, 10) };
 }
 
 function createCalendarClient(config: unknown, secret: string) {
@@ -95,10 +107,10 @@ function mapGoogleError(error: unknown): GoogleCalendarError {
   return new GoogleCalendarError("unavailable");
 }
 
-function sameEvent(existing: calendar_v3.Schema$Event, expected: calendar_v3.Schema$Event, previousTitle: string): boolean {
-  return existing.id === expected.id && (existing.summary === expected.summary || existing.summary === previousTitle) &&
-    existing.description === expected.description &&
-    existing.start?.date === expected.start?.date && existing.end?.date === expected.end?.date;
+function sameEvent(existing: calendar_v3.Schema$Event, expected: calendar_v3.Schema$Event, legacy: LegacyEvent): boolean {
+  return existing.id === expected.id && (existing.summary === expected.summary || existing.summary === legacy.summary) &&
+    existing.description === expected.description && existing.start?.date === expected.start?.date &&
+    (existing.end?.date === expected.end?.date || existing.end?.date === legacy.endDate);
 }
 
 async function getEvent(api: ReturnType<typeof calendarApi>, calendarId: string, eventId: string) {
@@ -109,12 +121,12 @@ async function findExistingEvent(
   api: ReturnType<typeof calendarApi>,
   calendarId: string,
   expected: calendar_v3.Schema$Event,
-  previousTitle: string,
+  legacy: LegacyEvent,
 ): Promise<calendar_v3.Schema$Event | null> {
   try {
     const response = await getEvent(api, calendarId, expected.id!);
     const existing = response.data;
-    if (!sameEvent(existing, expected, previousTitle)) throw new GoogleCalendarError("event_conflict");
+    if (!sameEvent(existing, expected, legacy)) throw new GoogleCalendarError("event_conflict");
     return existing;
   } catch (error) {
     if (error instanceof GoogleCalendarError) throw error;
@@ -131,8 +143,9 @@ export async function ensureGoogleCalendarEvent(
   const { api, calendarId } = createCalendarClient(config, secret);
   await verifyGoogleCalendarAccess(config, secret);
   const expected = toGoogleCalendarEvent(booking);
-  // An insert started before the title change may have succeeded without a response.
-  const existing = await findExistingEvent(api, calendarId, expected, booking.customerName);
+  // An insert started before the format change may have succeeded without a response.
+  const legacy = legacyEvent(booking);
+  const existing = await findExistingEvent(api, calendarId, expected, legacy);
   if (existing) return { eventId: expected.id!, created: false };
 
   try {
@@ -142,7 +155,7 @@ export async function ensureGoogleCalendarEvent(
     // The insert may have succeeded even if its response was lost. Reuse its
     // deterministic ID and verify the resulting event before any retry.
     try {
-      const afterInsert = await findExistingEvent(api, calendarId, expected, booking.customerName);
+      const afterInsert = await findExistingEvent(api, calendarId, expected, legacy);
       if (afterInsert) return { eventId: expected.id!, created: false };
     } catch (reconcileError) {
       if (reconcileError instanceof GoogleCalendarError && reconcileError.code === "event_conflict") {
