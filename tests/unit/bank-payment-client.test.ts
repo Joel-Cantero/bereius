@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { createHoldedClient, HoldedMutationError } from "@/lib/holded/client";
-import { receivedInvoiceAmounts } from "@/modules/banking/services/payment-operation";
+import { netPrice, receivedInvoiceAmounts } from "@/modules/banking/services/payment-operation";
 import { isBookingPaymentCandidate } from "@/modules/banking/services/payment-matching";
 import { createHttpMailProvider } from "../helpers/http-mail-provider";
 
@@ -21,6 +21,12 @@ describe("received reserve invoice amounts", () => {
   });
   it.each([0, -1, 19_999, 20_000, 20_000.1, NaN, 2_147_483_648])("refuses invalid invoice amount %s", (amount) => {
     expect(() => receivedInvoiceAmounts(amount)).toThrow("amount_mismatch");
+  });
+});
+
+describe("net invoice prices", () => {
+  it.each([44_172, 8_500, 1, 56_736, 99_999])("adds 10%% VAT back to exactly %i cents", (gross) => {
+    expect(Math.round(netPrice(gross) * 1.1 * 100)).toBe(gross);
   });
 });
 
@@ -50,19 +56,29 @@ describe("public Holded payment mutations", () => {
     expect(http.requests[0].logicalUrl.endsWith("/documents/convert")).toBe(true);
   });
 
-  it("replaces draft lines with tax-inclusive received advance and non-subject deposit", async () => {
+  it("replaces draft lines with net-priced received advance and non-subject deposit", async () => {
     const http = createHttpMailProvider([{ status: 200, body: "{}" }]);
     await createHoldedClient("synthetic", http.client).configureReserveInvoice(invoiceId, {
       contactId: estimateId, date, dueDate: date, description: "Synthetic stay", notes: "",
       language: "ca", items: [
-        { name: "Bestreta", units: 1, price: 567.36, taxes: ["s_iva_10"] },
+        { name: "Bestreta", units: 1, price: 515.7818, taxes: ["s_iva_10"] },
         { name: "Deposit", units: 1, price: 200, taxes: ["s_iva_nosujeto"] },
       ],
     });
     expect(http.requests[0].method).toBe("PUT");
     expect(JSON.parse(http.requests[0].body!)).toMatchObject({
-      tax_included: true, discount: 0,
-      items: [{ price: 567.36, taxes: ["s_iva_10"] }, { price: 200, taxes: ["s_iva_nosujeto"] }],
+      tax_included: false, discount: 0,
+      items: [{ price: 515.7818, taxes: ["s_iva_10"] }, { price: 200, taxes: ["s_iva_nosujeto"] }],
+    });
+  });
+
+  it("reads invoices without a tax mode as net-priced", async () => {
+    const http = createHttpMailProvider([{ status: 200, body: JSON.stringify({
+      id: invoiceId, date: "2026-10-25", due_date: "2026-10-25", total: "641,72", status: "draft", contact_id: estimateId,
+      lines: [{ name: "Bestreta", units: 1, price: "401,5636", taxes: ["s_iva_10"], account: accountId }],
+    }) }]);
+    await expect(createHoldedClient("synthetic", http.client).getInvoice(invoiceId)).resolves.toMatchObject({
+      totalCents: 64_172, taxIncluded: false, items: [{ priceCents: 40_156 }],
     });
   });
 

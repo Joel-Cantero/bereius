@@ -165,7 +165,7 @@ function paymentResponse(url: string, method: string, body: string): ProviderBeh
   });
   if (path === `/invoices/${payment.invoiceId}`) return reply({
     ...payment.invoice, id: payment.invoiceId, document_number: "F-1",
-    total: payment.amount, lines: payment.invoice.items ?? [], tax_included: true,
+    total: payment.amount, lines: payment.invoice.items ?? [],
     from: { id: payment.estimateId, doc_type: "estimate" }, draft: !payment.approved,
     payments_total: payment.paid ? payment.amount : "0", payments_pending: payment.paid ? "0" : payment.amount,
     payments_detail: payment.paid ? [{ id: fixtureCollectionId, amount: payment.amount,

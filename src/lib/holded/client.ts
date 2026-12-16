@@ -367,7 +367,8 @@ const invoiceSchema = z
     total: z.union([z.string(), z.number()]),
     status: z.string().nullish(),
     contact_id: z.string().nullish(),
-    tax_included: z.boolean(),
+    // Production invoices omit this flag; their line prices exclude tax.
+    tax_included: z.boolean().optional(),
     lines: z.array(invoiceLineSchema),
   })
   .catchall(z.unknown());
@@ -613,6 +614,7 @@ export interface HoldedClient {
     date: Date;
     numberingSeriesId: string;
   }): Promise<{ id: string }>;
+  /** Line prices must exclude tax: Holded adds each line's tax on top. */
   configureReserveInvoice(invoiceId: string, input: HoldedInvoiceInput): Promise<void>;
   getInvoiceEvidence(invoiceId: string): Promise<HoldedInvoiceEvidence>;
   registerInvoicePayment(invoiceId: string, input: {
@@ -1331,7 +1333,7 @@ export function createHoldedClient(
           totalCents: toCents(total),
           status: parsed.data.status ?? null,
           contactId: parsed.data.contact_id ?? null,
-          taxIncluded: parsed.data.tax_included,
+          taxIncluded: parsed.data.tax_included ?? false,
           items: items.map((item) => ({
             name: item.name,
             description: item.description,
@@ -1616,7 +1618,8 @@ export function createHoldedClient(
         notes: input.notes,
         language: input.language,
         currency: "EUR",
-        tax_included: TAX_INCLUDED,
+        // Holded ignores tax-inclusive prices on invoices, so lines carry net prices.
+        tax_included: false,
         discount: 0,
         payment_method_id: input.paymentMethodId,
         items: input.items.map(toLine),

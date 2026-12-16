@@ -127,13 +127,17 @@ function hasExactTax(line: HoldedInvoiceLineSummary, tax: string): boolean {
   return line.taxes.length === 1 && line.taxes[0] === tax;
 }
 
-function lineAmountCents(
+function lineAmountMatches(
   line: HoldedInvoiceLineSummary,
   tax: string,
   taxIncluded: boolean,
-): number {
-  if (taxIncluded || tax === UNTAXED_KEY) return line.priceCents;
-  return Math.round((line.priceCents * (100 + VAT_PERCENT)) / 100);
+  expectedCents: number,
+): boolean {
+  if (taxIncluded || tax === UNTAXED_KEY) return line.priceCents === expectedCents;
+  // Net prices carry sub-cent precision that `priceCents` rounds away; the exact
+  // invoice total check anchors the amount.
+  const grossCents = (line.priceCents * (100 + VAT_PERCENT)) / 100;
+  return Math.abs(grossCents - expectedCents) <= 1;
 }
 
 function matchingLine(
@@ -147,7 +151,7 @@ function matchingLine(
       (line.serviceId === null || line.serviceId === expected.serviceId) &&
       line.accountId === expected.accountId &&
       line.units === 1 &&
-      lineAmountCents(line, tax, taxIncluded) === expected.amountCents &&
+      lineAmountMatches(line, tax, taxIncluded, expected.amountCents) &&
       hasExactTax(line, tax),
   );
 }
