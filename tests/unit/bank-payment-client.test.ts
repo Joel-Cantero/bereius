@@ -104,4 +104,17 @@ describe("public Holded payment mutations", () => {
       payments: [{ id: collectionId, amountCents: 76_736, date: "2026-10-25", bankId: accountId }],
     });
   });
+
+  it("reads invoice evidence amounts with comma decimals", async () => {
+    const http = createHttpMailProvider([{ body: JSON.stringify({
+      from: { id: estimateId, doc_type: "estimate" }, draft: true,
+      payments_total: "641,72", payments_pending: "1.619,64", payments_detail: [
+        { id: collectionId, amount: "641,72", date: "2026-10-25", bank_id: accountId },
+      ],
+    }) }]);
+    await expect(createHoldedClient("synthetic", http.client).getInvoiceEvidence(invoiceId)).resolves.toMatchObject({
+      paidCents: 64_172, pendingCents: 161_964,
+      payments: [{ id: collectionId, amountCents: 64_172, date: "2026-10-25", bankId: accountId }],
+    });
+  });
 });
