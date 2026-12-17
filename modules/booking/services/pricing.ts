@@ -24,7 +24,8 @@ export class BookingPricingError extends Error {
       | "invalid_headcount"
       | "invalid_unit_price"
       | "invalid_total"
-      | "invalid_deposit",
+      | "invalid_deposit"
+      | "invalid_paid_advance",
     message: string,
   ) {
     super(message);
@@ -179,4 +180,37 @@ export function quoteStay(input: StayQuoteInput): StayQuote {
     stayTotalCents,
     ...confirmation,
   };
+}
+
+export interface FinalSettlementInput {
+  startDate: Date;
+  endDate: Date;
+  actualHeadcount: number;
+  agreedUnitPriceCents: number;
+  paidAdvanceCents: number;
+  paidDepositCents: number;
+  creditDeposit: boolean;
+}
+
+export function calculateFinalSettlement(input: FinalSettlementInput) {
+  if (!Number.isSafeInteger(input.agreedUnitPriceCents) || input.agreedUnitPriceCents <= 0) {
+    throw new BookingPricingError("invalid_unit_price", "A verified original unit price is required");
+  }
+  if (!Number.isSafeInteger(input.paidAdvanceCents) || input.paidAdvanceCents <= 0) {
+    throw new BookingPricingError("invalid_paid_advance", "A verified advance payment is required");
+  }
+  if (!Number.isSafeInteger(input.paidDepositCents) || input.paidDepositCents < 0) {
+    throw new BookingPricingError("invalid_deposit", "The paid deposit must be a non-negative whole number of cents");
+  }
+
+  const nights = countNights(input.startDate, input.endDate);
+  const units = nights * billableHeadcount(input.actualHeadcount);
+  const stayTotalCents = units * input.agreedUnitPriceCents;
+  const creditedDepositCents = input.creditDeposit ? input.paidDepositCents : 0;
+  const balanceCents = stayTotalCents - input.paidAdvanceCents - creditedDepositCents;
+  if (!Number.isSafeInteger(stayTotalCents) || !Number.isSafeInteger(balanceCents)) {
+    throw new BookingPricingError("invalid_total", "The final balance is outside the supported range");
+  }
+
+  return { units, stayTotalCents, paidAdvanceCents: input.paidAdvanceCents, creditedDepositCents, balanceCents };
 }

@@ -6,6 +6,7 @@ import {
   BILLABLE_HEADCOUNT_FLOOR,
   BookingPricingError,
   billableHeadcount,
+  calculateFinalSettlement,
   countNights,
   quoteStay,
   resolveHeadcountBand,
@@ -17,6 +18,37 @@ function utcDate(iso: string): Date {
 }
 
 describe("booking pricing", () => {
+  describe("final settlement", () => {
+    const confirmedStay = {
+      startDate: utcDate("2027-06-01"),
+      endDate: utcDate("2027-06-03"),
+      actualHeadcount: 24,
+      agreedUnitPriceCents: 2_500,
+      paidAdvanceCents: 42_500,
+      paidDepositCents: 20_000,
+    };
+
+    it("uses the original price, minimum attendance, and the actual amounts paid", () => {
+      expect(calculateFinalSettlement({ ...confirmedStay, creditDeposit: true })).toEqual({
+        units: 60,
+        stayTotalCents: 150_000,
+        paidAdvanceCents: 42_500,
+        creditedDepositCents: 20_000,
+        balanceCents: 87_500,
+      });
+    });
+
+    it("does not credit a retained deposit when attendance changes pricing band", () => {
+      expect(calculateFinalSettlement({ ...confirmedStay, actualHeadcount: 41, creditDeposit: false }))
+        .toMatchObject({ units: 82, stayTotalCents: 205_000, creditedDepositCents: 0, balanceCents: 162_500 });
+    });
+
+    it("preserves a negative balance for explicit review rather than silently discarding it", () => {
+      expect(calculateFinalSettlement({ ...confirmedStay, paidAdvanceCents: 140_000, creditDeposit: true }).balanceCents)
+        .toBe(-10_000);
+    });
+  });
+
   describe("night counting", () => {
     it.each([
       ["2027-06-01", "2027-06-03", 2],
