@@ -196,8 +196,8 @@
     }
   },
   "Metadata": {
-    "title": "Aplicació web",
-    "description": "Plantilla de Next.js autoallotjada i dockeritzada"
+    "title": "Berea · Gestió de reserves",
+    "description": "Eina interna de Berea per gestionar reserves de grups, pressupostos, pagaments i calendari."
   },
   "Calendar": {
     "bookingLinks": {
@@ -293,9 +293,11 @@
     }
   },
   "HomePage": {
-    "title": "Aplicació web",
-    "tagline": "Una plantilla de Next.js autoallotjada i dockeritzada.",
-    "getStarted": "Per començar, edita el fitxer page.tsx.",
+    "badge": "Casa de colònies a l’Alt Penedès",
+    "title": "Gestió de reserves de Berea",
+    "tagline": "Sol·licituds, pressupostos, pagaments i calendari de la casa, tot en un sol lloc.",
+    "login": "Accedir",
+    "website": "Visita berea.cat",
     "navigation": {
       "ariaLabel": "Navegació del compte",
       "skipToContent": "Salta al contingut",

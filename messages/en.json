@@ -196,8 +196,8 @@
     }
   },
   "Metadata": {
-    "title": "Web app",
-    "description": "Self-hosted, Dockerized Next.js starter"
+    "title": "Berea · Booking management",
+    "description": "Berea's internal tool for managing group bookings, quotes, payments and the calendar."
   },
   "Calendar": {
     "bookingLinks": {
@@ -293,9 +293,11 @@
     }
   },
   "HomePage": {
-    "title": "Web app",
-    "tagline": "A self-hosted, Dockerized Next.js starter.",
-    "getStarted": "To get started, edit the page.tsx file.",
+    "badge": "Group house in the Alt Penedès",
+    "title": "Berea booking management",
+    "tagline": "Requests, quotes, payments and the house calendar, all in one place.",
+    "login": "Sign in",
+    "website": "Visit berea.cat",
     "navigation": {
       "ariaLabel": "Account navigation",
       "skipToContent": "Skip to content",
