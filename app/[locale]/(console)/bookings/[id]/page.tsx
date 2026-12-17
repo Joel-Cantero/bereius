@@ -44,6 +44,11 @@ import { getBookingCalendar } from "@/modules/calendar/services/links";
 import { getGoogleCalendarBookingSyncView } from "@/modules/calendar/services/booking-sync";
 import { retryGoogleCalendarBookingAction } from "@/modules/calendar/actions/booking-sync";
 import { BookingCalendarSyncStatus } from "@/modules/calendar/components/booking-calendar-sync-status";
+import { ConsolePage } from "@/components/console-page";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Check, Circle, Dot } from "lucide-react";
+
+const bookingProgress = ["IN_REVIEW", "AWAITING_PAYMENT", "CONFIRMED", "INVOICED", "COMPLETED"] as const;
 
 interface BookingDetailPageProps {
   params: Promise<{ locale: string; id: string }>;
@@ -130,7 +135,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     reserveInvoiceStatus === "reserveInvoiceUnknown" ||
     reserveInvoiceStatus === "reserveInvoiceDeliveryUnknown";
   const canResendQuote = (!booking.bankPaymentOperation || booking.bankPaymentOperation.status === "COMPLETED") &&
-    (booking.state === "AWAITING_PAYMENT" || (linkedEstimate && ["CONFIRMED", "COMPLETED"].includes(booking.state)));
+    booking.state === "AWAITING_PAYMENT";
   const linkedEstimateUnsent =
     linkedEstimate !== undefined && !linkedEstimate.sentAt && !linkedEstimate.delivery;
   // An estimate already names a Holded contact, so the customer is fixed from then on.
@@ -151,19 +156,110 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
   const calendarCreation = booking.googleCalendarEvent && booking.googleCalendarEvent.status !== "PENDING"
     ? booking.auditEvents.find((event) => event.toState === "CONFIRMED")
     : undefined;
+  const calendarComplete = Boolean(calendar?.link || googleCalendarSync.status === "created");
+  const invoiceComplete = reserveInvoiceIssuance?.status === "ISSUED";
+  const nextAction =
+    booking.state === "IN_REVIEW" ? "review"
+      : booking.state === "AWAITING_PAYMENT" ? "payment"
+        : booking.state === "CONFIRMED" && !calendarComplete ? "calendar"
+          : ["CONFIRMED", "INVOICED"].includes(booking.state) && !invoiceComplete ? "invoice"
+            : "complete";
+  const nextActionHref =
+    nextAction === "review" ? "#booking-actions"
+      : nextAction === "payment" ? "#payment-candidates"
+        : nextAction === "calendar" ? "#booking-calendar-heading"
+          : "#documents-heading";
+  const workflow = booking.state === "REJECTED" || booking.state === "CANCELLED"
+    ? [booking.state]
+    : bookingProgress;
+  const currentStep = workflow.findIndex((state) => state === booking.state);
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-6">
-      <div className="flex flex-col items-start gap-2">
+    <ConsolePage className="gap-6">
+      <header className="flex flex-col gap-3 border-b pb-5">
         <Link href="/bookings" className="text-sm underline">
           {t("detail.back")}
         </Link>
-        <h1 className="text-2xl font-semibold">{booking.customer.name}</h1>
-        <BookingStateBadge
-          state={booking.state}
-          label={t(`states.${booking.state}`)}
-        />
-      </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-2">
+            <h1 className="text-3xl font-semibold tracking-tight">{booking.customer.name}</h1>
+            <p className="text-sm text-muted-foreground">
+              {dateFormat.format(booking.startDate)} – {dateFormat.format(booking.endDate)}
+              {" · "}{t("queue.people", { count: booking.headcount })}
+              {" · "}{t(`board.${booking.boardType}`)}
+            </p>
+          </div>
+          <BookingStateBadge
+            state={booking.state}
+            label={t(`states.${booking.state}`)}
+          />
+        </div>
+      </header>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("detail.workflow.title")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ol aria-label={t("detail.workflow.title")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            {workflow.map((state, index) => {
+              const active = state === booking.state;
+              const complete = index < currentStep;
+              const Icon = complete ? Check : active ? Dot : Circle;
+              return (
+                <li
+                  key={state}
+                  aria-current={active ? "step" : undefined}
+                  className={`flex min-w-0 items-center gap-2 rounded-lg border p-3 text-sm ${
+                    active ? "border-primary bg-primary/5 font-medium" : "border-border"
+                  }`}
+                >
+                  <Icon aria-hidden="true" className={complete ? "size-4 shrink-0 text-primary" : "size-4 shrink-0 text-muted-foreground"} />
+                  <span>{t(`states.${state}`)}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle>{t("detail.nextAction.title")}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center justify-between gap-4">
+          <p className="max-w-3xl text-sm text-muted-foreground">
+            {t(`detail.nextAction.${nextAction}`)}
+          </p>
+          <Link
+            href={nextActionHref}
+            className="inline-flex min-h-10 items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {t("detail.nextAction.open")}
+          </Link>
+        </CardContent>
+      </Card>
+
+      <nav
+        aria-label={t("detail.sectionNavigation.label")}
+        className="flex flex-wrap gap-2 border-b pb-3"
+      >
+        {[
+          ["summary", "#stay-heading"],
+          ["calendar", "#booking-calendar-heading"],
+          ["documents", "#documents-heading"],
+          ["payments", "#payments-heading"],
+          ["history", "#history-heading"],
+        ].map(([key, href]) => (
+          <Link
+            key={key}
+            href={href}
+            className="rounded-full px-3 py-1.5 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {t(`detail.sectionNavigation.${key}`)}
+          </Link>
+        ))}
+      </nav>
 
       <section aria-labelledby="stay-heading" className="flex flex-col gap-2">
         <h2 id="stay-heading" className="text-lg font-medium">
@@ -373,12 +469,14 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
 
       {booking.bankPaymentOperation ? <PaymentOperationStatus operation={booking.bankPaymentOperation} /> : null}
       {booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation ? (
-        <BookingPaymentCandidates
-          bookingRequestId={booking.id}
-          candidates={paymentCandidates}
-          confirmAction={confirmBookingPaymentCandidateAction}
-          dismissAction={dismissBookingPaymentCandidateAction}
-        />
+        <div id="payment-candidates">
+          <BookingPaymentCandidates
+            bookingRequestId={booking.id}
+            candidates={paymentCandidates}
+            confirmAction={confirmBookingPaymentCandidateAction}
+            dismissAction={dismissBookingPaymentCandidateAction}
+          />
+        </div>
       ) : null}
 
       <section aria-labelledby="documents-heading" className="flex flex-col gap-1">
@@ -413,7 +511,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
           <p className="text-sm text-muted-foreground">{t("detail.noDocuments")}</p>
         ) : (
           <ul className="text-sm">
-            {booking.documents.map((document) => (
+            {booking.documents.filter((document) => document.type === "ESTIMATE" || document.documentNumber).map((document) => (
               <li key={document.id}>
                 {t(`documentTypes.${document.type}`)}
                 {document.type === "ESTIMATE" ? (
@@ -471,7 +569,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         )}
       </section>
 
-      <section aria-labelledby="actions-heading" className="flex flex-col gap-4">
+      <section id="booking-actions" aria-labelledby="actions-heading" className="flex flex-col gap-4">
         <h2 id="actions-heading" className="sr-only">
           {t("detail.title")}
         </h2>
@@ -512,13 +610,18 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
 
         {["AWAITING_PAYMENT", "CONFIRMED"].includes(booking.state) &&
           (!booking.bankPaymentOperation || booking.bankPaymentOperation.status === "COMPLETED") ? (
-          <DecisionForm
-            action={cancelBookingAction}
-            bookingRequestId={booking.id}
-            label={t("actions.cancel")}
-            requiresReason
-            variant="danger"
-          />
+          <details className="rounded-lg border p-4">
+            <summary className="cursor-pointer text-sm font-medium">{t("detail.moreActions")}</summary>
+            <div className="mt-4 max-w-md">
+              <DecisionForm
+                action={cancelBookingAction}
+                bookingRequestId={booking.id}
+                label={t("actions.cancel")}
+                requiresReason
+                variant="danger"
+              />
+            </div>
+          </details>
         ) : null}
       </section>
 
@@ -545,6 +648,6 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
           ),
         }))}
       />
-    </main>
+    </ConsolePage>
   );
 }

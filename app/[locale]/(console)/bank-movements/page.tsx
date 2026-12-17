@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Link } from "@/i18n/navigation";
+import { ConsolePage } from "@/components/console-page";
 import { noIndexMetadata } from "@/lib/seo";
 import {
   BankingAuthorizationError,
@@ -54,6 +55,9 @@ function filtersQuery(filters: BankMovementFilters, page: number) {
   if (filters.account) params.set("account", filters.account);
   if (filters.currency) params.set("currency", filters.currency);
   if (filters.q) params.set("q", filters.q);
+  if (filters.reconciliation !== "pending") {
+    params.set("reconciliation", filters.reconciliation);
+  }
   params.set("page", String(page));
   return `?${params.toString()}`;
 }
@@ -70,9 +74,9 @@ function InvalidFilters({
   clear: string;
 }) {
   return (
-    <main className="flex flex-col gap-6">
+    <ConsolePage>
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-normal">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         <p className="text-sm text-muted-foreground">{description}</p>
       </header>
       <Alert variant="destructive" tabIndex={-1} autoFocus>
@@ -80,7 +84,7 @@ function InvalidFilters({
           {message} <Link href="/bank-movements">{clear}</Link>
         </AlertDescription>
       </Alert>
-    </main>
+    </ConsolePage>
   );
 }
 
@@ -111,6 +115,7 @@ export default async function BankMovementsPage({
     account: scalar(raw.account),
     currency: scalar(raw.currency),
     q: scalar(raw.q),
+    reconciliation: scalar(raw.reconciliation),
     page: scalar(raw.page),
   });
   if (!parsed.success) {
@@ -154,9 +159,9 @@ export default async function BankMovementsPage({
   );
 
   return (
-    <main className="flex flex-col gap-6">
+    <ConsolePage>
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-normal">{t("title")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
         <p className="text-sm text-muted-foreground">{t("description")}</p>
       </header>
 
@@ -263,6 +268,6 @@ export default async function BankMovementsPage({
           )}
         </nav>
       ) : null}
-    </main>
+    </ConsolePage>
   );
 }

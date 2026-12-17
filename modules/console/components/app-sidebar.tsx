@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import {
   Sidebar,
   SidebarContent,
@@ -7,10 +9,12 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
+  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  SidebarTrigger,
 } from "@/components/ui/sidebar";
 import {
   iconFor,
@@ -26,12 +30,14 @@ export function AppSidebar({
   user,
   userLinks,
   homeHref,
+  brandName,
   labels,
 }: {
   sections: ConsoleSection[];
   user: ConsoleUser;
   userLinks: ConsoleLink[];
   homeHref: string;
+  brandName: string;
   labels: { toggle: string; menu: string; logout: string };
 }) {
   const pathname = usePathname();
@@ -39,8 +45,30 @@ export function AppSidebar({
   return (
     <Sidebar
       collapsible="icon"
-      className="top-(--sidebar-top) h-[calc(100svh-var(--sidebar-top))]"
+      className="h-svh"
     >
+      <SidebarHeader>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/"
+            aria-label={brandName}
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-md p-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Image
+              src="/branding/logo-berea.svg"
+              alt=""
+              width={32}
+              height={32}
+              className="size-8 shrink-0"
+              priority
+            />
+            <span className="truncate text-sm font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
+              {brandName}
+            </span>
+          </Link>
+          <SidebarTrigger aria-label={labels.toggle} />
+        </div>
+      </SidebarHeader>
       <SidebarContent>
         {sections.map((section) => (
           <SidebarGroup
@@ -55,7 +83,10 @@ export function AppSidebar({
               <SidebarMenu>
                 {section.links.map((link) => {
                   const Icon = iconFor(link.href);
-                  const active = pathname === link.href;
+                  const active =
+                    link.href === "/"
+                      ? pathname === "/"
+                      : pathname === link.href || pathname.startsWith(`${link.href}/`);
 
                   return (
                     <SidebarMenuItem key={link.href}>

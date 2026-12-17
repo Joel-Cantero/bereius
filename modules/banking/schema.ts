@@ -191,6 +191,7 @@ const filterPageSchema = z
 export const bankMovementFiltersSchema = z
   .object({
     direction: z.enum(["all", "income", "expense"]).optional().default("all"),
+    reconciliation: z.enum(["pending", "reconciled", "all"]).optional().default("pending"),
     from: optionalFilterDate,
     to: optionalFilterDate,
     account: optionalFilterAccount,

@@ -46,12 +46,12 @@ export function DecisionForm({
   const [state, formAction, pending] = useActionState(action, IDLE);
   const reasonId = `reason-${bookingRequestId}-${label}`;
 
-  const className =
+  const buttonVariant =
     variant === "danger"
-      ? "rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+      ? "destructive"
       : variant === "secondary"
-        ? "rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium disabled:opacity-60"
-        : "rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60";
+        ? "outline"
+        : "default";
 
   return (
     <form action={formAction} className="flex flex-col gap-2">
@@ -71,7 +71,7 @@ export function DecisionForm({
             required
             rows={3}
             aria-describedby={`${reasonId}-hint`}
-            className="rounded-md border border-zinc-300 p-2 text-sm"
+            className="min-h-24 rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           />
           <p id={`${reasonId}-hint`} className="text-xs text-muted-foreground">
             {t("reasonHint")}
@@ -81,9 +81,9 @@ export function DecisionForm({
 
       <ErrorMessage state={state} />
 
-      <button type="submit" disabled={pending} className={className}>
+      <Button type="submit" variant={buttonVariant} disabled={pending}>
         {label}
-      </button>
+      </Button>
     </form>
   );
 }

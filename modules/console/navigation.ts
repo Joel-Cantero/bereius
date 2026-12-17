@@ -18,7 +18,8 @@ export interface ConsoleNavigation {
   sections: ConsoleSection[];
   userLinks: ConsoleLink[];
   homeHref: string;
-  labels: { toggle: string; menu: string; logout: string };
+  brandName: string;
+  labels: { toggle: string; menu: string; logout: string; skipToContent: string };
 }
 
 /**
@@ -51,15 +52,6 @@ export async function buildConsoleNavigation(
       label: t("links.data.label"),
       description: t("links.data.description"),
     },
-    ...(actor.role === "ADMINISTRATOR"
-      ? [
-          {
-            href: "/bookings/settings",
-            label: t("links.integrations.label"),
-            description: t("links.integrations.description"),
-          },
-        ]
-      : []),
   ];
 
   return {
@@ -70,22 +62,20 @@ export async function buildConsoleNavigation(
       initials: getProfileInitials({ name: session?.user?.name ?? null, email }),
     },
     sections: [
-      ...(actor.role === "ADMINISTRATOR" ? [{ key: "customers", label: t("sections.customers"), links: [{ href: "/customers", label: t("links.customers.label"), description: t("links.customers.description") }] }] : []),
       {
-        key: "bookings",
-        label: t("sections.bookings"),
+        key: "workspace",
+        label: t("sections.workspace"),
         links: [
           {
-            href: "/bookings",
-            label: t("links.queue.label"),
-            description: t("links.queue.description"),
+            href: "/",
+            label: t("links.home.label"),
+            description: t("links.home.description"),
           },
-        ],
-      },
-      {
-        key: "calendar",
-        label: t("sections.calendar"),
-        links: [
+          {
+            href: "/bookings",
+            label: t("links.bookings.label"),
+            description: t("links.bookings.description"),
+          },
           {
             href: "/calendar",
             label: t("links.calendar.label"),
@@ -94,28 +84,50 @@ export async function buildConsoleNavigation(
         ],
       },
       {
-        key: "holded",
-        label: t("sections.holded"),
+        key: "finance",
+        label: t("sections.finance"),
         links: [
-          {
-            href: "/contracts",
-            label: t("links.contracts.label"),
-            description: t("links.contracts.description"),
-          },
           {
             href: "/bank-movements",
             label: t("links.bankMovements.label"),
             description: t("links.bankMovements.description"),
           },
+          {
+            href: "/contracts",
+            label: t("links.contracts.label"),
+            description: t("links.contracts.description"),
+          },
         ],
       },
+      ...(actor.role === "ADMINISTRATOR"
+        ? [
+            {
+              key: "administration",
+              label: t("sections.administration"),
+              links: [
+                {
+                  href: "/customers",
+                  label: t("links.customers.label"),
+                  description: t("links.customers.description"),
+                },
+                {
+                  href: "/bookings/settings",
+                  label: t("links.integrations.label"),
+                  description: t("links.integrations.description"),
+                },
+              ],
+            },
+          ]
+        : []),
     ],
     userLinks,
     homeHref: getPathname({ href: "/", locale }),
+    brandName: t("brandName"),
     labels: {
       toggle: t("toggleSidebar"),
       menu: t("userMenu"),
       logout: t("logout"),
+      skipToContent: t("skipToContent"),
     },
   };
 }

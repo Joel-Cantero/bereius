@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { authOptions } from "@/lib/auth";
 import { noIndexMetadata } from "@/lib/seo";
+import { ConsolePage } from "@/components/console-page";
 import { updateProfile } from "@/modules/account/actions/update-profile";
 import { AccountNavigation } from "@/modules/account/components/account-navigation";
 import { ProfileForm } from "@/modules/account/components/profile-form";
@@ -45,7 +46,7 @@ export default async function AccountPage({ params }: AccountPageProps) {
   const profile = await getCurrentUserProfile(sessionUserId);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10">
+    <ConsolePage className="gap-8">
       <section className="grid min-w-0 gap-6 md:grid-cols-[minmax(11rem,13rem)_minmax(0,1fr)] md:items-start md:gap-8">
         <AccountNavigation
           active="profile"
@@ -82,6 +83,6 @@ export default async function AccountPage({ params }: AccountPageProps) {
           }}
         />
       </section>
-    </main>
+    </ConsolePage>
   );
 }

@@ -140,6 +140,11 @@ export function SynchronizationControl({
             {t(stateMessageKeys[synchronization.integrationState])}
           </p>
         </div>
+        <details open={degraded || Boolean(latestRun)} className="text-sm">
+          <summary className="cursor-pointer font-medium text-muted-foreground">
+            {t("synchronization.details")}
+          </summary>
+          <div className="mt-3 flex flex-col gap-3">
         {latestRun ? (
           <Badge
             aria-live="polite"
@@ -155,8 +160,6 @@ export function SynchronizationControl({
             {t(statusMessageKeys[latestRun.status])}
           </Badge>
         ) : null}
-      </div>
-
       {latestRun ? (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
           <span>{t("synchronization.progress.pages", { count: latestRun.pageCount })}</span>
@@ -222,6 +225,9 @@ export function SynchronizationControl({
       {degraded ? (
         <p className="text-sm text-muted-foreground">{t("synchronization.retainedData")}</p>
       ) : null}
+        </div>
+      </details>
+      </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <form action={formAction}>

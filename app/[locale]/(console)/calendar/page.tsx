@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Link } from "@/i18n/navigation";
+import { ConsolePage } from "@/components/console-page";
 import { noIndexMetadata } from "@/lib/seo";
 import { AuthorizationError, requireBookingActor } from "@/modules/booking/authorization";
 import { CalendarMonth } from "@/modules/calendar/components/calendar-month";
@@ -40,13 +41,13 @@ export default async function CalendarPage({ params, searchParams }: Props) {
   const result = await readCalendarWithBookings(from, window.end);
 
   return (
-    <main className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 px-3 py-4 sm:px-6 sm:py-6">
+    <ConsolePage className="min-w-0">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       {!parsed.success ? <Alert variant="destructive"><AlertDescription>{t("invalidMonth")}</AlertDescription></Alert> : null}
       {result.status !== "ok" ? (
         <Alert variant={result.status === "unavailable" ? "destructive" : "default"}><AlertDescription>{t(result.status)} {actor.role === "ADMINISTRATOR" ? <Link href="/bookings/settings" className="underline">{t("integrations")}</Link> : null}</AlertDescription></Alert>
       ) : null}
       <CalendarMonth month={month} today={today} locale={locale} entries={result.entries} labels={{ previous: t("previous"), next: t("next"), today: t("today"), unnamed: t("unnamed"), allDay: t("allDay"), empty: result.status === "ok" ? t("empty") : "", agenda: t("agenda"), confirmed: t("bookingLinks.confirmed"), review: t("bookingLinks.needsReview") }} />
-    </main>
+    </ConsolePage>
   );
 }

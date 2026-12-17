@@ -31,6 +31,10 @@ const labels: Record<string, string> = {
   "filters.from": "From",
   "filters.to": "To",
   "filters.search": "Search",
+  "filters.reconciliation": "Payment status",
+  "filters.pending": "To reconcile",
+  "filters.reconciled": "Reconciled",
+  "filters.all": "All",
   "directions.income": "Income",
   "directions.expense": "Expense",
   "statuses.pending": "Pending",
@@ -187,6 +191,7 @@ import {
 
 const defaultFilters: BankMovementFilters = {
   direction: "all",
+  reconciliation: "pending",
   from: undefined,
   to: undefined,
   account: undefined,
@@ -475,6 +480,24 @@ describe("bank movement controls and presentation", () => {
     expect(mocks.replace).toHaveBeenLastCalledWith("/bank-movements", {
       scroll: false,
     });
+  });
+
+  it("keeps reconciliation status as a filter and resets pagination when changed", async () => {
+    render(
+      <MovementFilters
+        filters={{ ...defaultFilters, q: "synthetic", page: 4 }}
+      />,
+    );
+
+    await userEvent.selectOptions(
+      screen.getByLabelText("Payment status"),
+      "reconciled",
+    );
+
+    expect(mocks.replace).toHaveBeenLastCalledWith(
+      "/bank-movements?q=synthetic&reconciliation=reconciled",
+      { scroll: false },
+    );
   });
 
   it("renders localized semantic direction and reconciliation badges", () => {

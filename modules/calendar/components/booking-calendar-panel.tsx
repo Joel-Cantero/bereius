@@ -19,7 +19,16 @@ export async function BookingCalendarPanel({ bookingRequestId, locale, canLink, 
           <p className="text-sm text-muted-foreground">{dates.format(new Date(view.link.start))} – {dates.format(new Date(new Date(view.link.end).getTime() - 1))}</p>
           {view.link.review ? <Alert variant="destructive"><AlertDescription>{t(`review.${view.link.review}`)}</AlertDescription></Alert> : null}
           <Link href={{ pathname: "/calendar", query: { month: view.link.start.slice(0, 7) } }} className="self-start text-sm underline">{t("openCalendar")}</Link>
-          <BookingCalendarForm bookingRequestId={bookingRequestId} linkId={view.link.id} candidates={[]} />
+          {view.link.review ? (
+            <BookingCalendarForm bookingRequestId={bookingRequestId} linkId={view.link.id} candidates={[]} />
+          ) : (
+            <details className="text-sm">
+              <summary className="cursor-pointer font-medium">{t("manageLink")}</summary>
+              <div className="mt-3">
+                <BookingCalendarForm bookingRequestId={bookingRequestId} linkId={view.link.id} candidates={[]} />
+              </div>
+            </details>
+          )}
         </>
       ) : canLink ? <BookingCalendarForm bookingRequestId={bookingRequestId} candidates={view.candidates} /> : null}
       {view.history.length ? <details className="text-sm"><summary className="cursor-pointer font-medium">{t("history")}</summary><ol className="mt-2 flex flex-col gap-2">{view.history.map((event) => <li key={event.id} className="break-words">{t(event.action === "LINKED" ? "linked" : "unlinked")} · {event.title || t("unnamed")} · {event.actor || t("operator")} · <time dateTime={event.at}>{dateTime.format(new Date(event.at))}</time></li>)}</ol></details> : null}

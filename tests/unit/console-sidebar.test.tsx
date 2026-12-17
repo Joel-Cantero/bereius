@@ -48,7 +48,6 @@ const sections: ConsoleSection[] = [
 
 const userLinks: ConsoleLink[] = [
   { href: "/account", label: "Perfil", description: "Tu nombre." },
-  { href: "/bookings/settings", label: "Integraciones", description: "Credenciales." },
 ];
 
 function renderSidebar(links: ConsoleLink[] = userLinks) {
@@ -58,6 +57,7 @@ function renderSidebar(links: ConsoleLink[] = userLinks) {
         sections={sections}
         userLinks={links}
         homeHref="/es"
+        brandName="Berea"
         labels={{
           toggle: "Mostrar u ocultar la navegación",
           menu: "Menú de la cuenta",
@@ -105,7 +105,7 @@ describe("console sidebar", () => {
     );
   });
 
-  it("keeps the account and the settings behind the user menu", async () => {
+  it("keeps account links behind the user menu", async () => {
     renderSidebar();
 
     expect(screen.queryByRole("menuitem", { name: "Perfil" })).toBeNull();
@@ -115,10 +115,7 @@ describe("console sidebar", () => {
       "href",
       "/account",
     );
-    expect(screen.getByRole("menuitem", { name: "Integraciones" })).toHaveAttribute(
-      "href",
-      "/bookings/settings",
-    );
+    expect(screen.queryByRole("menuitem", { name: "Integraciones" })).toBeNull();
   });
 
   it("shows only what the caller passed, so a role cannot leak a link", async () => {
@@ -157,14 +154,14 @@ describe("role-filtered console navigation", () => {
       mocks.requireBookingActor.mockResolvedValue({ userId: "actor-id", role });
 
       const navigation = await buildConsoleNavigation("en");
-      const holded = navigation?.sections.find((section) => section.key === "holded");
+      const finance = navigation?.sections.find((section) => section.key === "finance");
 
-      expect(holded?.links).toContainEqual({
+      expect(finance?.links).toContainEqual({
         href: "/bank-movements",
         label: "links.bankMovements.label",
         description: "links.bankMovements.description",
       });
-      expect(navigation?.sections.find((section) => section.key === "calendar")?.links).toContainEqual({
+      expect(navigation?.sections.find((section) => section.key === "workspace")?.links).toContainEqual({
         href: "/calendar",
         label: "links.calendar.label",
         description: "links.calendar.description",
@@ -180,9 +177,7 @@ describe("role-filtered console navigation", () => {
 
     const navigation = await buildConsoleNavigation("en");
 
-    expect(navigation?.userLinks.map((link) => link.href)).not.toContain(
-      "/bookings/settings",
-    );
+    expect(navigation?.sections.find((section) => section.key === "administration")).toBeUndefined();
   });
 
   it("keeps integration settings available to administrators", async () => {
@@ -193,8 +188,10 @@ describe("role-filtered console navigation", () => {
 
     const navigation = await buildConsoleNavigation("en");
 
-    expect(navigation?.userLinks.map((link) => link.href)).toContain(
-      "/bookings/settings",
-    );
+    expect(navigation?.sections.find((section) => section.key === "administration")?.links).toContainEqual({
+      href: "/bookings/settings",
+      label: "links.integrations.label",
+      description: "links.integrations.description",
+    });
   });
 });

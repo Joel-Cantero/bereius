@@ -6,8 +6,6 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import { AuthInitializer } from "@/modules/login/components/amplify-auth";
 import { ThemeProvider } from "@/components/theme-provider";
 import { routing } from "@/i18n/routing";
@@ -67,7 +65,7 @@ export default async function LocaleLayout({
     notFound();
   }
   setRequestLocale(locale);
-  const { BRAND, AMPLIFY } = getEnv();
+  const { AMPLIFY, BRAND } = getEnv();
   const brandCss = `:root{--primary:${BRAND.primaryColor};--primary-foreground:${BRAND.actionForeground};--ring:${BRAND.primaryColor};--sidebar-primary:${BRAND.primaryColor};--sidebar-primary-foreground:${BRAND.actionForeground}}`;
 
   return (
@@ -90,15 +88,7 @@ export default async function LocaleLayout({
           {/* Messages/locale are inherited from i18n/request.ts. */}
           <NextIntlClientProvider>
             {AMPLIFY && <AuthInitializer config={AMPLIFY} />}
-            <SiteHeader locale={locale} projectName={BRAND.productName} amplify={Boolean(AMPLIFY)} />
-            <div
-              id="main-content"
-              tabIndex={-1}
-              className="flex flex-1 flex-col bg-zinc-50 outline-none dark:bg-black"
-            >
-              {children}
-            </div>
-            <SiteFooter locale={locale} projectName={BRAND.productName} supportEmail={BRAND.supportEmail} />
+            {children}
           </NextIntlClientProvider>
         </ThemeProvider>
       </body>

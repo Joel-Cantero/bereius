@@ -317,6 +317,7 @@ function movementFilters(
     q: "",
     page: 1,
     ...overrides,
+    reconciliation: overrides.reconciliation ?? "pending",
   };
 }
 

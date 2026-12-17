@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { Link } from "@/i18n/navigation";
 import { noIndexMetadata } from "@/lib/seo";
+import { ConsolePage } from "@/components/console-page";
 import { saveTreasuryAccountAction } from "@/modules/banking/actions/settings";
 import { TreasuryAccountSettings } from "@/modules/banking/components/treasury-account-settings";
 import {
@@ -34,6 +36,12 @@ import { getLoginPathForLocale, parseLoginLocale } from "@/modules/login/schema"
 import { CalendarSettingsForm } from "@/modules/calendar/components/calendar-settings-form";
 import { GoogleCalendarSettingsForm } from "@/modules/calendar/components/google-calendar-settings-form";
 import { saveGoogleCalendarSettings } from "@/modules/booking/actions/settings";
+import {
+  CustomerSyncControls,
+  WordpressSettingsForm,
+} from "@/modules/customers/components/customer-controls";
+import { wordpressConfigSchema } from "@/modules/customers/schema";
+import { customerRunHistory } from "@/modules/customers/services/management";
 
 interface SettingsPageProps {
   params: Promise<{ locale: string }>;
@@ -64,6 +72,7 @@ export default async function BookingSettingsPage({ params }: SettingsPageProps)
 
   const t = await getTranslations({ locale, namespace: "Bookings.settings" });
   const queue = await getTranslations({ locale, namespace: "Bookings.queue" });
+  const customers = await getTranslations({ locale, namespace: "Customers" });
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
 
   const [
@@ -75,6 +84,8 @@ export default async function BookingSettingsPage({ params }: SettingsPageProps)
     catalogues,
     treasuryOptions,
     treasurySettings,
+    wordpress,
+    customerHistory,
   ] = await Promise.all([
     listIntegrationStatus(),
     readIntegrationConfig("HOLDED"),
@@ -84,15 +95,35 @@ export default async function BookingSettingsPage({ params }: SettingsPageProps)
     readHoldedCatalogues(),
     listTreasuryAccountOptions(),
     getTreasuryAccountSettings(),
+    readIntegrationConfig("WORDPRESS"),
+    customerRunHistory(),
   ]);
 
   const statusFor = (
-    provider: "HOLDED" | "GRAVITY_FORMS" | "BOOKING_MAIL" | "CALENDAR_ICS" | "GOOGLE_CALENDAR",
+    provider:
+      | "HOLDED"
+      | "GRAVITY_FORMS"
+      | "BOOKING_MAIL"
+      | "CALENDAR_ICS"
+      | "GOOGLE_CALENDAR"
+      | "WORDPRESS",
   ) =>
     statuses.find((status) => status.provider === provider);
+  const wordpressSettings = wordpressConfigSchema.safeParse(wordpress);
+  const resultsSchema = z.array(
+    z.object({
+      contactId: z.string(),
+      principalId: z.number().optional(),
+      kind: z.enum(["create", "update", "unchanged", "conflict", "orphan_review"]),
+    }),
+  );
+  const customerDateFormat = new Intl.DateTimeFormat(locale, {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-10 p-6">
+    <ConsolePage className="max-w-5xl gap-10">
       <div className="flex flex-col gap-2">
         <Link href="/bookings" className="text-sm underline">
           {queue("title")}
@@ -158,6 +189,64 @@ export default async function BookingSettingsPage({ params }: SettingsPageProps)
         config={mail}
         hasSecret={statusFor("BOOKING_MAIL")?.hasSecret ?? false}
       />
-    </main>
+
+      <section className="flex flex-col gap-5 border-t pt-8">
+        <header className="flex flex-col gap-2">
+          <h2 className="text-xl font-semibold">{t("providers.WORDPRESS")}</h2>
+          <p className="text-sm text-muted-foreground">{customers("wordpressDescription")}</p>
+        </header>
+        <WordpressSettingsForm
+          config={wordpressSettings.success ? wordpressSettings.data : null}
+          hasSecret={statusFor("WORDPRESS")?.hasSecret ?? false}
+        />
+        <CustomerSyncControls
+          writesEnabled={wordpressSettings.success && wordpressSettings.data.writesEnabled}
+        />
+        <section className="flex flex-col gap-3 border-t pt-6">
+          <h3 className="text-lg font-semibold">{customers("history")}</h3>
+          {!customerHistory.length ? (
+            <p className="text-sm text-muted-foreground">{customers("noRuns")}</p>
+          ) : null}
+          {customerHistory.map((run) => {
+            const parsed = resultsSchema.safeParse(run.results);
+            const results = parsed.success ? parsed.data : [];
+            return (
+              <details key={run.id} className="border-b pb-3">
+                <summary className="cursor-pointer text-sm">
+                  {customerDateFormat.format(run.startedAt)} · {customers(`modes.${run.mode}`)} ·{" "}
+                  {customers(`runStatuses.${run.status}`)}
+                </summary>
+                <div className="mt-3 flex flex-wrap gap-3">
+                  {(["create", "update", "unchanged", "conflict", "orphan_review"] as const).map(
+                    (kind) => (
+                      <span key={kind} className="text-sm">
+                        {customers(`changes.${kind}`)}:{" "}
+                        {results.filter((result) => result.kind === kind).length}
+                      </span>
+                    ),
+                  )}
+                </div>
+                {run.failureCode ? (
+                  <p className="mt-2 text-sm">{customers("runFailed")}</p>
+                ) : null}
+                <ul className="mt-2 flex flex-col gap-1">
+                  {results
+                    .filter(
+                      (result) =>
+                        result.kind === "conflict" || result.kind === "orphan_review",
+                    )
+                    .slice(0, 100)
+                    .map((result, index) => (
+                      <li key={index} className="break-all text-sm">
+                        {result.contactId} · {customers(`changes.${result.kind}`)}
+                      </li>
+                    ))}
+                </ul>
+              </details>
+            );
+          })}
+        </section>
+      </section>
+    </ConsolePage>
   );
 }

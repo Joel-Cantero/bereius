@@ -217,6 +217,33 @@ describe("booking detail estimate delivery warning", () => {
     mocks.getTranslations.mockResolvedValue((key: string) => translate(key));
   });
 
+  it.each([
+    ["ca", caMessages],
+    ["es", esMessages],
+    ["en", enMessages],
+  ] as const)("shows the actual booking lifecycle and current state in %s", async (locale, messages) => {
+    mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), state: "AWAITING_PAYMENT" });
+    mocks.getTranslations.mockResolvedValue((key: string) => translate(key, messages));
+
+    render(await BookingDetailPage({ params: Promise.resolve({ locale, id: "booking-1" }) }), locale, messages);
+
+    const progress = within(screen.getByRole("list", { name: messages.Bookings.detail.workflow.title }));
+    const steps = progress.getAllByRole("listitem");
+    const { IN_REVIEW, AWAITING_PAYMENT, CONFIRMED, INVOICED, COMPLETED } = messages.Bookings.states;
+    expect(steps.map((step) => step.textContent)).toEqual([IN_REVIEW, AWAITING_PAYMENT, CONFIRMED, INVOICED, COMPLETED]);
+    expect(progress.getByRole("listitem", { current: "step" })).toHaveTextContent(AWAITING_PAYMENT);
+  });
+
+  it.each(["REJECTED", "CANCELLED"] as const)("shows %s instead of the normal progression", async (state) => {
+    mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), state });
+
+    render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
+
+    const progress = within(screen.getByRole("list", { name: enMessages.Bookings.detail.workflow.title }));
+    expect(progress.getAllByRole("listitem")).toHaveLength(1);
+    expect(progress.getByRole("listitem", { current: "step" })).toHaveTextContent(enMessages.Bookings.states[state]);
+  });
+
   it("shows a stable non-PII warning for an unknown Holded outcome", async () => {
     mocks.getBookingDetail.mockResolvedValue(bookingWithDelivery("UNKNOWN"));
 
@@ -247,7 +274,8 @@ describe("booking detail estimate delivery warning", () => {
 
       render(await BookingDetailPage({ params: Promise.resolve({ locale, id: "booking-1" }) }), locale, messages);
 
-      expect(screen.getByText(messages.Bookings.states.AWAITING_PAYMENT, { exact: true })).toBeVisible();
+      const progress = within(screen.getByRole("list", { name: messages.Bookings.detail.workflow.title }));
+      expect(progress.getByRole("listitem", { current: "step" })).toHaveTextContent(messages.Bookings.states.AWAITING_PAYMENT);
       expect(screen.getByRole("heading", { name: messages.Bookings.bankCandidates.title })).toBeVisible();
       const history = within(screen.getByRole("region", { name: messages.Bookings.detail.history }));
       expect(history.getByText(new RegExp(messages.Bookings.detail.expiryRetired))).toBeVisible();
@@ -266,8 +294,24 @@ describe("booking detail estimate delivery warning", () => {
     expect(mocks.listBookingPaymentCandidates).not.toHaveBeenCalled();
   });
 
-  it("does not warn after Holded accepted delivery", async () => {
+  it("does not offer quote resend after a completed booking", async () => {
     mocks.getBookingDetail.mockResolvedValue(bookingWithDelivery("ACCEPTED"));
+
+    render(
+      await BookingDetailPage({
+        params: Promise.resolve({ locale: "en", id: "booking-1" }),
+      }),
+    );
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: enMessages.Bookings.actions.resendQuote })).not.toBeInTheDocument();
+  });
+
+  it("allows quote resend while payment is still pending after accepted delivery", async () => {
+    mocks.getBookingDetail.mockResolvedValue({
+      ...bookingWithDelivery("ACCEPTED"),
+      state: "AWAITING_PAYMENT",
+    });
 
     render(
       await BookingDetailPage({
@@ -280,7 +324,10 @@ describe("booking detail estimate delivery warning", () => {
   });
 
   it("disables resend for an unknown estimate delivery", async () => {
-    mocks.getBookingDetail.mockResolvedValue(bookingWithDelivery("UNKNOWN"));
+    mocks.getBookingDetail.mockResolvedValue({
+      ...bookingWithDelivery("UNKNOWN"),
+      state: "AWAITING_PAYMENT",
+    });
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
     expect(screen.getByRole("button", { name: enMessages.Bookings.actions.resendQuote })).toBeDisabled();
   });

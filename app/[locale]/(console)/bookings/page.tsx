@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
@@ -14,6 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Link } from "@/i18n/navigation";
+import { ConsolePage } from "@/components/console-page";
 import { noIndexMetadata } from "@/lib/seo";
 import { refreshIntakeAction } from "@/modules/booking/actions/intake";
 import { AuthorizationError, requireBookingActor } from "@/modules/booking/authorization";
@@ -136,11 +137,44 @@ export default async function BookingsPage({ params, searchParams }: BookingsPag
   });
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
+    <ConsolePage>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t("queue.title")}</h1>
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">{t("queue.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("queue.description")}</p>
+        </div>
         <QueueRefresh action={refreshIntakeAction} />
       </div>
+
+      <nav aria-label={t("queue.quickFilters.label")} className="flex flex-wrap gap-2">
+        {[
+          { value: undefined, label: t("queue.quickFilters.all") },
+          { value: "IN_REVIEW" as const, label: t("queue.quickFilters.review") },
+          { value: "AWAITING_PAYMENT" as const, label: t("queue.quickFilters.payment") },
+          { value: "CONFIRMED" as const, label: t("queue.quickFilters.confirmed") },
+        ].map((item) => {
+          const active = filters.state === item.value;
+          const query = {
+            ...(item.value ? { state: item.value } : {}),
+            ...(filters.q ? { q: filters.q } : {}),
+          };
+
+          return (
+            <Link
+              key={item.value ?? "all"}
+              href={{ pathname: "/bookings", query }}
+              aria-current={active ? "page" : undefined}
+              className={`rounded-full border px-3 py-1.5 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 ${
+                active
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
 
       <QueueFilters
         states={BOOKING_STATES}
@@ -233,6 +267,6 @@ export default async function BookingsPage({ params, searchParams }: BookingsPag
           </Table>
         </div>
       )}
-    </main>
+    </ConsolePage>
   );
 }

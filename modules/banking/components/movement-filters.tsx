@@ -56,6 +56,22 @@ export function MovementFilters({
     >
       <FieldGroup className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Field>
+          <FieldLabel htmlFor="movement-reconciliation">
+            {t("filters.reconciliation")}
+          </FieldLabel>
+          <select
+            id="movement-reconciliation"
+            name="reconciliation"
+            value={filters.reconciliation}
+            onChange={(event) => apply({ reconciliation: event.target.value })}
+            className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <option value="pending">{t("filters.pending")}</option>
+            <option value="reconciled">{t("filters.reconciled")}</option>
+            <option value="all">{t("filters.all")}</option>
+          </select>
+        </Field>
+        <Field>
           <FieldLabel htmlFor="movement-from">{t("filters.from")}</FieldLabel>
           <Input
             id="movement-from"

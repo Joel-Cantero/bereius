@@ -103,7 +103,17 @@ export function CalendarMonth({ month, today, locale, entries, labels }: {
                 <div key={lane} className={cn("grid grid-cols-7", week.events.some((event) => event.lane === lane && event.entry.bookings?.length) ? "min-h-24" : "h-16")}>
                 {week.events.filter((event) => event.lane === lane).map(({ entry, start, end }) => (
                 <article key={entry.id} aria-label={eventLabel(entry)} title={eventLabel(entry)} data-calendar-event="" data-calendar-start={week.days[start].day} data-calendar-last={week.days[end].day} className={cn("mx-1 mb-1 min-w-0 overflow-hidden rounded-sm border-l-2 border-primary bg-primary/10 px-2 py-1 text-xs break-words", columnStarts[start], columnSpans[end - start], occursOn(entry, new Date(week.days[0].date.getTime() - 86400000).toISOString().slice(0, 10)) && "rounded-l-none", occursOn(entry, new Date(week.days[6].date.getTime() + 86400000).toISOString().slice(0, 10)) && "rounded-r-none")}>
-                  <span className={entry.bookings?.length ? "line-clamp-2" : "line-clamp-3"}>{entry.title || labels.unnamed}</span>
+                  {entry.bookings?.length === 1 ? (
+                    <Link
+                      href={`/bookings/${entry.bookings[0].id}`}
+                      title={entry.bookings[0].label}
+                      className="block line-clamp-2 font-medium underline-offset-2 hover:underline focus-visible:underline"
+                    >
+                      {entry.title || labels.unnamed}
+                    </Link>
+                  ) : (
+                    <span className="line-clamp-3">{entry.title || labels.unnamed}</span>
+                  )}
                   {bookingLinks(entry)}
                 </article>
                 ))}

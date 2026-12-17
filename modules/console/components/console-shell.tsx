@@ -11,7 +11,6 @@ import type {
 import {
   SidebarInset,
   SidebarProvider,
-  SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -20,6 +19,7 @@ export function ConsoleShell({
   user,
   userLinks,
   homeHref,
+  brandName,
   labels,
   children,
 }: {
@@ -27,25 +27,28 @@ export function ConsoleShell({
   user: ConsoleUser;
   userLinks: ConsoleLink[];
   homeHref: string;
-  labels: { toggle: string; menu: string; logout: string };
+  brandName: string;
+  labels: { toggle: string; menu: string; logout: string; skipToContent: string };
   children: ReactNode;
 }) {
   return (
     <TooltipProvider>
-      {/* The page already sits below a 4rem header, which the fixed sidebar
-          would otherwise cover. */}
-      <SidebarProvider className="min-h-0 flex-1 [--sidebar-top:4rem]">
+      <SidebarProvider className="min-h-screen flex-1">
+        <a
+          href="#main-content"
+          className="sr-only fixed top-3 left-3 z-50 rounded-md bg-background px-3 py-2 text-sm font-medium text-foreground shadow-md focus:not-sr-only focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {labels.skipToContent}
+        </a>
         <AppSidebar
           sections={sections}
           user={user}
           userLinks={userLinks}
           homeHref={homeHref}
+          brandName={brandName}
           labels={labels}
         />
-        <SidebarInset className="min-w-0 bg-transparent">
-          <div className="flex items-center gap-2 px-4 pt-4">
-            <SidebarTrigger aria-label={labels.toggle} />
-          </div>
+        <SidebarInset id="main-content" tabIndex={-1} className="min-w-0 bg-muted/20 outline-none">
           {children}
         </SidebarInset>
       </SidebarProvider>

@@ -1,6 +1,13 @@
 {
   "Customers": {
     "title": "Clients", "search": "Cerca clients", "empty": "Cap client", "unavailable": "WordPress no està disponible o no està configurat.",
+    "bookingDirectory": "Clients de les reserves", "bookingDirectoryDescription": "Clients registrats a les sol·licituds de reserva. Les dades fiscals es mantenen a la reserva.",
+    "bookingSearch": "Cerca per nom, NIF o correu", "bookingEmpty": "No hi ha clients que coincideixin amb la cerca.", "invalidSearch": "La cerca no és vàlida; esborra-la i torna-ho a provar.",
+    "bookingCount": "{count, plural, one {# client} other {# clients}}", "bookingNoStay": "Cap estada",
+    "bookingColumns": { "customer": "Client", "bookings": "Reserves", "lastStay": "Última estada" }, "openBooking": "Obre la reserva",
+    "pagination": { "previous": "Anterior", "next": "Següent", "page": "Pàgina {page} de {pages}" },
+    "wordpressTools": "Clients i delegats de WordPress",
+    "wordpressDescription": "Configura la connexió i gestiona la sincronització de clients de WordPress.",
     "selectCustomer": "Cap client seleccionat", "delegates": "Delegats", "noDelegates": "Cap delegat", "invite": "Convida un delegat",
     "settings": "Connexió WordPress", "origin": "Origen HTTPS", "username": "Usuari de servei", "password": "Contrasenya d'aplicació",
     "synchronization": "Sincronització", "writesEnabled": "Permet actualitzar principals", "automaticSync": "Sincronització diària",
@@ -201,7 +208,7 @@
   },
   "Calendar": {
     "bookingLinks": {
-      "title": "Vinculació al calendari", "event": "Esdeveniment", "choose": "Selecciona un esdeveniment", "unnamed": "Sense descripció", "confirm": "Confirmo aquesta vinculació", "link": "Vincula al calendari", "unlink": "Desvincula", "noCandidates": "No hi ha esdeveniments disponibles per a aquestes dates.", "openCalendar": "Obre el calendari", "confirmed": "Reserva confirmada", "needsReview": "Cal revisar", "history": "Historial de vinculació", "linked": "Vinculat", "unlinked": "Desvinculat", "operator": "Operador",
+      "title": "Vinculació al calendari", "event": "Esdeveniment", "choose": "Selecciona un esdeveniment", "unnamed": "Sense descripció", "confirm": "Confirmo aquesta vinculació", "link": "Vincula al calendari", "unlink": "Desvincula", "manageLink": "Gestiona la vinculació", "noCandidates": "No hi ha esdeveniments disponibles per a aquestes dates.", "openCalendar": "Obre el calendari", "confirmed": "Reserva confirmada", "needsReview": "Cal revisar", "history": "Historial de vinculació", "linked": "Vinculat", "unlinked": "Desvinculat", "operator": "Operador",
       "review": { "changed": "Cal revisar: l’esdeveniment o la reserva han canviat.", "missing": "Cal revisar: l’esdeveniment vinculat ja no apareix al calendari.", "source_changed": "Cal revisar: la font del calendari ha canviat.", "unverified": "No s’ha pogut verificar el vincle. Es conserva la reserva." },
       "errors": { "unauthenticated": "Cal iniciar sessió.", "forbidden": "No tens permís per fer aquesta acció.", "invalid": "Selecciona un esdeveniment i confirma la vinculació.", "state_changed": "La reserva, el vincle o l’esdeveniment han canviat. Actualitza la pàgina i torna-ho a provar.", "conflict": "La reserva o l’esdeveniment ja tenen un vincle. Actualitza la pàgina.", "unavailable": "No es pot consultar el calendari en aquest moment.", "not_configured": "El calendari encara no està configurat.", "unknown": "No s’ha pogut completar la vinculació." }
     },
@@ -245,11 +252,16 @@
   },
   "Console": {
     "title": "Consola",
-    "subtitle": "Tot el que gestiona aquesta aplicació, en un sol lloc.",
+    "subtitle": "El resum diari de les reserves i les tasques pendents.",
     "toggleSidebar": "Mostra o amaga la navegació",
     "userMenu": "Menú del compte",
     "logout": "Tanca la sessió",
+    "skipToContent": "Salta al contingut principal",
+    "brandName": "Berea",
     "sections": {
+      "workspace": "Operativa",
+      "finance": "Finances",
+      "administration": "Administració",
       "calendar": "Calendari",
       "customers": "Clients",
       "bookings": "Reserves",
@@ -257,22 +269,24 @@
       "account": "Compte"
     },
     "links": {
-      "customers": { "label": "Clients", "description": "Comptes fiscals i delegats." },
+      "home": { "label": "Inici", "description": "Pendents, cobraments i properes arribades." },
+      "bookings": { "label": "Reserves", "description": "Revisa sol·licituds i gestiona les estades." },
+      "customers": { "label": "Clients", "description": "Directori de clients de reserves." },
       "calendar": {
         "label": "Calendari",
-        "description": "Consulta els esdeveniments del calendari ICS connectat."
+        "description": "Consulta l'ocupació i obre les reserves vinculades."
       },
       "queue": {
-        "label": "Cua",
+        "label": "Reserves",
         "description": "Revisa sol·licituds, aprova-les i registra pagaments."
       },
       "contracts": {
-        "label": "Contractes",
-        "description": "Pressupostos de Holded i la sol·licitud a què pertanyen."
+        "label": "Pressupostos",
+        "description": "Consulta els pressupostos i la reserva associada."
       },
       "bankMovements": {
-        "label": "Moviments bancaris",
-        "description": "Cerca ingressos i despeses importats de Holded."
+        "label": "Conciliació de pagaments",
+        "description": "Revisa ingressos importats i vincula'ls amb les reserves."
       },
       "integrations": {
         "label": "Integracions",
@@ -290,6 +304,26 @@
         "label": "Dades personals",
         "description": "Descarrega una còpia de tot el que en guardem."
       }
+    },
+    "dashboard": {
+      "eyebrow": "Avui a Berea",
+      "title": "Bon dia",
+      "review": "Rev. sol·licitud",
+      "awaitingPayment": "Esperant bestreta",
+      "unreconciled": "Ingressos per conciliar",
+      "calendarMissing": "Reserves sense calendari",
+      "openQueue": "Obre les reserves",
+      "openPayments": "Revisa els pagaments",
+      "openCalendar": "Obre el calendari",
+      "nextArrivals": "Properes arribades",
+      "noArrivals": "No hi ha arribades confirmades properament.",
+      "needsAttention": "Necessiten atenció",
+      "arrival": "{people} persones · {dates}",
+      "requests": "sol·licituds",
+      "payments": "pagaments",
+      "calendarLinks": "reserves",
+      "today": "Avui",
+      "tomorrow": "Demà"
     }
   },
   "HomePage": {
@@ -796,8 +830,8 @@
     }
   },
   "Contracts": {
-    "title": "Contractes",
-    "description": "Pressupostos de Holded i la sol·licitud a què pertanyen.",
+    "title": "Pressupostos",
+    "description": "Pressupostos de Holded i la reserva a què pertanyen.",
     "searchLabel": "Cerca",
     "linkLabel": "Vinculació",
     "allLinks": "Tots",
@@ -805,7 +839,8 @@
       "linked": "Vinculats",
       "unlinked": "Sense vincular"
     },
-    "count": "{count, plural, =0 {Cap contracte} one {1 contracte} other {# contractes}}",
+    "count": "{count, plural, =0 {Cap pressupost} one {1 pressupost} other {# pressupostos}}",
+    "pagination": { "previous": "Anterior", "next": "Següent", "page": "Pàgina {page} de {pages}" },
     "empty": "Cap contracte coincideix amb aquest filtre.",
     "noKey": "Sense la clau de Holded no es poden llegir els pressupostos. Desa-la a Integracions.",
     "unavailable": "Holded no ha respost, així que no es pot mostrar la llista de pressupostos.",
@@ -893,8 +928,8 @@
         "COMPLETED": "reserva confirmada"
       }
     },
-    "title": "Moviments bancaris",
-    "description": "Cerca ingressos importats de Holded i compara'n els totals segons els filtres actuals.",
+    "title": "Conciliació de pagaments",
+    "description": "Revisa ingressos importats de Holded i vincula'ls amb les reserves.",
     "invalidFilters": "Alguns filtres no són vàlids.",
     "clearFilters": "Esborra els filtres",
     "empty": "Cap moviment bancari coincideix amb aquests filtres.",
@@ -903,7 +938,11 @@
     "filters": {
       "from": "Des de",
       "to": "Fins a",
-      "search": "Cerca concepte o referència"
+      "search": "Cerca concepte o referència",
+      "reconciliation": "Estat del pagament",
+      "pending": "Per conciliar",
+      "reconciled": "Conciliats",
+      "all": "Tots"
     },
     "directions": {
       "income": "Ingrés",
@@ -958,6 +997,7 @@
     },
     "synchronization": {
       "title": "Sincronització amb Holded",
+      "details": "Detalls de l'última sincronització",
       "status": {
         "queued": "Esperant per sincronitzar",
         "running": "Sincronització en curs",
@@ -1077,6 +1117,7 @@
       "count": "{count, plural, one {# sol·licitud} other {# sol·licituds}}",
       "stateLabel": "Estat",
       "allStates": "Tots els estats",
+      "quickFilters": { "label": "Filtra les reserves", "all": "Totes", "review": "Rev. sol·licitud", "payment": "Esperant bestreta", "confirmed": "Confirmades" },
       "refresh": "Actualitza les sol·licituds",
       "refreshing": "Actualitzant les sol·licituds…",
       "refreshResult": "{created, plural, one {# sol·licitud importada} other {# sol·licituds importades}}; {skipped, plural, one {# ja existent} other {# ja existents}}; {rejected, plural, one {# rebutjada} other {# rebutjades}}.",
@@ -1102,6 +1143,18 @@
       "documents": "Documents",
       "payments": "Pagaments",
       "history": "Historial",
+      "moreActions": "Altres accions",
+      "sectionNavigation": { "label": "Seccions de la reserva", "summary": "Resum", "calendar": "Calendari", "documents": "Documents", "payments": "Pagaments", "history": "Historial" },
+      "workflow": { "title": "Estat del procés" },
+      "nextAction": {
+        "title": "Proper pas",
+        "review": "Revisa les dades de la sol·licitud i decideix si es pot preparar el pressupost.",
+        "payment": "Comprova el pagament i concilia'l amb la reserva per confirmar-la.",
+        "calendar": "Vincula aquesta reserva confirmada amb l'esdeveniment correcte del calendari.",
+        "invoice": "Revisa l'estat de la factura de reserva i els documents associats.",
+        "complete": "La reserva no té cap acció pendent en aquest procés.",
+        "open": "Ves al pas"
+      },
       "noDocuments": "Encara no s'ha emès cap document.",
       "openEstimate": "Veure el pressupost",
       "openInHolded": "Obre a Holded",
@@ -1181,9 +1234,9 @@
       }
     },
     "states": {
-      "IN_REVIEW": "En revisió",
+      "IN_REVIEW": "Rev. sol·licitud",
       "APPROVED": "Aprovada",
-      "AWAITING_PAYMENT": "Esperant el pagament de la reserva",
+      "AWAITING_PAYMENT": "Esperant bestreta",
       "CONFIRMED": "Confirmada",
       "INVOICED": "Facturada",
       "COMPLETED": "Completada",

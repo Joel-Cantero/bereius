@@ -1,8 +1,9 @@
 import {
   CalendarDays,
   CalendarCheck,
-  FileSignature,
+  FileStack,
   FileText,
+  House,
   Landmark,
   LayoutGrid,
   type LucideIcon,
@@ -32,9 +33,10 @@ export interface ConsoleUser {
 
 /** Resolved from the route, because a component cannot cross the server boundary. */
 const ICONS: Record<string, LucideIcon> = {
+  "/": House,
   "/calendar": CalendarDays,
   "/bookings": CalendarCheck,
-  "/contracts": FileSignature,
+  "/contracts": FileStack,
   "/bank-movements": Landmark,
   "/bookings/settings": Plug,
   "/account": UserRound,

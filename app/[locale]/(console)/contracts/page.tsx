@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -13,6 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Link } from "@/i18n/navigation";
+import { ConsolePage } from "@/components/console-page";
 import { noIndexMetadata } from "@/lib/seo";
 import { AuthorizationError, requireBookingActor } from "@/modules/booking/authorization";
 import { ContractFilters } from "@/modules/booking/components/contract-filters";
@@ -22,11 +24,12 @@ import { getLoginPathForLocale, parseLoginLocale } from "@/modules/login/schema"
 
 interface ContractsPageProps {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ q?: string; link?: string }>;
+  searchParams: Promise<{ q?: string; link?: string; page?: string }>;
 }
 
 /** Holded's own vocabulary; anything else is shown verbatim rather than guessed. */
 const KNOWN_STATUSES = ["pending", "completed", "partial"];
+const CONTRACTS_PAGE_SIZE = 25;
 
 export async function generateMetadata({ params }: ContractsPageProps): Promise<Metadata> {
   const locale = parseLoginLocale((await params).locale);
@@ -71,33 +74,50 @@ export default async function ContractsPage({ params, searchParams }: ContractsP
 
   if (result.status !== "ok") {
     return (
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
+      <ConsolePage>
         {heading}
         <p className="text-sm text-muted-foreground">
           {result.status === "no_key" ? t("noKey") : t("unavailable")}
         </p>
-      </main>
+      </ConsolePage>
     );
   }
 
   const needle = query.q?.trim().toLocaleLowerCase() ?? "";
   const link = query.link === "linked" || query.link === "unlinked" ? query.link : undefined;
 
-  const contracts = result.contracts.filter((contract) => {
+  const matchingContracts = result.contracts.filter((contract) => {
     if (link === "linked" && !contract.link) return false;
     if (link === "unlinked" && contract.link) return false;
     return needle.length === 0 || matches(contract, needle);
   });
+  const pageCount = Math.max(1, Math.ceil(matchingContracts.length / CONTRACTS_PAGE_SIZE));
+  const requestedPage = Number(query.page ?? "1");
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
+    ? Math.min(requestedPage, pageCount)
+    : 1;
+  const contracts = matchingContracts.slice(
+    (page - 1) * CONTRACTS_PAGE_SIZE,
+    page * CONTRACTS_PAGE_SIZE,
+  );
+  const pageHref = (nextPage: number) => ({
+    pathname: "/contracts" as const,
+    query: {
+      ...(query.q ? { q: query.q } : {}),
+      ...(link ? { link } : {}),
+      page: String(nextPage),
+    },
+  });
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
+    <ConsolePage>
       {heading}
 
       <ContractFilters search={query.q ?? ""} link={link} />
 
       {/* Filtering happens as the operator types, so the count is announced. */}
       <p role="status" className="text-sm text-muted-foreground">
-        {t("count", { count: contracts.length })}
+        {t("count", { count: matchingContracts.length })}
       </p>
 
       {contracts.length === 0 ? (
@@ -171,6 +191,29 @@ export default async function ContractsPage({ params, searchParams }: ContractsP
           </Table>
         </div>
       )}
-    </main>
+      {matchingContracts.length > CONTRACTS_PAGE_SIZE ? (
+        <nav aria-label={t("title")} className="flex items-center justify-between gap-3">
+          <span className="text-sm text-muted-foreground">
+            {t("pagination.page", { page, pages: pageCount })}
+          </span>
+          <div className="flex gap-2">
+            {page > 1 ? (
+              <Button nativeButton={false} variant="outline" render={<Link href={pageHref(page - 1)} />}>
+                {t("pagination.previous")}
+              </Button>
+            ) : (
+              <Button variant="outline" disabled>{t("pagination.previous")}</Button>
+            )}
+            {page < pageCount ? (
+              <Button nativeButton={false} variant="outline" render={<Link href={pageHref(page + 1)} />}>
+                {t("pagination.next")}
+              </Button>
+            ) : (
+              <Button variant="outline" disabled>{t("pagination.next")}</Button>
+            )}
+          </div>
+        </nav>
+      ) : null}
+    </ConsolePage>
   );
 }

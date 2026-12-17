@@ -1,6 +1,13 @@
 {
   "Customers": {
     "title": "Clientes", "search": "Buscar clientes", "empty": "Sin clientes", "unavailable": "WordPress no está disponible o no está configurado.",
+    "bookingDirectory": "Clientes de las reservas", "bookingDirectoryDescription": "Clientes registrados en las solicitudes de reserva. Los datos fiscales se mantienen en la reserva.",
+    "bookingSearch": "Buscar por nombre, NIF o correo", "bookingEmpty": "No hay clientes que coincidan con la búsqueda.", "invalidSearch": "La búsqueda no es válida; bórrala e inténtalo de nuevo.",
+    "bookingCount": "{count, plural, one {# cliente} other {# clientes}}", "bookingNoStay": "Sin estancias",
+    "bookingColumns": { "customer": "Cliente", "bookings": "Reservas", "lastStay": "Última estancia" }, "openBooking": "Abrir reserva",
+    "pagination": { "previous": "Anterior", "next": "Siguiente", "page": "Página {page} de {pages}" },
+    "wordpressTools": "Clientes y delegados de WordPress",
+    "wordpressDescription": "Configura la conexión y gestiona la sincronización de clientes de WordPress.",
     "selectCustomer": "Ningún cliente seleccionado", "delegates": "Delegados", "noDelegates": "Sin delegados", "invite": "Invitar delegado",
     "settings": "Conexión WordPress", "origin": "Origen HTTPS", "username": "Usuario de servicio", "password": "Contraseña de aplicación",
     "synchronization": "Sincronización", "writesEnabled": "Permitir actualizar principales", "automaticSync": "Sincronización diaria",
@@ -201,7 +208,7 @@
   },
   "Calendar": {
     "bookingLinks": {
-      "title": "Vinculación al calendario", "event": "Evento", "choose": "Selecciona un evento", "unnamed": "Sin descripción", "confirm": "Confirmo esta vinculación", "link": "Vincular al calendario", "unlink": "Desvincular", "noCandidates": "No hay eventos disponibles para estas fechas.", "openCalendar": "Abrir el calendario", "confirmed": "Reserva confirmada", "needsReview": "Revisar", "history": "Historial de vinculación", "linked": "Vinculado", "unlinked": "Desvinculado", "operator": "Operador",
+      "title": "Vinculación al calendario", "event": "Evento", "choose": "Selecciona un evento", "unnamed": "Sin descripción", "confirm": "Confirmo esta vinculación", "link": "Vincular al calendario", "unlink": "Desvincular", "manageLink": "Gestionar vinculación", "noCandidates": "No hay eventos disponibles para estas fechas.", "openCalendar": "Abrir el calendario", "confirmed": "Reserva confirmada", "needsReview": "Revisar", "history": "Historial de vinculación", "linked": "Vinculado", "unlinked": "Desvinculado", "operator": "Operador",
       "review": { "changed": "Revisar: el evento o la reserva han cambiado.", "missing": "Revisar: el evento vinculado ya no aparece en el calendario.", "source_changed": "Revisar: la fuente del calendario ha cambiado.", "unverified": "No se ha podido verificar el vínculo. Se conserva la reserva." },
       "errors": { "unauthenticated": "Debes iniciar sesión.", "forbidden": "No tienes permiso para realizar esta acción.", "invalid": "Selecciona un evento y confirma la vinculación.", "state_changed": "La reserva, el vínculo o el evento han cambiado. Actualiza la página e inténtalo de nuevo.", "conflict": "La reserva o el evento ya tienen un vínculo. Actualiza la página.", "unavailable": "No se puede consultar el calendario en este momento.", "not_configured": "El calendario aún no está configurado.", "unknown": "No se ha podido completar la vinculación." }
     },
@@ -245,11 +252,16 @@
   },
   "Console": {
     "title": "Consola",
-    "subtitle": "Todo lo que gestiona esta aplicación, en un solo sitio.",
+    "subtitle": "El resumen diario de las reservas y las tareas pendientes.",
     "toggleSidebar": "Mostrar u ocultar la navegación",
     "userMenu": "Menú de la cuenta",
     "logout": "Cerrar sesión",
+    "skipToContent": "Saltar al contenido principal",
+    "brandName": "Berea",
     "sections": {
+      "workspace": "Operativa",
+      "finance": "Finanzas",
+      "administration": "Administración",
       "calendar": "Calendario",
       "customers": "Clientes",
       "bookings": "Reservas",
@@ -257,22 +269,24 @@
       "account": "Cuenta"
     },
     "links": {
-      "customers": { "label": "Clientes", "description": "Cuentas fiscales y delegados." },
+      "home": { "label": "Inicio", "description": "Pendientes, cobros y próximas llegadas." },
+      "bookings": { "label": "Reservas", "description": "Revisa solicitudes y gestiona las estancias." },
+      "customers": { "label": "Clientes", "description": "Directorio de clientes de reservas." },
       "calendar": {
         "label": "Calendario",
-        "description": "Consulta los eventos del calendario ICS conectado."
+        "description": "Consulta la ocupación y abre las reservas vinculadas."
       },
       "queue": {
-        "label": "Cola",
+        "label": "Reservas",
         "description": "Revisa solicitudes, apruébalas y registra pagos."
       },
       "contracts": {
-        "label": "Contratos",
-        "description": "Presupuestos de Holded y la solicitud a la que pertenecen."
+        "label": "Presupuestos",
+        "description": "Consulta los presupuestos y la reserva asociada."
       },
       "bankMovements": {
-        "label": "Movimientos bancarios",
-        "description": "Busca ingresos y gastos importados de Holded."
+        "label": "Conciliación de pagos",
+        "description": "Revisa ingresos importados y vincúlalos con las reservas."
       },
       "integrations": {
         "label": "Integraciones",
@@ -290,6 +304,26 @@
         "label": "Datos personales",
         "description": "Descarga una copia de todo lo que guardamos sobre ti."
       }
+    },
+    "dashboard": {
+      "eyebrow": "Hoy en Berea",
+      "title": "Buenos días",
+      "review": "Rev. solicitud",
+      "awaitingPayment": "Esperando anticipo",
+      "unreconciled": "Ingresos por conciliar",
+      "calendarMissing": "Reservas sin calendario",
+      "openQueue": "Abrir reservas",
+      "openPayments": "Revisar pagos",
+      "openCalendar": "Abrir calendario",
+      "nextArrivals": "Próximas llegadas",
+      "noArrivals": "No hay próximas llegadas confirmadas.",
+      "needsAttention": "Necesitan atención",
+      "arrival": "{people} personas · {dates}",
+      "requests": "solicitudes",
+      "payments": "pagos",
+      "calendarLinks": "reservas",
+      "today": "Hoy",
+      "tomorrow": "Mañana"
     }
   },
   "HomePage": {
@@ -796,8 +830,8 @@
     }
   },
   "Contracts": {
-    "title": "Contratos",
-    "description": "Presupuestos de Holded y la solicitud a la que pertenecen.",
+    "title": "Presupuestos",
+    "description": "Presupuestos de Holded y la reserva a la que pertenecen.",
     "searchLabel": "Buscar",
     "linkLabel": "Vinculación",
     "allLinks": "Todos",
@@ -805,7 +839,8 @@
       "linked": "Vinculados",
       "unlinked": "Sin vincular"
     },
-    "count": "{count, plural, =0 {Ningún contrato} one {1 contrato} other {# contratos}}",
+    "count": "{count, plural, =0 {Ningún presupuesto} one {1 presupuesto} other {# presupuestos}}",
+    "pagination": { "previous": "Anterior", "next": "Siguiente", "page": "Página {page} de {pages}" },
     "empty": "Ningún contrato coincide con este filtro.",
     "noKey": "Sin la clave de Holded no se pueden leer los presupuestos. Guárdala en Integraciones.",
     "unavailable": "Holded no ha respondido, así que no se puede mostrar la lista de presupuestos.",
@@ -893,8 +928,8 @@
         "COMPLETED": "reserva confirmada"
       }
     },
-    "title": "Movimientos bancarios",
-    "description": "Busca ingresos importados de Holded y compara sus totales según los filtros actuales.",
+    "title": "Conciliación de pagos",
+    "description": "Revisa ingresos importados de Holded y vincúlalos con las reservas.",
     "invalidFilters": "Algunos filtros no son válidos.",
     "clearFilters": "Borrar filtros",
     "empty": "Ningún movimiento bancario coincide con estos filtros.",
@@ -903,7 +938,11 @@
     "filters": {
       "from": "Desde",
       "to": "Hasta",
-      "search": "Buscar concepto o referencia"
+      "search": "Buscar concepto o referencia",
+      "reconciliation": "Estado del pago",
+      "pending": "Por conciliar",
+      "reconciled": "Conciliados",
+      "all": "Todos"
     },
     "directions": {
       "income": "Ingreso",
@@ -958,6 +997,7 @@
     },
     "synchronization": {
       "title": "Sincronización con Holded",
+      "details": "Detalles de la última sincronización",
       "status": {
         "queued": "Esperando para sincronizar",
         "running": "Sincronización en curso",
@@ -1077,6 +1117,7 @@
       "count": "{count, plural, one {# solicitud} other {# solicitudes}}",
       "stateLabel": "Estado",
       "allStates": "Todos los estados",
+      "quickFilters": { "label": "Filtrar reservas", "all": "Todas", "review": "Rev. solicitud", "payment": "Esperando anticipo", "confirmed": "Confirmadas" },
       "refresh": "Actualizar solicitudes",
       "refreshing": "Actualizando solicitudes…",
       "refreshResult": "{created, plural, one {# solicitud importada} other {# solicitudes importadas}}; {skipped, plural, one {# ya existente} other {# ya existentes}}; {rejected, plural, one {# rechazada} other {# rechazadas}}.",
@@ -1102,6 +1143,18 @@
       "documents": "Documentos",
       "payments": "Pagos",
       "history": "Historial",
+      "moreActions": "Otras acciones",
+      "sectionNavigation": { "label": "Secciones de la reserva", "summary": "Resumen", "calendar": "Calendario", "documents": "Documentos", "payments": "Pagos", "history": "Historial" },
+      "workflow": { "title": "Estado del proceso" },
+      "nextAction": {
+        "title": "Siguiente paso",
+        "review": "Revisa los datos de la solicitud y decide si se puede preparar el presupuesto.",
+        "payment": "Comprueba el pago y concílialo con la reserva para confirmarla.",
+        "calendar": "Vincula esta reserva confirmada con el evento correcto del calendario.",
+        "invoice": "Revisa el estado de la factura de reserva y los documentos asociados.",
+        "complete": "La reserva no tiene acciones pendientes en este proceso.",
+        "open": "Ir al paso"
+      },
       "noDocuments": "Todavía no se ha emitido ningún documento.",
       "openEstimate": "Ver el presupuesto",
       "openInHolded": "Ver en Holded",
@@ -1181,9 +1234,9 @@
       }
     },
     "states": {
-      "IN_REVIEW": "En revisión",
+      "IN_REVIEW": "Rev. solicitud",
       "APPROVED": "Aprobada",
-      "AWAITING_PAYMENT": "Esperando pago de la reserva",
+      "AWAITING_PAYMENT": "Esperando anticipo",
       "CONFIRMED": "Confirmada",
       "INVOICED": "Facturada",
       "COMPLETED": "Completada",

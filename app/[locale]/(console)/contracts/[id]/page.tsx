@@ -5,6 +5,7 @@ import { ExternalLink } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Link } from "@/i18n/navigation";
+import { ConsolePage } from "@/components/console-page";
 import { holdedEstimateUrl } from "@/lib/holded/links";
 import { noIndexMetadata } from "@/lib/seo";
 import {
@@ -67,7 +68,7 @@ export default async function ContractDetailPage({ params }: ContractDetailPageP
 
   if (detail.status !== "linked" && detail.status !== "unlinked") {
     return (
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
+      <ConsolePage>
         {back}
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
         <p className="text-sm text-muted-foreground">
@@ -77,14 +78,14 @@ export default async function ContractDetailPage({ params }: ContractDetailPageP
               ? t("missing")
               : t("unavailable")}
         </p>
-      </main>
+      </ConsolePage>
     );
   }
 
   const { contract } = detail;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 p-6">
+    <ConsolePage className="gap-8">
       <div className="flex flex-col items-start gap-2">
         {back}
         <h1 className="text-2xl font-semibold">
@@ -224,6 +225,6 @@ export default async function ContractDetailPage({ params }: ContractDetailPageP
           />
         </section>
       ) : null}
-    </main>
+    </ConsolePage>
   );
 }

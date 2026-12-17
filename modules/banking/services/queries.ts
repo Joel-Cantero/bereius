@@ -386,6 +386,11 @@ export async function queryBankMovements(
 
   const where: Prisma.BankMovementWhereInput = {
     direction: "INCOME",
+    ...(parsed.reconciliation === "pending"
+      ? { payment: null }
+      : parsed.reconciliation === "reconciled"
+        ? { payment: { isNot: null } }
+        : {}),
     ...(parsed.from || parsed.to
       ? {
           bookingDate: {

@@ -1,6 +1,13 @@
 {
   "Customers": {
     "title": "Customers", "search": "Search customers", "empty": "No customers", "unavailable": "WordPress is unavailable or not configured.",
+    "bookingDirectory": "Booking customers", "bookingDirectoryDescription": "Customers recorded on booking requests. Fiscal details remain on the booking.",
+    "bookingSearch": "Search by name, tax ID or email", "bookingEmpty": "No customers match this search.", "invalidSearch": "The search is invalid. Clear it and try again.",
+    "bookingCount": "{count, plural, one {# customer} other {# customers}}", "bookingNoStay": "No stays",
+    "bookingColumns": { "customer": "Customer", "bookings": "Bookings", "lastStay": "Last stay" }, "openBooking": "Open booking",
+    "pagination": { "previous": "Previous", "next": "Next", "page": "Page {page} of {pages}" },
+    "wordpressTools": "WordPress customers and delegates",
+    "wordpressDescription": "Configure the connection and manage customer synchronization with WordPress.",
     "selectCustomer": "No customer selected", "delegates": "Delegates", "noDelegates": "No delegates", "invite": "Invite delegate",
     "settings": "WordPress connection", "origin": "HTTPS origin", "username": "Service username", "password": "Application password",
     "synchronization": "Synchronization", "writesEnabled": "Allow principal updates", "automaticSync": "Daily synchronization",
@@ -201,7 +208,7 @@
   },
   "Calendar": {
     "bookingLinks": {
-      "title": "Calendar link", "event": "Event", "choose": "Select an event", "unnamed": "No description", "confirm": "I confirm this link", "link": "Link to calendar", "unlink": "Unlink", "noCandidates": "No available events were found for these dates.", "openCalendar": "Open calendar", "confirmed": "Confirmed booking", "needsReview": "Needs review", "history": "Link history", "linked": "Linked", "unlinked": "Unlinked", "operator": "Operator",
+      "title": "Calendar link", "event": "Event", "choose": "Select an event", "unnamed": "No description", "confirm": "I confirm this link", "link": "Link to calendar", "unlink": "Unlink", "manageLink": "Manage link", "noCandidates": "No available events were found for these dates.", "openCalendar": "Open calendar", "confirmed": "Confirmed booking", "needsReview": "Needs review", "history": "Link history", "linked": "Linked", "unlinked": "Unlinked", "operator": "Operator",
       "review": { "changed": "Needs review: the event or booking has changed.", "missing": "Needs review: the linked event no longer appears in the calendar.", "source_changed": "Needs review: the calendar source has changed.", "unverified": "The link could not be verified. The booking is preserved." },
       "errors": { "unauthenticated": "Please sign in.", "forbidden": "You do not have permission to perform this action.", "invalid": "Select an event and confirm the link.", "state_changed": "The booking, link or event has changed. Refresh the page and try again.", "conflict": "The booking or event is already linked. Refresh the page.", "unavailable": "The calendar is currently unavailable.", "not_configured": "The calendar has not been configured yet.", "unknown": "The link could not be completed." }
     },
@@ -245,11 +252,16 @@
   },
   "Console": {
     "title": "Console",
-    "subtitle": "Everything this application manages, in one place.",
+    "subtitle": "A daily overview of bookings and work that needs attention.",
     "toggleSidebar": "Show or hide the navigation",
     "userMenu": "Account menu",
     "logout": "Log out",
+    "skipToContent": "Skip to main content",
+    "brandName": "Berea",
     "sections": {
+      "workspace": "Workspace",
+      "finance": "Finance",
+      "administration": "Administration",
       "calendar": "Calendar",
       "customers": "Customers",
       "bookings": "Bookings",
@@ -257,22 +269,24 @@
       "account": "Account"
     },
     "links": {
-      "customers": { "label": "Customers", "description": "Fiscal accounts and delegates." },
+      "home": { "label": "Home", "description": "Open requests, payments and upcoming arrivals." },
+      "bookings": { "label": "Bookings", "description": "Review requests and manage stays." },
+      "customers": { "label": "Customers", "description": "Booking customer directory." },
       "calendar": {
         "label": "Calendar",
-        "description": "View events from the connected ICS calendar."
+        "description": "View occupancy and open linked bookings."
       },
       "queue": {
-        "label": "Queue",
+        "label": "Bookings",
         "description": "Review requests, approve them and record payments."
       },
       "contracts": {
-        "label": "Contracts",
-        "description": "Holded estimates and the request each one belongs to."
+        "label": "Quotes",
+        "description": "View estimates and their linked booking."
       },
       "bankMovements": {
-        "label": "Bank movements",
-        "description": "Search imported Holded income and expenses."
+        "label": "Payment reconciliation",
+        "description": "Review imported income and match it to bookings."
       },
       "integrations": {
         "label": "Integrations",
@@ -290,6 +304,26 @@
         "label": "Personal data",
         "description": "Export a copy of everything held about you."
       }
+    },
+    "dashboard": {
+      "eyebrow": "Today at Berea",
+      "title": "Good morning",
+      "review": "Review request",
+      "awaitingPayment": "Awaiting advance",
+      "unreconciled": "Income to reconcile",
+      "calendarMissing": "Bookings without calendar",
+      "openQueue": "Open bookings",
+      "openPayments": "Review payments",
+      "openCalendar": "Open calendar",
+      "nextArrivals": "Upcoming arrivals",
+      "noArrivals": "There are no upcoming confirmed arrivals.",
+      "needsAttention": "Needs attention",
+      "arrival": "{people} people · {dates}",
+      "requests": "requests",
+      "payments": "payments",
+      "calendarLinks": "bookings",
+      "today": "Today",
+      "tomorrow": "Tomorrow"
     }
   },
   "HomePage": {
@@ -796,8 +830,8 @@
     }
   },
   "Contracts": {
-    "title": "Contracts",
-    "description": "Holded estimates and the request each one belongs to.",
+    "title": "Quotes",
+    "description": "Holded estimates and their linked booking.",
     "searchLabel": "Search",
     "linkLabel": "Link",
     "allLinks": "All",
@@ -805,7 +839,8 @@
       "linked": "Linked",
       "unlinked": "Not linked"
     },
-    "count": "{count, plural, =0 {No contracts} one {1 contract} other {# contracts}}",
+    "count": "{count, plural, =0 {No quotes} one {1 quote} other {# quotes}}",
+    "pagination": { "previous": "Previous", "next": "Next", "page": "Page {page} of {pages}" },
     "empty": "No contract matches this filter.",
     "noKey": "Without the Holded key the estimates cannot be read. Save it under Integrations.",
     "unavailable": "Holded did not answer, so the estimate list cannot be shown.",
@@ -893,8 +928,8 @@
         "COMPLETED": "booking confirmed"
       }
     },
-    "title": "Bank movements",
-    "description": "Search imported Holded income and compare totals for the current filters.",
+    "title": "Payment reconciliation",
+    "description": "Review imported Holded income and match it to bookings.",
     "invalidFilters": "Some filters are invalid.",
     "clearFilters": "Clear filters",
     "empty": "No bank movements match these filters.",
@@ -903,7 +938,11 @@
     "filters": {
       "from": "From",
       "to": "To",
-      "search": "Search concept or reference"
+      "search": "Search concept or reference",
+      "reconciliation": "Payment status",
+      "pending": "To reconcile",
+      "reconciled": "Reconciled",
+      "all": "All"
     },
     "directions": {
       "income": "Income",
@@ -958,6 +997,7 @@
     },
     "synchronization": {
       "title": "Holded synchronization",
+      "details": "Latest sync details",
       "status": {
         "queued": "Waiting to synchronize",
         "running": "Synchronization in progress",
@@ -1077,6 +1117,7 @@
       "count": "{count, plural, one {# request} other {# requests}}",
       "stateLabel": "State",
       "allStates": "All states",
+      "quickFilters": { "label": "Filter bookings", "all": "All", "review": "Review request", "payment": "Awaiting advance", "confirmed": "Confirmed" },
       "refresh": "Refresh requests",
       "refreshing": "Refreshing requests…",
       "refreshResult": "{created, plural, one {# request imported} other {# requests imported}}; {skipped, plural, one {# already present} other {# already present}}; {rejected, plural, one {# rejected} other {# rejected}}.",
@@ -1102,6 +1143,18 @@
       "documents": "Documents",
       "payments": "Payments",
       "history": "History",
+      "moreActions": "More actions",
+      "sectionNavigation": { "label": "Booking sections", "summary": "Summary", "calendar": "Calendar", "documents": "Documents", "payments": "Payments", "history": "History" },
+      "workflow": { "title": "Booking progress" },
+      "nextAction": {
+        "title": "Next step",
+        "review": "Review the request details and decide whether to prepare a quote.",
+        "payment": "Check the payment and reconcile it with this booking to confirm it.",
+        "calendar": "Link this confirmed booking to the correct calendar event.",
+        "invoice": "Review the reserve invoice status and related documents.",
+        "complete": "There are no outstanding steps in this booking workflow.",
+        "open": "Go to step"
+      },
       "noDocuments": "No document has been issued yet.",
       "openEstimate": "Open the estimate",
       "openInHolded": "Open in Holded",
@@ -1181,9 +1234,9 @@
       }
     },
     "states": {
-      "IN_REVIEW": "In review",
+      "IN_REVIEW": "Review request",
       "APPROVED": "Approved",
-      "AWAITING_PAYMENT": "Awaiting reservation payment",
+      "AWAITING_PAYMENT": "Awaiting advance",
       "CONFIRMED": "Confirmed",
       "INVOICED": "Invoiced",
       "COMPLETED": "Completed",

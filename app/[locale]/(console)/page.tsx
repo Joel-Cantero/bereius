@@ -1,13 +1,22 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import type { ConsoleSection } from "@/modules/console/sections";
 import { Link } from "@/i18n/navigation";
+import { ConsolePage } from "@/components/console-page";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { HomeHero } from "@/components/home-hero";
 import { parseLoginLocale } from "@/modules/login/schema";
 import { getEnv } from "@/lib/env";
 import { publicPageMetadata } from "@/lib/seo";
 import { buildConsoleNavigation } from "@/modules/console/navigation";
+import { getConsoleDashboard } from "@/modules/console/services/dashboard";
+import { ArrowDownLeft, CalendarDays, ClipboardCheck, CreditCard, Sparkles } from "lucide-react";
 
 type HomePageProps = { params: Promise<{ locale: string }> };
 
@@ -48,48 +57,138 @@ export default async function Home({ params }: HomePageProps) {
     );
   }
 
-  const t = await getTranslations("Console");
-  const cards: ConsoleSection[] = [
-    ...navigation.sections,
-    { key: "account", label: t("sections.account"), links: navigation.userLinks },
+  const t = await getTranslations({ locale, namespace: "Console" });
+  const dashboard = await getConsoleDashboard();
+  const dateFormat = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
+  const stats = [
+    {
+      label: t("dashboard.review"),
+      value: dashboard.counts.review,
+      href: { pathname: "/bookings", query: { state: "IN_REVIEW" } },
+      icon: ClipboardCheck,
+      tone: "text-amber-700 dark:text-amber-400",
+    },
+    {
+      label: t("dashboard.awaitingPayment"),
+      value: dashboard.counts.awaitingPayment,
+      href: { pathname: "/bookings", query: { state: "AWAITING_PAYMENT" } },
+      icon: CreditCard,
+      tone: "text-primary",
+    },
+    {
+      label: t("dashboard.unreconciled"),
+      value: dashboard.counts.unreconciled,
+      href: "/bank-movements",
+      icon: ArrowDownLeft,
+      tone: "text-primary",
+    },
+    {
+      label: t("dashboard.calendarMissing"),
+      value: dashboard.counts.calendarMissing,
+      href: "/calendar",
+      icon: CalendarDays,
+      tone: "text-muted-foreground",
+    },
   ];
 
   return (
-    <main className="flex w-full flex-1 flex-col gap-8 p-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-black dark:text-zinc-50">
-          {t("title")}
-        </h1>
-        <p className="text-zinc-600 dark:text-zinc-400">{t("subtitle")}</p>
-      </div>
+    <ConsolePage className="gap-8">
+      <header className="flex flex-col gap-3 border-b pb-6">
+        <p className="flex items-center gap-2 text-sm font-medium text-primary">
+          <Sparkles aria-hidden="true" />
+          {t("dashboard.eyebrow")}
+        </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-3xl font-semibold tracking-tight">{t("dashboard.title")}</h1>
+            <p className="max-w-2xl text-sm text-muted-foreground">{t("subtitle")}</p>
+          </div>
+          <Badge variant="outline" className="font-normal tabular-nums">
+            {dateFormat.format(new Date(`${dashboard.today}T00:00:00.000Z`))}
+          </Badge>
+        </div>
+      </header>
 
-      {cards.map((section) => (
-        <section key={section.key} aria-labelledby={`section-${section.key}`}>
-          <h2
-            id={`section-${section.key}`}
-            className="mb-3 text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+      <section aria-label={t("dashboard.needsAttention")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map(({ label, value, href, icon: Icon, tone }) => (
+          <Link
+            key={label}
+            href={href}
+            className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            {section.label}
-          </h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {section.links.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className="flex h-full flex-col gap-1 rounded-lg border border-zinc-200 bg-white p-4 outline-none transition-colors hover:border-zinc-300 hover:bg-zinc-50 focus-visible:ring-3 focus-visible:ring-ring/50 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-700 dark:hover:bg-zinc-900"
-                >
-                  <span className="font-medium text-zinc-950 dark:text-zinc-50">
-                    {link.label}
-                  </span>
-                  <span className="text-sm text-zinc-600 dark:text-zinc-400">
-                    {link.description}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </main>
+            <Card className="h-full transition-colors group-hover:border-primary/40 group-hover:bg-card/80">
+              <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
+                <Icon aria-hidden="true" className={`size-4 ${tone}`} />
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-semibold tabular-nums">{value}</p>
+              </CardContent>
+            </Card>
+          </Link>
+        ))}
+      </section>
+
+      <section className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)]">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("dashboard.nextArrivals")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {dashboard.arrivals.length ? (
+              <ul className="divide-y">
+                {dashboard.arrivals.map((booking) => (
+                  <li key={booking.id}>
+                    <Link
+                      href={`/bookings/${booking.id}`}
+                      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3 outline-none first:pt-0 last:pb-0 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      <span className="font-medium">{booking.customerName}</span>
+                      <span className="text-sm text-muted-foreground">
+                        {t("dashboard.arrival", {
+                          people: booking.headcount,
+                          dates: `${dateFormat.format(booking.startDate)} – ${dateFormat.format(booking.endDate)}`,
+                        })}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("dashboard.noArrivals")}</p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("dashboard.needsAttention")}</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <Link
+              href="/bookings"
+              className="rounded-lg border p-3 text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {t("dashboard.openQueue")}
+            </Link>
+            <Link
+              href="/bank-movements"
+              className="rounded-lg border p-3 text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {t("dashboard.openPayments")}
+            </Link>
+            <Link
+              href="/calendar"
+              className="rounded-lg border p-3 text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {t("dashboard.openCalendar")}
+            </Link>
+          </CardContent>
+        </Card>
+      </section>
+    </ConsolePage>
   );
 }
