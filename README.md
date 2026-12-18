@@ -200,29 +200,23 @@ project; automated tests never use live credentials.
 
 ## Deployment
 
-Push to `main` triggers [`.github/workflows/ci.yml`](.github/workflows/ci.yml). After every parallel
-check succeeds for that exact revision, CI invokes
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) on the self-hosted **ARM64** runner
-named by the `RUNNER_NAME` Variable. For a manual verified deployment, dispatch the `CI` workflow
-from `main`; the deployment workflow cannot be dispatched directly.
+Pushes to `main` trigger [CI](.github/workflows/ci.yml) for validation only. GitHub Actions no
+longer deploys to the self-hosted Raspberry Pi.
 
 The pull-request run validates the merge result, and its `Build` job records that validated tree.
-When the squashed commit pushed to `main` has the same tree, CI reuses that result and only builds
-and deploys. Any revision whose tree has not been validated is checked in full.
+When the commit pushed to `main` has the same tree, CI can reuse that result. Any revision whose
+tree has not been validated is checked in full.
 
-1. `rsync` the repository into the deploy directory (`DEPLOY_BASE_DIR`/`PROJECT_NAME`).
-2. Ensure the external `traefik_network` exists.
-3. Build the `app` and `migrate` images while the current application remains available.
-4. Wait for the database, stop the old application, and run the migrator synchronously.
-5. Start the new application and require its container healthcheck to pass.
+Production runs on AWS Amplify Gen 3, which tracks pushes to `main` independently of CI.
+Validate changes before pushing to `main`, then verify in Amplify that the matching revision
+is active and that the production health endpoint responds.
 
 The local SpecKit hooks provide pre-PR feedback. CI is authoritative and requires lint, typecheck,
 unit/integration tests with coverage thresholds, SpecKit compliance, a production dependency audit,
 a production build, and Playwright smoke tests for routing, CSP, request correlation, and database
 readiness against the standalone artifact. Transactional-email tests use a controlled local HTTP
 fixture that intercepts only the exact official provider URLs and exercises the real Auth.js
-database-session boundary without external traffic. Deployments are serialized and are never
-canceled mid-build or mid-migration.
+database-session boundary without external traffic.
 
 Application code may be reverted only while it remains compatible with the applied schema. Prisma
 migrations are forward-only: recover with a corrective migration in normal operation. For an

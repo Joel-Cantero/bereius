@@ -112,7 +112,6 @@ describe("completed HTTP email migration", () => {
     const files = [
       ".env.example",
       "docker-compose.prod.yml",
-      ".github/workflows/deploy.yml",
       "playwright.config.ts",
       "scripts/test-e2e.sh",
       "README.md",

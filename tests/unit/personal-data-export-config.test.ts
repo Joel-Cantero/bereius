@@ -67,11 +67,10 @@ describe("personal data export configuration", () => {
     },
   );
 
-  it("documents and propagates both values through production and E2E wiring", async () => {
-    const [example, compose, deploy, playwright] = await Promise.all([
+  it("documents and propagates both values through Docker and E2E wiring", async () => {
+    const [example, compose, playwright] = await Promise.all([
       readFile(".env.example", "utf8"),
       readFile("docker-compose.prod.yml", "utf8"),
-      readFile(".github/workflows/deploy.yml", "utf8"),
       readFile("playwright.config.ts", "utf8"),
     ]);
     for (const name of [
@@ -80,7 +79,6 @@ describe("personal data export configuration", () => {
     ]) {
       expect(example).toContain(name);
       expect(compose).toContain(name);
-      expect(deploy).toContain(name);
       expect(playwright).toContain(name);
     }
     expect(example).toContain("ACCOUNT_DATA_EXPORT_MAX_BYTES=26214400");

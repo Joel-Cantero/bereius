@@ -61,37 +61,6 @@ describe("email runtime configuration", () => {
     expect(compose).not.toMatch(/build:\s*[\s\S]*?args:[\s\S]*?(?:BRAND_COLOR|SUPPORT_EMAIL|MAIL_LOGO_URL)/u);
   });
 
-  it("uses GitHub Variables, always requires global brand fields, and never uses secrets", async () => {
-    const workflow = await readFile(".github/workflows/deploy.yml", "utf8");
-    const preflight = between(
-      workflow,
-      "      - name: Validate required variables and secrets\n",
-      "      - name: Ensure runner matches RUNNER_NAME\n",
-    );
-    const deploy = between(
-      workflow,
-      "      - name: Build and deploy with Docker Compose\n",
-      "      - name: Verify app health\n",
-    );
-
-    for (const field of brandFields) {
-      expect(preflight).toContain(`${field}: \${{ vars.${field} }}`);
-      expect(deploy).toContain(`${field}: \${{ vars.${field} }}`);
-      expect(workflow).not.toContain(`secrets.${field}`);
-    }
-    for (const field of brandFields.slice(0, 2)) {
-      expect(preflight).toContain(
-        `[ -n "$${field}" ] || missing+=("${field} (Variable)")`,
-      );
-    }
-    expect(preflight).not.toContain(
-      `[ -n "$MAIL_LOGO_URL" ] || missing+=("MAIL_LOGO_URL (Variable)")`,
-    );
-    expect(preflight.indexOf('[ -n "$BRAND_COLOR" ]')).toBeLessThan(
-      preflight.indexOf('if [ "$MAIL_ENABLED" = "true" ]; then'),
-    );
-  });
-
   it("uses fixed public build placeholders without accepting production brand inputs", async () => {
     const [dockerfile, compose] = await Promise.all([
       readFile("docker/Dockerfile", "utf8"),
