@@ -40,6 +40,9 @@ booking date.
 Inspect the authorized movement/reservation status and the operation row, its related IntegrationJob,
 HoldedDocument and DocumentDelivery. Logs use local IDs and stable failure codes, never fiscal bodies.
 
+The booking detail uses the invoice's recorded send outcome even when bank reconciliation did not
+create a separate issuance record. Issuing the invoice alone does not mark sending as complete.
+
 | Last completed stage | Evidence retained |
 |---|---|
 | PREPARED | Unique local claim and frozen source/receipt |

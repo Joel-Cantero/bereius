@@ -12,10 +12,11 @@ problems are not collected in one place.
 
 ## Expected Behavior
 
-- Keep the customer, stay dates, headcount, board type, and booking state together in a compact
-  header with the most relevant action.
+- Keep the customer name, stay dates, headcount, and board type in a compact header with the
+  most relevant action. Show the current booking state in the progress card.
 - Collect actionable failures and uncertain external outcomes in one attention area.
-- Show quote, payment, calendar, confirmation email, and invoice progress together.
+- Place the progress and customer cards before payments, documents, and history. Show quote,
+  payment, calendar, confirmation email, and invoice progress together.
 - Group money, documents, and customer data into compact cards; keep the history focused on the
   five latest events and allow older events to be expanded.
 - Put less frequent actions behind a single accessible “more actions” dialog.
@@ -52,7 +53,7 @@ Authorized booking operators and administrators who review and manage reservatio
 
 ## Edge Cases
 
-- Rejected and cancelled bookings have terminal workflows and must not appear to be active.
+- Rejected and cancelled bookings show their current state without the active progress checklist.
 - Missing, failed, pending, or ambiguous provider operations must remain clearly distinguishable.
 - Long customer names, translations, and payment descriptions must wrap without breaking the
   responsive layout.

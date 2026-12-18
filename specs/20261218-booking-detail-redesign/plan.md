@@ -5,8 +5,8 @@
 ## Summary
 
 Restructure the existing booking detail Server Component into a compact action header, a
-conditional attention card, a responsive main/sidebar layout, and concise payment, document,
-customer, progress, and history cards. Keep existing server actions and provider status
+conditional attention card, a responsive summary row for progress and customer, and concise
+payment, document, and history cards below. Keep existing server actions and provider status
 components; change only their composition and supporting presentation.
 
 ## Technical Context
@@ -23,7 +23,8 @@ components; change only their composition and supporting presentation.
 
 ## Design Decisions
 
-1. The booking state and stay summary appear once in the header.
+1. The stay summary appears once in the header. The booking state appears once in the progress
+   card next to the customer card on wide screens and before it on narrow screens.
 2. A small client-side dialog wrapper hosts secondary forms and maintenance controls, while the
    state-specific primary action remains immediately available.
 3. Only actionable or uncertain issues populate the attention card. Successful states remain in

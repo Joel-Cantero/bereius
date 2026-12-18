@@ -118,23 +118,26 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     (document) =>
       document.type === "ESTIMATE" && document.delivery?.status === "UNKNOWN",
   );
-  const reserveInvoiceIssuance = booking.documentIssuances[0];
-  const reserveInvoiceDelivery = booking.documents.find(
+  const reserveInvoiceIssuance = booking.documentIssuances[0]?.status;
+  const reserveInvoice = booking.documents.find(
     (document) => document.type === "RESERVE_INVOICE",
-  )?.delivery;
-  const reserveInvoiceStatus = !reserveInvoiceIssuance
-    ? null
-    : reserveInvoiceIssuance.status === "BLOCKED"
+  );
+  const reserveInvoiceDelivery = reserveInvoice?.delivery?.status;
+  const reserveInvoiceWasSent =
+    reserveInvoiceDelivery === "ACCEPTED" ||
+    (reserveInvoiceDelivery === undefined && Boolean(reserveInvoice?.sentAt));
+  const reserveInvoiceStatus =
+    reserveInvoiceIssuance === "BLOCKED"
       ? "reserveInvoiceBlocked"
-      : reserveInvoiceIssuance.status === "UNKNOWN"
+      : reserveInvoiceIssuance === "UNKNOWN"
         ? "reserveInvoiceUnknown"
-        : reserveInvoiceIssuance.status === "ISSUED" &&
-            reserveInvoiceDelivery?.status === "UNKNOWN"
+        : reserveInvoiceDelivery === "UNKNOWN"
           ? "reserveInvoiceDeliveryUnknown"
-          : reserveInvoiceIssuance.status === "ISSUED" &&
-              reserveInvoiceDelivery?.status === "ACCEPTED"
+          : reserveInvoiceWasSent
             ? "reserveInvoiceSent"
-            : "reserveInvoiceProcessing";
+            : reserveInvoiceIssuance || reserveInvoice
+              ? "reserveInvoiceProcessing"
+              : null;
   const reserveInvoiceNeedsAttention =
     reserveInvoiceStatus === "reserveInvoiceBlocked" ||
     reserveInvoiceStatus === "reserveInvoiceUnknown" ||
@@ -169,7 +172,6 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
   const calendarComplete = Boolean(calendar?.link || googleCalendarSync.status === "created");
   // An event this app created in Google Calendar already reserves the dates, so a manual link is redundant.
   const showCalendarLink = Boolean(calendar && (calendar.link || googleCalendarSync.status !== "created"));
-  const invoiceComplete = reserveInvoiceIssuance?.status === "ISSUED";
   const needsAttention =
     hasUnknownEstimateDelivery ||
     quoteProcessingFailed ||
@@ -222,12 +224,12 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
       id: "invoice",
       status: reserveInvoiceNeedsAttention
         ? "needsAttention"
-        : invoiceComplete
+        : reserveInvoiceStatus === "reserveInvoiceSent"
           ? "done"
           : "pending",
     },
   ] as const;
-  const showProgress = !["REJECTED", "CANCELLED"].includes(booking.state);
+  const showProgressChecklist = !["REJECTED", "CANCELLED"].includes(booking.state);
   const canCancel =
     ["AWAITING_PAYMENT", "CONFIRMED"].includes(booking.state) &&
     (!booking.bankPaymentOperation || booking.bankPaymentOperation.status === "COMPLETED");
@@ -253,7 +255,6 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <BookingStateBadge state={booking.state} label={t(`states.${booking.state}`)} />
             {booking.state === "IN_REVIEW" ? (
               <DecisionForm
                 action={approveBookingAction}
@@ -465,8 +466,131 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         </section>
       ) : null}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(17rem,0.8fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <section aria-labelledby="progress-heading" className="min-w-0">
+          <Card>
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle id="progress-heading">{t("detail.progress.title")}</CardTitle>
+              <BookingStateBadge state={booking.state} label={t(`states.${booking.state}`)} />
+            </CardHeader>
+            {showProgressChecklist ? (
+              <CardContent>
+                <ol aria-label={t("detail.progress.title")} className="flex flex-col gap-3">
+                  {progressSteps.map((step) => (
+                    <li key={step.id} className="flex items-center justify-between gap-3 text-sm">
+                      <span className="flex min-w-0 items-center gap-2">
+                        {step.status === "done" ? (
+                          <Check className="size-4 shrink-0 text-green-700 dark:text-green-400" aria-hidden="true" />
+                        ) : step.status === "needsAttention" ? (
+                          <TriangleAlert className="size-4 shrink-0 text-amber-600" aria-hidden="true" />
+                        ) : (
+                          <Circle className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        )}
+                        <span className="min-w-0 wrap-break-word">{t(`detail.progress.${step.id}`)}</span>
+                      </span>
+                      <span className={
+                        step.status === "done"
+                          ? "shrink-0 text-xs text-green-700 dark:text-green-400"
+                          : step.status === "needsAttention"
+                            ? "shrink-0 text-xs text-amber-700 dark:text-amber-400"
+                            : "shrink-0 text-xs text-muted-foreground"
+                      }>
+                        {t(`detail.progress.${step.status}`)}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </CardContent>
+            ) : null}
+          </Card>
+        </section>
+
+        <section id="customer-heading" aria-labelledby="customer-title" className="min-w-0">
+          <Card>
+            <CardHeader>
+              <CardTitle id="customer-title">{t("detail.customer")}</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+                <dt className="text-muted-foreground">{t("detail.taxId")}</dt>
+                <dd className="break-words">{booking.customer.taxId}</dd>
+                <dt className="text-muted-foreground">{t("detail.email")}</dt>
+                <dd className="break-all">{booking.customer.email}</dd>
+                {booking.customer.phone ? (
+                  <>
+                    <dt className="text-muted-foreground">{t("detail.phone")}</dt>
+                    <dd>{booking.customer.phone}</dd>
+                  </>
+                ) : null}
+                {booking.customer.addressLine ? (
+                  <>
+                    <dt className="text-muted-foreground">{t("detail.address")}</dt>
+                    <dd className="break-words">
+                      {[
+                        booking.customer.addressLine,
+                        booking.customer.postalCode,
+                        booking.customer.city,
+                        booking.customer.province,
+                      ].filter(Boolean).join(", ")}
+                    </dd>
+                  </>
+                ) : null}
+              </dl>
+              <div className="flex flex-col gap-2 border-t pt-3 text-sm">
+                <p className="font-medium">{t("holdedContact.title")}</p>
+                {contact.status === "no_key" || contact.status === "unavailable" ? (
+                  <p className="text-muted-foreground">{t(`holdedContact.${contact.status}`)}</p>
+                ) : null}
+                {contact.status === "missing" ? (
+                  <>
+                    <ContactSyncButton
+                      action={createContactAction}
+                      bookingRequestId={booking.id}
+                      label={t("holdedContact.create")}
+                    />
+                  </>
+                ) : null}
+                {contact.status === "matches" ? (
+                  <p className="text-green-700 dark:text-green-400">{t("holdedContact.matches")}</p>
+                ) : null}
+                {contact.status === "differs" ? (
+                  <>
+                    <details className="rounded-md border p-3">
+                      <summary className="cursor-pointer font-medium">{t("holdedContact.showDifferences")}</summary>
+                      <div className="mt-3 flex flex-col gap-3">
+                        <table className="w-full text-left text-xs">
+                          <thead>
+                            <tr className="text-muted-foreground">
+                              <th scope="col" className="py-1">{t("holdedContact.field")}</th>
+                              <th scope="col" className="py-1">{t("holdedContact.ours")}</th>
+                              <th scope="col" className="py-1">{t("holdedContact.theirs")}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {contact.differences.map((difference) => (
+                              <tr key={difference.field} className="border-t">
+                                <td className="py-1 text-muted-foreground">{t(`holdedContact.fields.${difference.field}`)}</td>
+                                <td className="py-1">{difference.ours ?? "—"}</td>
+                                <td className="py-1">{difference.theirs ?? "—"}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        <ContactSyncButton
+                          action={updateContactAction}
+                          bookingRequestId={booking.id}
+                          label={t("holdedContact.update")}
+                        />
+                      </div>
+                    </details>
+                  </>
+                ) : null}
+              </div>
+            </CardContent>
+          </Card>
+        </section>
+
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
           <section id="payments-heading" aria-labelledby="payments-title">
             <Card>
               <CardHeader>
@@ -611,130 +735,6 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
             </CardContent>
           </Card>
         </div>
-
-        <aside className="flex min-w-0 flex-col gap-6">
-          {showProgress ? (
-            <section aria-labelledby="progress-heading">
-              <Card>
-                <CardHeader>
-                  <CardTitle id="progress-heading">{t("detail.progress.title")}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ol aria-label={t("detail.progress.title")} className="flex flex-col gap-3">
-                    {progressSteps.map((step) => (
-                      <li key={step.id} className="flex items-center justify-between gap-3 text-sm">
-                        <span className="flex min-w-0 items-center gap-2">
-                          {step.status === "done" ? (
-                            <Check className="size-4 shrink-0 text-green-700 dark:text-green-400" aria-hidden="true" />
-                          ) : step.status === "needsAttention" ? (
-                            <TriangleAlert className="size-4 shrink-0 text-amber-600" aria-hidden="true" />
-                          ) : (
-                            <Circle className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                          )}
-                          <span className="truncate">{t(`detail.progress.${step.id}`)}</span>
-                        </span>
-                        <span className={
-                          step.status === "done"
-                            ? "shrink-0 text-xs text-green-700 dark:text-green-400"
-                            : step.status === "needsAttention"
-                              ? "shrink-0 text-xs text-amber-700 dark:text-amber-400"
-                              : "shrink-0 text-xs text-muted-foreground"
-                        }>
-                          {t(`detail.progress.${step.status}`)}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                </CardContent>
-              </Card>
-            </section>
-          ) : null}
-
-          <section id="customer-heading" aria-labelledby="customer-title">
-            <Card>
-              <CardHeader>
-                <CardTitle id="customer-title">{t("detail.customer")}</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-                  <dt className="text-muted-foreground">{t("detail.taxId")}</dt>
-                  <dd className="break-words">{booking.customer.taxId}</dd>
-                  <dt className="text-muted-foreground">{t("detail.email")}</dt>
-                  <dd className="break-all">{booking.customer.email}</dd>
-                  {booking.customer.phone ? (
-                    <>
-                      <dt className="text-muted-foreground">{t("detail.phone")}</dt>
-                      <dd>{booking.customer.phone}</dd>
-                    </>
-                  ) : null}
-                  {booking.customer.addressLine ? (
-                    <>
-                      <dt className="text-muted-foreground">{t("detail.address")}</dt>
-                      <dd className="break-words">
-                        {[
-                          booking.customer.addressLine,
-                          booking.customer.postalCode,
-                          booking.customer.city,
-                          booking.customer.province,
-                        ].filter(Boolean).join(", ")}
-                      </dd>
-                    </>
-                  ) : null}
-                </dl>
-                <div className="flex flex-col gap-2 border-t pt-3 text-sm">
-                  <p className="font-medium">{t("holdedContact.title")}</p>
-                  {contact.status === "no_key" || contact.status === "unavailable" ? (
-                    <p className="text-muted-foreground">{t(`holdedContact.${contact.status}`)}</p>
-                  ) : null}
-                  {contact.status === "missing" ? (
-                    <>
-                      <ContactSyncButton
-                        action={createContactAction}
-                        bookingRequestId={booking.id}
-                        label={t("holdedContact.create")}
-                      />
-                    </>
-                  ) : null}
-                  {contact.status === "matches" ? (
-                    <p className="text-green-700 dark:text-green-400">{t("holdedContact.matches")}</p>
-                  ) : null}
-                  {contact.status === "differs" ? (
-                    <>
-                      <details className="rounded-md border p-3">
-                        <summary className="cursor-pointer font-medium">{t("holdedContact.showDifferences")}</summary>
-                        <div className="mt-3 flex flex-col gap-3">
-                          <table className="w-full text-left text-xs">
-                            <thead>
-                              <tr className="text-muted-foreground">
-                                <th scope="col" className="py-1">{t("holdedContact.field")}</th>
-                                <th scope="col" className="py-1">{t("holdedContact.ours")}</th>
-                                <th scope="col" className="py-1">{t("holdedContact.theirs")}</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {contact.differences.map((difference) => (
-                                <tr key={difference.field} className="border-t">
-                                  <td className="py-1 text-muted-foreground">{t(`holdedContact.fields.${difference.field}`)}</td>
-                                  <td className="py-1">{difference.ours ?? "—"}</td>
-                                  <td className="py-1">{difference.theirs ?? "—"}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                          <ContactSyncButton
-                            action={updateContactAction}
-                            bookingRequestId={booking.id}
-                            label={t("holdedContact.update")}
-                          />
-                        </div>
-                      </details>
-                    </>
-                  ) : null}
-                </div>
-              </CardContent>
-            </Card>
-          </section>
-        </aside>
       </div>
     </ConsolePage>
   );

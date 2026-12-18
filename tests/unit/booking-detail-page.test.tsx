@@ -137,26 +137,28 @@ function bookingWithDelivery(status: "ACCEPTED" | "UNKNOWN") {
 }
 
 function bookingWithReserveInvoice(
-  issuanceStatus: "PREPARED" | "ISSUED" | "BLOCKED" | "UNKNOWN",
+  issuanceStatus: "PREPARED" | "ISSUED" | "BLOCKED" | "UNKNOWN" | null,
   deliveryStatus?: "ACCEPTED" | "UNKNOWN",
+  sentAt: Date | null = null,
 ) {
   const booking = bookingWithDelivery("ACCEPTED");
   return {
     ...booking,
     documents:
-      issuanceStatus === "ISSUED"
+      issuanceStatus === "ISSUED" || deliveryStatus || sentAt
         ? [
             ...booking.documents,
             {
               id: "document-2",
               type: "RESERVE_INVOICE",
               holdedId: "invoice-1",
-              documentNumber: "F-1",
+              documentNumber: issuanceStatus ? "F-1" : null,
               delivery: deliveryStatus ? { status: deliveryStatus } : null,
+              sentAt,
             },
           ]
         : booking.documents,
-    documentIssuances: [{ status: issuanceStatus }],
+    documentIssuances: issuanceStatus ? [{ status: issuanceStatus }] : [],
   };
 }
 
@@ -264,26 +266,35 @@ describe("booking detail estimate delivery warning", () => {
     ["ca", caMessages],
     ["es", esMessages],
     ["en", enMessages],
-  ] as const)("shows the current state and grouped progress in %s", async (locale, messages) => {
+  ] as const)("shows the current state and customer before payments in %s", async (locale, messages) => {
     mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), state: "AWAITING_PAYMENT" });
     mocks.getTranslations.mockResolvedValue((key: string) => translate(key, messages));
 
     render(await BookingDetailPage({ params: Promise.resolve({ locale, id: "booking-1" }) }), locale, messages);
 
-    const progress = within(screen.getByRole("list", { name: messages.Bookings.detail.progress.title }));
+    const { customer, payments, progress: progressLabels } = messages.Bookings.detail;
+    const progressCard = screen.getByRole("region", { name: progressLabels.title });
+    const customerCard = screen.getByRole("region", { name: customer });
+    const paymentsCard = screen.getByRole("region", { name: payments });
+    expect(progressCard.compareDocumentPosition(customerCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(customerCard.compareDocumentPosition(paymentsCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(progressCard).getByText(messages.Bookings.states.AWAITING_PAYMENT)).toBeVisible();
+    expect(screen.getAllByText(messages.Bookings.states.AWAITING_PAYMENT)).toHaveLength(1);
+
+    const progress = within(within(progressCard).getByRole("list", { name: progressLabels.title }));
     expect(progress.getAllByRole("listitem")).toHaveLength(5);
-    expect(screen.getByText(messages.Bookings.states.AWAITING_PAYMENT)).toBeVisible();
-    expect(progress.getByText(messages.Bookings.detail.progress.payment).closest("li")).toHaveTextContent(
-      messages.Bookings.detail.progress.pending,
+    expect(progress.getByText(progressLabels.payment).closest("li")).toHaveTextContent(
+      progressLabels.pending,
     );
   });
 
-  it.each(["REJECTED", "CANCELLED"] as const)("keeps %s visible in the compact header", async (state) => {
+  it.each(["REJECTED", "CANCELLED"] as const)("shows %s without an active progress checklist", async (state) => {
     mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), state });
 
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
 
-    expect(screen.getByText(enMessages.Bookings.states[state])).toBeVisible();
+    const progressCard = screen.getByRole("region", { name: enMessages.Bookings.detail.progress.title });
+    expect(within(progressCard).getByText(enMessages.Bookings.states[state])).toBeVisible();
     expect(screen.queryByRole("list", { name: enMessages.Bookings.detail.progress.title })).not.toBeInTheDocument();
   });
 
@@ -619,6 +630,46 @@ describe("booking detail estimate delivery warning", () => {
     expect(
       screen.queryByText(enMessages.Bookings.detail.reserveInvoiceSent),
     ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["an accepted delivery", "ACCEPTED"],
+    ["a legacy send timestamp", undefined],
+  ] as const)("marks a reserve invoice with %s as sent without an issuance record", async (_, deliveryStatus) => {
+    mocks.getBookingDetail.mockResolvedValue({
+      ...bookingWithReserveInvoice(null, deliveryStatus, new Date("2026-10-01T12:05:00Z")),
+      state: "CONFIRMED",
+      bankPaymentOperation: { bookingRequestId: "booking-1", stage: "COMPLETED", status: "COMPLETED" },
+    });
+
+    render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
+
+    const { documents, progress, reserveInvoiceSent } = enMessages.Bookings.detail;
+    const progressList = within(screen.getByRole("list", { name: progress.title }));
+    expect(progressList.getByText(progress.invoice).closest("li")).toHaveTextContent(progress.done);
+    expect(within(screen.getByRole("region", { name: documents })).getByText(reserveInvoiceSent)).toBeVisible();
+  });
+
+  it("flags uncertain bank invoice delivery even without a separate issuance record", async () => {
+    mocks.getBookingDetail.mockResolvedValue(bookingWithReserveInvoice(null, "UNKNOWN"));
+
+    render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
+
+    const { attention, progress, reserveInvoiceDeliveryUnknown } = enMessages.Bookings.detail;
+    const progressList = within(screen.getByRole("list", { name: progress.title }));
+    expect(progressList.getByText(progress.invoice).closest("li")).toHaveTextContent(progress.needsAttention);
+    expect(within(screen.getByRole("region", { name: attention })).getByText(reserveInvoiceDeliveryUnknown)).toBeVisible();
+  });
+
+  it("keeps an issued invoice pending until there is evidence of sending", async () => {
+    mocks.getBookingDetail.mockResolvedValue(bookingWithReserveInvoice("ISSUED"));
+
+    render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
+
+    const { progress, reserveInvoiceProcessing } = enMessages.Bookings.detail;
+    const progressList = within(screen.getByRole("list", { name: progress.title }));
+    expect(progressList.getByText(progress.invoice).closest("li")).toHaveTextContent(progress.pending);
+    expect(screen.getByText(reserveInvoiceProcessing)).toBeVisible();
   });
 
   it("shows the exact amount expected to confirm the booking", async () => {
