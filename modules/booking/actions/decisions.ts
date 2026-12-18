@@ -17,6 +17,7 @@ import {
   recordPayment,
   rejectBooking,
   updateAdvance,
+  updateBookingStay,
 } from "@/modules/booking/services/decisions";
 import { BookingTransitionError } from "@/modules/booking/services/lifecycle";
 import { processQuoteNow, QuoteProcessingError, QuoteResendError } from "@/modules/booking/services/quoting";
@@ -41,6 +42,11 @@ export type DecisionActionState =
         | "unknown";
     };
 
+export type StayActionState = DecisionActionState | {
+  status: "invalid_stay";
+  fields: ("startDate" | "endDate" | "headcount")[];
+};
+
 const decisionSchema = z.object({
   bookingRequestId: z.string().min(1),
   reason: z.string().trim().max(500).optional(),
@@ -61,7 +67,18 @@ const advanceSchema = z.object({
   advance: z.string().trim().min(1).pipe(z.coerce.number<string>().min(0).max(1_000_000)),
 });
 
-function toErrorState(error: unknown): DecisionActionState {
+const stayContextSchema = z.object({
+  bookingRequestId: z.string().trim().min(1).max(120),
+  expectedUpdatedAt: z.iso.datetime().transform((value) => new Date(value)),
+});
+const stayDate = z.iso.date().refine((value) => !value.startsWith("0000-"));
+const staySchema = z.object({
+  startDate: stayDate,
+  endDate: stayDate,
+  headcount: z.string().regex(/^\d{1,5}$/u).pipe(z.coerce.number<string>().int().min(1).max(10_000)),
+}).refine(({ startDate, endDate }) => endDate > startDate, { path: ["endDate"] });
+
+function toErrorState(error: unknown): Extract<DecisionActionState, { status: "error" }> {
   if (error instanceof AuthorizationError) {
     return { status: "error", reason: error.code };
   }
@@ -96,6 +113,43 @@ function toErrorState(error: unknown): DecisionActionState {
 function refresh() {
   revalidatePath("/[locale]/(console)/bookings", "page");
   revalidatePath("/[locale]/(console)/bookings/[id]", "page");
+}
+
+export async function updateBookingStayAction(
+  bookingRequestId: string,
+  expectedUpdatedAt: string,
+  _previous: StayActionState,
+  formData: FormData,
+): Promise<StayActionState> {
+  try {
+    const actor = await requireBookingActor();
+    const context = stayContextSchema.parse({ bookingRequestId, expectedUpdatedAt });
+    const stay = staySchema.safeParse({
+      startDate: formData.get("startDate"),
+      endDate: formData.get("endDate"),
+      headcount: formData.get("headcount"),
+    });
+    if (!stay.success) {
+      const { fieldErrors } = z.flattenError(stay.error);
+      const fields = (["startDate", "endDate", "headcount"] as const).filter((field) => fieldErrors[field]);
+      logger.warn({ event: "booking_stay_update_failed", reason: "invalid_stay", fields }, "booking stay update refused");
+      return { status: "invalid_stay", fields };
+    }
+
+    await updateBookingStay({
+      ...context,
+      actorUserId: actor.userId,
+      startDate: new Date(`${stay.data.startDate}T00:00:00.000Z`),
+      endDate: new Date(`${stay.data.endDate}T00:00:00.000Z`),
+      headcount: stay.data.headcount,
+    });
+    refresh();
+    return { status: "done" };
+  } catch (error) {
+    const result = toErrorState(error);
+    logger.warn({ event: "booking_stay_update_failed", reason: result.reason }, "booking stay update refused");
+    return result;
+  }
 }
 
 async function approve(

@@ -29,6 +29,53 @@ export interface ApprovalCommand extends DecisionCommand {
   sendQuote?: boolean;
 }
 
+interface UpdateStayCommand {
+  bookingRequestId: string;
+  actorUserId: string;
+  expectedUpdatedAt: Date;
+  startDate: Date;
+  endDate: Date;
+  headcount: number;
+}
+
+export async function updateBookingStay({
+  bookingRequestId, actorUserId, expectedUpdatedAt, startDate, endDate, headcount,
+}: UpdateStayCommand): Promise<void> {
+  const changed = await db.$transaction(async (transaction) => {
+    await transaction.$queryRaw`SELECT "id" FROM "BookingRequest" WHERE "id" = ${bookingRequestId} FOR UPDATE`;
+    const booking = await transaction.bookingRequest.findUnique({
+      where: { id: bookingRequestId },
+      select: {
+        state: true, startDate: true, endDate: true, headcount: true, updatedAt: true,
+        documents: { take: 1, select: { id: true } },
+      },
+    });
+    if (!booking || booking.state !== "IN_REVIEW" || booking.documents.length > 0) {
+      throw new BookingTransitionError("state_changed", "The stay is no longer editable");
+    }
+    if (booking.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
+      throw new BookingTransitionError("state_changed", "The request was updated since opening the editor");
+    }
+    if (booking.startDate.getTime() === startDate.getTime() &&
+        booking.endDate.getTime() === endDate.getTime() && booking.headcount === headcount) {
+      return false;
+    }
+    await transaction.bookingRequest.update({
+      where: { id: bookingRequestId },
+      data: {
+        startDate, endDate, headcount,
+        updatedAt: new Date(Math.max(Date.now(), booking.updatedAt.getTime() + 1)),
+      },
+    });
+    await transaction.bookingOperationEvent.create({
+      data: { bookingRequestId, actorUserId, type: "STAY_CHANGED" },
+    });
+    return true;
+  });
+
+  if (changed) logger.info({ event: "booking_stay_changed", bookingRequestId, actorUserId }, "booking stay updated");
+}
+
 async function notify(
   bookingRequestId: string,
   event: string,

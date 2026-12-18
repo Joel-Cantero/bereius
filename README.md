@@ -270,6 +270,9 @@ on approval. A bank-backed payment selection creates the linked reserve invoice.
   every Node instance and runs the hourly Gravity Forms intake and the outbox drain. Unpaid bookings
   remain awaiting payment after their deadline. Jobs are claimed atomically in PostgreSQL, so
   running more than one instance is safe.
+- **Edit before approval.** In **Stay**, operators can change the arrival, departure, or headcount
+  for a request in review without a linked contract. Saving records the edit without sending email.
+  The contract issued on approval uses the new stay; the minimum billable headcount still applies.
 - **Quote generation starts immediately on approval.** The app first saves the approval, then
   claims that booking's durable job and waits for Holded while showing a progress dialog.
   A failed immediate attempt is recorded for operator review; it does not undo the approval.

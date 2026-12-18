@@ -1105,7 +1105,8 @@
         "DELIVERY_FAILED": "Document delivery rejected; not sent",
         "DELIVERY_UNKNOWN": "Delivery outcome unknown; resend blocked",
         "QUOTE_FAILED": "Quote processing stopped because of an error",
-        "CUSTOMER_CHANGED": "Request customer changed"
+        "CUSTOMER_CHANGED": "Request customer changed",
+        "STAY_CHANGED": "Stay details changed"
       }
     },
     "queue": {
@@ -1178,6 +1179,20 @@
       "refreshLinkedEstimate": "Refresh linked estimate",
       "systemActor": "Scheduled job",
       "expiryRetired": "Automatic expiry removed"
+    },
+    "stayEditor": {
+      "title": "Edit stay",
+      "description": "Save the stay details now. The contract will use them when you approve the booking; saving does not send an email.",
+      "startDate": "Arrival date",
+      "endDate": "Departure date",
+      "headcount": "Number of people",
+      "saving": "Saving stay…",
+      "saved": "Stay updated. No email was sent.",
+      "invalid": {
+        "startDate": "Enter a valid arrival date.",
+        "endDate": "Enter a valid departure date after the arrival date.",
+        "headcount": "Enter a whole number between 1 and 10,000."
+      }
     },
     "actions": {
       "approve": "Approve",

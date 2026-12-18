@@ -1105,7 +1105,8 @@
         "DELIVERY_FAILED": "Enviament del document rebutjat; no s'ha enviat",
         "DELIVERY_UNKNOWN": "Resultat de l'enviament desconegut; reenvio bloquejat",
         "QUOTE_FAILED": "Processament del pressupost interromput per un error",
-        "CUSTOMER_CHANGED": "Client de la sol·licitud canviat"
+        "CUSTOMER_CHANGED": "Client de la sol·licitud canviat",
+        "STAY_CHANGED": "Dades de l’estada modificades"
       }
     },
     "queue": {
@@ -1178,6 +1179,20 @@
       "refreshLinkedEstimate": "Actualitza el pressupost vinculat",
       "systemActor": "Tasca programada",
       "expiryRetired": "Caducitat automàtica eliminada"
+    },
+    "stayEditor": {
+      "title": "Edita l’estada",
+      "description": "Desa les dades de l’estada. Es faran servir al contracte quan aprovis la reserva. Desar no envia cap correu.",
+      "startDate": "Data d’arribada",
+      "endDate": "Data de sortida",
+      "headcount": "Nombre de persones",
+      "saving": "Desant l’estada…",
+      "saved": "Estada actualitzada. No s’ha enviat cap correu.",
+      "invalid": {
+        "startDate": "Introdueix una data d’arribada vàlida.",
+        "endDate": "Introdueix una data de sortida vàlida i posterior a l’arribada.",
+        "headcount": "Introdueix un nombre enter entre 1 i 10.000."
+      }
     },
     "actions": {
       "approve": "Aprova",

@@ -27,6 +27,7 @@ import {
   recordPaymentAction,
   rejectBookingAction,
   updateAdvanceAction,
+  updateBookingStayAction,
 } from "@/modules/booking/actions/decisions";
 import { AuthorizationError, requireBookingActor } from "@/modules/booking/authorization";
 import { ContactSyncButton } from "@/modules/booking/components/contact-sync";
@@ -34,6 +35,7 @@ import { CustomerChange } from "@/modules/booking/components/customer-change";
 import { resendQuoteAction } from "@/modules/booking/actions/quotes";
 import { AdvanceEditor, DecisionForm, PaymentForm, QuoteResendForm } from "@/modules/booking/components/decision-forms";
 import { BookingStateBadge } from "@/modules/booking/components/state-badge";
+import { StayEditor } from "@/modules/booking/components/stay-editor";
 import { BookingHistory } from "@/modules/booking/components/history";
 import { inspectCustomerContact } from "@/modules/booking/services/contact-sync";
 import { estimateNamesStay } from "@/modules/booking/services/contracts";
@@ -275,6 +277,16 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
           {t("queue.people", { count: booking.headcount })},{" "}
           {t(`board.${booking.boardType}`)}
         </p>
+        {booking.state === "IN_REVIEW" && booking.documents.length === 0 ? (
+          <StayEditor
+            action={updateBookingStayAction.bind(null, booking.id, booking.updatedAt.toISOString())}
+            stay={{
+              startDate: booking.startDate.toISOString().slice(0, 10),
+              endDate: booking.endDate.toISOString().slice(0, 10),
+              headcount: String(booking.headcount),
+            }}
+          />
+        ) : null}
       </section>
 
       {calendar ? <BookingCalendarPanel bookingRequestId={booking.id} locale={locale} canLink={booking.state === "CONFIRMED"} view={calendar} /> : null}

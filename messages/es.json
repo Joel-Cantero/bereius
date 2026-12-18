@@ -1105,7 +1105,8 @@
         "DELIVERY_FAILED": "Envío del documento rechazado; no se ha enviado",
         "DELIVERY_UNKNOWN": "Resultado del envío desconocido; reenvío bloqueado",
         "QUOTE_FAILED": "Procesamiento del presupuesto interrumpido por un error",
-        "CUSTOMER_CHANGED": "Cliente de la solicitud cambiado"
+        "CUSTOMER_CHANGED": "Cliente de la solicitud cambiado",
+        "STAY_CHANGED": "Datos de la estancia modificados"
       }
     },
     "queue": {
@@ -1178,6 +1179,20 @@
       "refreshLinkedEstimate": "Actualizar presupuesto vinculado",
       "systemActor": "Trabajo programado",
       "expiryRetired": "Caducidad automática eliminada"
+    },
+    "stayEditor": {
+      "title": "Editar estancia",
+      "description": "Guarda los datos de la estancia. Se usarán en el contrato al aprobar la reserva. Guardar no envía ningún correo.",
+      "startDate": "Fecha de llegada",
+      "endDate": "Fecha de salida",
+      "headcount": "Número de personas",
+      "saving": "Guardando estancia…",
+      "saved": "Estancia actualizada. No se ha enviado ningún correo.",
+      "invalid": {
+        "startDate": "Introduce una fecha de llegada válida.",
+        "endDate": "Introduce una fecha de salida válida y posterior a la llegada.",
+        "headcount": "Introduce un número entero entre 1 y 10.000."
+      }
     },
     "actions": {
       "approve": "Aprobar",

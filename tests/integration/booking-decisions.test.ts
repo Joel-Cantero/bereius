@@ -14,6 +14,7 @@ import {
   recordPayment,
   rejectBooking,
   updateAdvance,
+  updateBookingStay,
 } from "@/modules/booking/services/decisions";
 import {
   confirmBookingPaymentCandidate,
@@ -140,6 +141,38 @@ describe.skipIf(!runIntegrationTests)("booking decisions integration", () => {
 
   afterAll(async () => {
     await db.$disconnect();
+  });
+
+  it("rejects a second editor working from the old stay", async () => {
+    const request = await booking();
+    const actor = await operator();
+    const update = {
+      bookingRequestId: request.id, actorUserId: actor.id, expectedUpdatedAt: request.updatedAt,
+      startDate: request.startDate, endDate: request.endDate,
+    };
+
+    const results = await Promise.allSettled([
+      updateBookingStay({ ...update, headcount: 45 }),
+      updateBookingStay({ ...update, headcount: 46 }),
+    ]);
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.find((result) => result.status === "rejected")).toMatchObject({
+      reason: { code: "state_changed" },
+    });
+    await expect(db.bookingOperationEvent.findMany({
+      where: { bookingRequestId: request.id },
+    })).resolves.toMatchObject([{ type: "STAY_CHANGED", actorUserId: actor.id }]);
+  });
+
+  it("refuses to edit an approved stay even with a current revision", async () => {
+    const request = await booking("AWAITING_PAYMENT");
+    const actor = await operator();
+    await expect(updateBookingStay({
+      bookingRequestId: request.id, actorUserId: actor.id, expectedUpdatedAt: request.updatedAt,
+      startDate: request.startDate, endDate: request.endDate, headcount: 45,
+    })).rejects.toMatchObject({ code: "state_changed" });
+    await expect(db.bookingRequest.findUniqueOrThrow({ where: { id: request.id } }))
+      .resolves.toMatchObject({ headcount: request.headcount });
   });
 
   it("approving reserves the Holded work and moves the booking to awaiting payment", async () => {

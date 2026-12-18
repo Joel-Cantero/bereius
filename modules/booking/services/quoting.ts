@@ -477,19 +477,19 @@ async function generateQuote(
   const description = stayDescription(
     booking.startDate,
     booking.endDate,
-    quote.billableHeadcount,
+    booking.headcount,
     booking.boardType === "FULL_BOARD" ? "PC" : "DC",
   );
   const stayPhrase = quoteStayPhrase(
     booking.startDate,
     booking.endDate,
-    quote.billableHeadcount,
+    booking.headcount,
     quote.nights,
   );
   const notes = quoteNotes({
     startDate: booking.startDate,
     endDate: booking.endDate,
-    headcount: quote.billableHeadcount,
+    headcount: booking.headcount,
     nights: quote.nights,
     advanceCents: quote.advanceCents,
     depositCents: quote.depositCents,

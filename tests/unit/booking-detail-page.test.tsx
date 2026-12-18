@@ -89,6 +89,7 @@ vi.mock("@/modules/booking/actions/decisions", () => ({
   recordPaymentAction: vi.fn(),
   rejectBookingAction: vi.fn(),
   updateAdvanceAction: vi.fn(),
+  updateBookingStayAction: vi.fn(),
 }));
 vi.mock("@/modules/booking/actions/quotes", () => ({ resendQuoteAction: vi.fn() }));
 
@@ -102,6 +103,7 @@ function bookingWithDelivery(status: "ACCEPTED" | "UNKNOWN") {
     startDate: new Date("2027-05-10T00:00:00.000Z"),
     endDate: new Date("2027-05-12T00:00:00.000Z"),
     headcount: 30,
+    updatedAt: new Date("2026-12-18T12:00:00.000Z"),
     advanceCents: 20_000,
     depositCents: 10_000,
     paymentDueAt: null,
@@ -341,6 +343,28 @@ describe("booking detail estimate delivery warning", () => {
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
     expect(screen.getByRole("button", { name: enMessages.Bookings.actions.approve })).toBeEnabled();
     expect(screen.getByRole("button", { name: enMessages.Bookings.actions.approveWithoutEmail })).toBeEnabled();
+  });
+
+  it.each([["en", enMessages], ["es", esMessages], ["ca", caMessages]] as const)(
+    "prefills the stay editor from the booking in %s",
+    async (locale, messages) => {
+      mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), state: "IN_REVIEW", documents: [] });
+      mocks.getTranslations.mockResolvedValue((key: string) => translate(key, messages));
+      render(await BookingDetailPage({ params: Promise.resolve({ locale, id: "booking-1" }) }), locale, messages);
+      const { title, startDate, endDate, headcount } = messages.Bookings.stayEditor;
+      const stay = within(screen.getByRole("region", { name: messages.Bookings.detail.stay }));
+      await userEvent.click(stay.getByRole("button", { name: title }));
+      const editor = within(await screen.findByRole("dialog", { name: title }));
+      expect(editor.getByLabelText(startDate)).toHaveValue("2027-05-10");
+      expect(editor.getByLabelText(endDate)).toHaveValue("2027-05-12");
+      expect(editor.getByLabelText(headcount)).toHaveValue(30);
+    },
+  );
+
+  it("does not offer to edit a stay with a linked contract", async () => {
+    mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), state: "IN_REVIEW" });
+    render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
+    expect(screen.queryByRole("button", { name: enMessages.Bookings.stayEditor.title })).not.toBeInTheDocument();
   });
 
   it("offers to change the customer while the request is in review without an estimate", async () => {

@@ -507,6 +507,7 @@ enum BookingOperationEventType {
   DELIVERY_UNKNOWN
   QUOTE_FAILED
   CUSTOMER_CHANGED
+  STAY_CHANGED
 }
 
 model BookingOperationEvent {

@@ -207,6 +207,19 @@ acted, which left people uncertain for days.
 Operators see a queue of pending requests. The detail view shows the stay (dates, nights, headcount,
 board type), the customer data as submitted, and whether a matching Holded contact already exists.
 
+Operators can correct the arrival date, departure date, or headcount from **Stay** while the
+request is in review and has no linked estimate. Saving records the operator in the booking
+history, preserves the board type and state, and does not issue a document, send email, or write
+to Gravity Forms. The existing approval actions use the saved stay for contract wording and pricing.
+The contract describes the actual headcount even when the minimum billable headcount applies.
+Dates must be real calendar days, departure must be after arrival, and headcount must be a positive
+whole number within the same supported range as manual booking creation. A stale form must not
+overwrite another operator's edit; a request that leaves review or acquires a contract is no longer
+editable through this flow. Amending an already-issued contract is outside this workflow.
+
+Deployment adds the `STAY_CHANGED` history event to PostgreSQL without rewriting booking data. Once
+operators have saved edits, a rollback must retain support for reading that event.
+
 Approving or rejecting is a single action from that screen. Rejection requires a reason, which is
 recorded and sent to the requester. In the n8n flow the rejection branch was never wired up, so a
 rejected request silently disappeared.

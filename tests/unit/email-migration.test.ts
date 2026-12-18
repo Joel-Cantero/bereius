@@ -64,6 +64,7 @@ describe("completed HTTP email migration", () => {
       "20261106111200_bank_payment_operations",
       "20261107155032_google_calendar_booking_events",
       "20261216094500_retire_booking_expiry",
+      "20261218135151_booking_stay_changed",
     ]);
 
     const migrationSource = await combinedContents(

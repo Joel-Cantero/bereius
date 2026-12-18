@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const mocks = vi.hoisted(() => ({ requireBookingActor: vi.fn(), approveBooking: vi.fn(), cancelBooking: vi.fn(), updateAdvance: vi.fn(), revalidatePath: vi.fn(), warn: vi.fn() }));
+const mocks = vi.hoisted(() => ({ requireBookingActor: vi.fn(), approveBooking: vi.fn(), cancelBooking: vi.fn(), updateAdvance: vi.fn(), updateBookingStay: vi.fn(), revalidatePath: vi.fn(), warn: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/lib/logger", () => ({ logger: { warn: mocks.warn } }));
 vi.mock("@/modules/booking/authorization", () => ({
@@ -17,6 +17,7 @@ vi.mock("@/modules/booking/services/decisions", () => ({
   recordPayment: vi.fn(),
   rejectBooking: vi.fn(),
   updateAdvance: mocks.updateAdvance,
+  updateBookingStay: mocks.updateBookingStay,
   PaymentError: class extends Error {},
 }));
 vi.mock("@/modules/booking/services/lifecycle", () => ({
@@ -39,6 +40,7 @@ import {
   approveBookingWithoutEmailAction,
   cancelBookingAction,
   updateAdvanceAction,
+  updateBookingStayAction,
 } from "@/modules/booking/actions/decisions";
 
 function form(bookingRequestId = "booking-1") {
@@ -49,6 +51,56 @@ function form(bookingRequestId = "booking-1") {
   data.set("sendQuote", "true");
   return data;
 }
+
+describe("edit stay action", () => {
+  const updatedAt = "2026-12-18T12:00:00.000Z";
+  function stayForm(overrides: Record<string, string> = {}) {
+    const data = new FormData();
+    for (const [key, value] of Object.entries({
+      startDate: "2027-03-27", endDate: "2027-03-30", headcount: "25",
+      actorUserId: "forged-user", ...overrides,
+    })) data.set(key, value);
+    return data;
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.requireBookingActor.mockResolvedValue({ userId: "operator-1", role: "OPERATOR" });
+  });
+
+  it("saves UTC calendar dates as the trusted operator without approving or sending", async () => {
+    await expect(updateBookingStayAction("booking-1", updatedAt, { status: "idle" }, stayForm())).resolves.toEqual({ status: "done" });
+    expect(mocks.updateBookingStay).toHaveBeenCalledExactlyOnceWith({
+      bookingRequestId: "booking-1",
+      actorUserId: "operator-1",
+      expectedUpdatedAt: new Date(updatedAt),
+      startDate: new Date("2027-03-27T00:00:00.000Z"),
+      endDate: new Date("2027-03-30T00:00:00.000Z"),
+      headcount: 25,
+    });
+    expect(mocks.approveBooking).not.toHaveBeenCalled();
+    expect(processQuoteNow).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/[locale]/(console)/bookings/[id]", "page");
+  });
+
+  it.each([
+    ["startDate", "2027-02-29"],
+    ["endDate", "2027-03-27"],
+    ["headcount", "25.5"],
+    ["headcount", "0"],
+  ] as const)("rejects an invalid %s (%s) before persistence", async (field, value) => {
+    await expect(updateBookingStayAction("booking-1", updatedAt, { status: "idle" }, stayForm({ [field]: value })))
+      .resolves.toEqual({ status: "invalid_stay", fields: [field] });
+    expect(mocks.updateBookingStay).not.toHaveBeenCalled();
+  });
+
+  it.each(["unauthenticated", "forbidden"] as const)("refuses %s callers", async (reason) => {
+    mocks.requireBookingActor.mockRejectedValueOnce(new AuthorizationError(reason));
+    await expect(updateBookingStayAction("booking-1", updatedAt, { status: "idle" }, stayForm()))
+      .resolves.toEqual({ status: "error", reason });
+    expect(mocks.updateBookingStay).not.toHaveBeenCalled();
+  });
+});
 
 describe("booking approval actions", () => {
   beforeEach(() => {

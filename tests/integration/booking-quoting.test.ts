@@ -14,6 +14,7 @@ import type { HoldedConfig } from "@/modules/booking/services/settings";
 import type { OutboxJob } from "@/modules/booking/services/outbox";
 import { paymentDeadlineFrom } from "@/modules/booking/services/payment-deadline";
 import { processQuoteNow, quoteJobKey, requestQuoteResend, runQuoteJob } from "@/modules/booking/services/quoting";
+import { approveBooking, updateBookingStay } from "@/modules/booking/services/decisions";
 
 const config: HoldedConfig = {
   advanceServiceId: "svc-advance",
@@ -158,7 +159,11 @@ describe.skipIf(!runIntegrationTests)("booking quoting integration", () => {
     return db.integrationJob.findUniqueOrThrow({ where: { idempotencyKey: quoteJobKey(bookingRequestId) } });
   }
 
-  async function approvedBooking() {
+  function approvedBooking() {
+    return quoteBooking("AWAITING_PAYMENT");
+  }
+
+  async function quoteBooking(state: "IN_REVIEW" | "AWAITING_PAYMENT") {
     const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const customer = await db.customer.create({
       data: {
@@ -173,7 +178,7 @@ describe.skipIf(!runIntegrationTests)("booking quoting integration", () => {
       data: {
         gravityEntryId: `quote-${suffix}`,
         customerId: customer.id,
-        state: "AWAITING_PAYMENT",
+        state,
         boardType: "SELF_CATERING",
         startDate: new Date("2027-06-01T00:00:00.000Z"),
         endDate: new Date("2027-06-03T00:00:00.000Z"),
@@ -748,6 +753,36 @@ describe.skipIf(!runIntegrationTests)("booking quoting integration", () => {
       expect.anything(),
       [expect.objectContaining({ serviceId: "svc-dc40", price: 18, units: 80 })],
     );
+  });
+
+  it("only sends on approval and uses the corrected dates and actual headcount in the contract", async () => {
+    const booking = await quoteBooking("IN_REVIEW");
+    const actorUserId = await actor();
+    const stay = {
+      startDate: new Date("2027-03-27T00:00:00.000Z"),
+      endDate: new Date("2027-03-30T00:00:00.000Z"),
+      headcount: 25,
+    };
+    await updateBookingStay({
+      ...stay, bookingRequestId: booking.id, actorUserId, expectedUpdatedAt: booking.updatedAt,
+    });
+    await expect(db.bookingRequest.findUniqueOrThrow({ where: { id: booking.id } }))
+      .resolves.toMatchObject({ ...stay, state: "IN_REVIEW", boardType: "SELF_CATERING" });
+    await expect(db.integrationJob.count({ where: { idempotencyKey: quoteJobKey(booking.id) } })).resolves.toBe(0);
+    await expect(db.holdedDocument.count({ where: { bookingRequestId: booking.id } })).resolves.toBe(0);
+
+    const { client } = stubClient();
+    const job = await approveBooking({ bookingRequestId: booking.id, actorUserId });
+    await runQuoteJob(job, {
+      client,
+      config: { ...config, serviceIdsBySku: { ...config.serviceIdsBySku, dc30: "svc-dc30" } },
+    });
+    expect(client.createEstimate).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      description: "27/03/27 - 30/03/27 - 25 persones DC",
+      notes: expect.stringContaining("25 persones i 3 nits."),
+      items: [expect.objectContaining({ serviceId: "svc-dc30", units: 90 })],
+    }));
+    expect(client.sendEstimate).toHaveBeenCalledOnce();
   });
 
   it("refuses to quote while the deposit service is still unconfigured", async () => {
