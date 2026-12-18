@@ -53,41 +53,56 @@ export function BookingHistory({ operations, lifecycle }: {
     return t(`operations.reasons.${code && t.has(`operations.reasons.${code}`) ? code : "unexpected"}`);
   }
 
+  function renderEvent(event: TimelineEvent) {
+    const operation = event.kind === "operation";
+    const accepted = operation && event.type === "DELIVERY_ACCEPTED";
+    const failed = operation && ["DELIVERY_FAILED", "QUOTE_FAILED"].includes(event.type);
+    const unknown = operation && event.type === "DELIVERY_UNKNOWN";
+    const started = operation && event.type === "DELIVERY_STARTED";
+    const label = operation ? t(`operations.events.${event.type}`) : t(`states.${event.toState}`);
+
+    return (
+      <li key={`${event.kind}:${event.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-0.5 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <time dateTime={event.createdAt} className="col-span-2 text-muted-foreground sm:col-span-1">{event.timeLabel}</time>
+        <span className="min-w-0 break-words">
+          {label}
+          {event.actorLabel ? ` · ${event.actorLabel}` : ""}
+          {!operation && event.reason ? ` · ${event.reason}` : ""}
+        </span>
+        {accepted ? <Check role="img" aria-label={label} className="size-4 shrink-0 text-green-600 dark:text-green-500" /> : null}
+        {started ? <Clock3 role="img" aria-label={label} className="size-4 shrink-0 text-muted-foreground" /> : null}
+        {failed || unknown ? (
+          <Tooltip>
+            <TooltipTrigger aria-label={label} aria-describedby={`history-error-${event.id}`} className="inline-flex size-6 shrink-0 cursor-help items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
+              {unknown ? <TriangleAlert aria-hidden="true" className="size-4 text-amber-600" /> : <X aria-hidden="true" className="size-4 text-red-600 dark:text-red-400" />}
+            </TooltipTrigger>
+            <TooltipContent role="tooltip" id={`history-error-${event.id}`}>{operation ? failureReason(event.failureCode) : null}</TooltipContent>
+          </Tooltip>
+        ) : null}
+      </li>
+    );
+  }
+
   return (
     <section aria-labelledby="history-heading" className="flex flex-col gap-1">
       <h2 id="history-heading" className="text-lg font-medium">{t("detail.history")}</h2>
       {visible.length === 0 ? <p className="text-sm text-muted-foreground">{t("operations.empty")}</p> : (
         <TooltipProvider>
-          <ol className="flex flex-col gap-2 text-sm">
-            {visible.map((event) => {
-              const operation = event.kind === "operation";
-              const accepted = operation && event.type === "DELIVERY_ACCEPTED";
-              const failed = operation && ["DELIVERY_FAILED", "QUOTE_FAILED"].includes(event.type);
-              const unknown = operation && event.type === "DELIVERY_UNKNOWN";
-              const started = operation && event.type === "DELIVERY_STARTED";
-              const label = operation ? t(`operations.events.${event.type}`) : t(`states.${event.toState}`);
-              return (
-                <li key={`${event.kind}:${event.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-0.5 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-                  <time dateTime={event.createdAt} className="col-span-2 text-muted-foreground sm:col-span-1">{event.timeLabel}</time>
-                  <span className="min-w-0 break-words">
-                    {label}
-                    {event.actorLabel ? ` · ${event.actorLabel}` : ""}
-                    {!operation && event.reason ? ` · ${event.reason}` : ""}
-                  </span>
-                  {accepted ? <Check role="img" aria-label={label} className="size-4 shrink-0 text-green-600 dark:text-green-500" /> : null}
-                  {started ? <Clock3 role="img" aria-label={label} className="size-4 shrink-0 text-muted-foreground" /> : null}
-                  {failed || unknown ? (
-                    <Tooltip>
-                      <TooltipTrigger aria-label={label} aria-describedby={`history-error-${event.id}`} className="inline-flex size-6 shrink-0 cursor-help items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
-                        {unknown ? <TriangleAlert aria-hidden="true" className="size-4 text-amber-600" /> : <X aria-hidden="true" className="size-4 text-red-600 dark:text-red-400" />}
-                      </TooltipTrigger>
-                      <TooltipContent role="tooltip" id={`history-error-${event.id}`}>{operation ? failureReason(event.failureCode) : null}</TooltipContent>
-                    </Tooltip>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ol>
+          <div className="flex flex-col gap-3">
+            <ol className="flex flex-col gap-2 text-sm">
+              {visible.slice(0, 5).map(renderEvent)}
+            </ol>
+            {visible.length > 5 ? (
+              <details className="text-sm">
+                <summary className="w-fit cursor-pointer rounded-sm text-muted-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+                  {t("detail.historyOlder", { count: visible.length - 5 })}
+                </summary>
+                <ol className="mt-3 flex flex-col gap-2">
+                  {visible.slice(5).map(renderEvent)}
+                </ol>
+              </details>
+            ) : null}
+          </div>
         </TooltipProvider>
       )}
     </section>

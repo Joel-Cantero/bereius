@@ -207,6 +207,44 @@ describe("unified booking history", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent(enMessages.Bookings.operations.reasons.unexpected);
     expect(screen.getByRole("tooltip")).not.toHaveTextContent("private@example.test");
   });
+
+  it.each(Object.entries({ en: enMessages, es: esMessages, ca: caMessages }))(
+    "keeps five recent events visible and expands older history in %s",
+    async (locale, messages) => {
+      const user = userEvent.setup();
+      const lifecycle = Array.from({ length: 6 }, (_, index) => {
+        const createdAt = new Date(Date.UTC(2026, 9, 1, 12, index));
+        return {
+          id: `event-${index}`,
+          toState: "CONFIRMED",
+          reason: `reason-${index}`,
+          createdAt: createdAt.toISOString(),
+          timeLabel: createdAt.toISOString(),
+          actorLabel: null,
+        };
+      });
+
+      render(<BookingHistory operations={[]} lifecycle={lifecycle} />, locale, messages);
+
+      const history = within(screen.getByRole("region", { name: messages.Bookings.detail.history }));
+      const lists = history.getAllByRole("list");
+      expect(within(lists[0]).getAllByRole("listitem")).toHaveLength(5);
+      expect(history.getByText(/reason-5/u)).toBeVisible();
+      expect(history.getByText(/reason-0/u)).not.toBeVisible();
+
+      const expectedOlderLabel = ({
+        en: "Show 1 older event",
+        es: "Mostrar 1 evento anterior",
+        ca: "Mostra 1 esdeveniment anterior",
+      } as Record<string, string>)[locale];
+      expect(expectedOlderLabel).toBeDefined();
+      const olderSummary = history.getByText(expectedOlderLabel);
+      expect(olderSummary.tagName).toBe("SUMMARY");
+      await user.click(olderSummary);
+      expect(within(lists[1]).getAllByRole("listitem")).toHaveLength(1);
+      expect(history.getByText(/reason-0/u)).toBeVisible();
+    },
+  );
 });
 
 describe("booking detail estimate delivery warning", () => {
@@ -226,27 +264,27 @@ describe("booking detail estimate delivery warning", () => {
     ["ca", caMessages],
     ["es", esMessages],
     ["en", enMessages],
-  ] as const)("shows the actual booking lifecycle and current state in %s", async (locale, messages) => {
+  ] as const)("shows the current state and grouped progress in %s", async (locale, messages) => {
     mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), state: "AWAITING_PAYMENT" });
     mocks.getTranslations.mockResolvedValue((key: string) => translate(key, messages));
 
     render(await BookingDetailPage({ params: Promise.resolve({ locale, id: "booking-1" }) }), locale, messages);
 
-    const progress = within(screen.getByRole("list", { name: messages.Bookings.detail.workflow.title }));
-    const steps = progress.getAllByRole("listitem");
-    const { IN_REVIEW, AWAITING_PAYMENT, CONFIRMED, INVOICED, COMPLETED } = messages.Bookings.states;
-    expect(steps.map((step) => step.textContent)).toEqual([IN_REVIEW, AWAITING_PAYMENT, CONFIRMED, INVOICED, COMPLETED]);
-    expect(progress.getByRole("listitem", { current: "step" })).toHaveTextContent(AWAITING_PAYMENT);
+    const progress = within(screen.getByRole("list", { name: messages.Bookings.detail.progress.title }));
+    expect(progress.getAllByRole("listitem")).toHaveLength(5);
+    expect(screen.getByText(messages.Bookings.states.AWAITING_PAYMENT)).toBeVisible();
+    expect(progress.getByText(messages.Bookings.detail.progress.payment).closest("li")).toHaveTextContent(
+      messages.Bookings.detail.progress.pending,
+    );
   });
 
-  it.each(["REJECTED", "CANCELLED"] as const)("shows %s instead of the normal progression", async (state) => {
+  it.each(["REJECTED", "CANCELLED"] as const)("keeps %s visible in the compact header", async (state) => {
     mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), state });
 
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
 
-    const progress = within(screen.getByRole("list", { name: enMessages.Bookings.detail.workflow.title }));
-    expect(progress.getAllByRole("listitem")).toHaveLength(1);
-    expect(progress.getByRole("listitem", { current: "step" })).toHaveTextContent(enMessages.Bookings.states[state]);
+    expect(screen.getByText(enMessages.Bookings.states[state])).toBeVisible();
+    expect(screen.queryByRole("list", { name: enMessages.Bookings.detail.progress.title })).not.toBeInTheDocument();
   });
 
   it("shows a stable non-PII warning for an unknown Holded outcome", async () => {
@@ -258,10 +296,46 @@ describe("booking detail estimate delivery warning", () => {
       }),
     );
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    const attention = within(screen.getByRole("region", { name: enMessages.Bookings.detail.attention }));
+    expect(attention.getByRole("alert")).toHaveTextContent(
       enMessages.Bookings.detail.deliveryUnknown,
     );
-    expect(screen.getByRole("alert")).not.toHaveTextContent("fiscal@example.test");
+    expect(attention.getByRole("alert")).not.toHaveTextContent("fiscal@example.test");
+  });
+
+  it("groups booking failures in one attention card and removes redundant page sections", async () => {
+    const calendar = await import("@/modules/calendar/services/booking-sync");
+    const mail = await import("@/modules/booking/services/mail");
+    vi.mocked(calendar.getGoogleCalendarBookingSyncView).mockResolvedValueOnce({
+      status: "failed",
+      lastFailureCode: null,
+      eventId: "event-1",
+    });
+    vi.mocked(mail.getBookingConfirmationMailStatus).mockResolvedValueOnce("failed");
+    mocks.getBookingDetail.mockResolvedValue({
+      ...bookingWithReserveInvoice("UNKNOWN"),
+      state: "CONFIRMED",
+      bankPaymentOperation: { bookingRequestId: "booking-1", stage: "PAID", status: "UNKNOWN" },
+    });
+
+    render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
+
+    const attention = within(screen.getByRole("region", { name: enMessages.Bookings.detail.attention }));
+    expect(attention.getByText(enMessages.Bookings.detail.reserveInvoiceUnknown)).toBeVisible();
+    expect(attention.getByText(enMessages.Calendar.googleBookingSync.failed)).toBeVisible();
+    expect(attention.getByText(enMessages.Bookings.confirmationMail.failed)).toBeVisible();
+    expect(attention.getByText(enMessages.BankMovements.payment.statuses.UNKNOWN)).toBeVisible();
+    expect(screen.queryAllByRole("region", { name: enMessages.Bookings.detail.attention })).toHaveLength(1);
+    expect(screen.queryByRole("navigation", { name: enMessages.Bookings.detail.sectionNavigation.label })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: enMessages.Bookings.detail.nextAction.title })).not.toBeInTheDocument();
+  });
+
+  it("keeps the attention card hidden when all integrations are healthy", async () => {
+    mocks.getBookingDetail.mockResolvedValue(bookingWithDelivery("ACCEPTED"));
+
+    render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
+
+    expect(screen.queryByRole("region", { name: enMessages.Bookings.detail.attention })).not.toBeInTheDocument();
   });
 
   it.each(Object.entries({ en: enMessages, es: esMessages, ca: caMessages }))(
@@ -279,8 +353,8 @@ describe("booking detail estimate delivery warning", () => {
 
       render(await BookingDetailPage({ params: Promise.resolve({ locale, id: "booking-1" }) }), locale, messages);
 
-      const progress = within(screen.getByRole("list", { name: messages.Bookings.detail.workflow.title }));
-      expect(progress.getByRole("listitem", { current: "step" })).toHaveTextContent(messages.Bookings.states.AWAITING_PAYMENT);
+      expect(screen.getByText(messages.Bookings.states.AWAITING_PAYMENT)).toBeVisible();
+      expect(screen.getByRole("list", { name: messages.Bookings.detail.progress.title })).toBeVisible();
       expect(screen.getByRole("heading", { name: messages.Bookings.bankCandidates.title })).toBeVisible();
       const history = within(screen.getByRole("region", { name: messages.Bookings.detail.history }));
       expect(history.getByText(new RegExp(messages.Bookings.detail.expiryRetired))).toBeVisible();
@@ -308,7 +382,10 @@ describe("booking detail estimate delivery warning", () => {
 
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
 
-    expect(screen.getByText(enMessages.Calendar.googleBookingSync.created)).toBeInTheDocument();
+    const progress = within(screen.getByRole("list", { name: enMessages.Bookings.detail.progress.title }));
+    expect(progress.getByText(enMessages.Bookings.detail.progress.calendar).closest("li")).toHaveTextContent(
+      enMessages.Bookings.detail.progress.done,
+    );
     expect(document.querySelector("#booking-calendar-heading")).toBeNull();
     expect(document.querySelector('a[href="#booking-calendar-heading"]')).toBeNull();
   });
@@ -327,6 +404,7 @@ describe("booking detail estimate delivery warning", () => {
   });
 
   it("allows quote resend while payment is still pending after accepted delivery", async () => {
+    const user = userEvent.setup();
     mocks.getBookingDetail.mockResolvedValue({
       ...bookingWithDelivery("ACCEPTED"),
       state: "AWAITING_PAYMENT",
@@ -339,19 +417,23 @@ describe("booking detail estimate delivery warning", () => {
     );
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
     expect(screen.getByRole("button", { name: enMessages.Bookings.actions.resendQuote })).toBeEnabled();
   });
 
   it("disables resend for an unknown estimate delivery", async () => {
+    const user = userEvent.setup();
     mocks.getBookingDetail.mockResolvedValue({
       ...bookingWithDelivery("UNKNOWN"),
       state: "AWAITING_PAYMENT",
     });
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
+    await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
     expect(screen.getByRole("button", { name: enMessages.Bookings.actions.resendQuote })).toBeDisabled();
   });
 
   it("offers approval without sending the quote email while the request is in review", async () => {
+    const user = userEvent.setup();
     mocks.getBookingDetail.mockResolvedValue({
       ...bookingWithDelivery("ACCEPTED"),
       state: "IN_REVIEW",
@@ -359,18 +441,20 @@ describe("booking detail estimate delivery warning", () => {
     });
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
     expect(screen.getByRole("button", { name: enMessages.Bookings.actions.approve })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
     expect(screen.getByRole("button", { name: enMessages.Bookings.actions.approveWithoutEmail })).toBeEnabled();
   });
 
   it.each([["en", enMessages], ["es", esMessages], ["ca", caMessages]] as const)(
     "prefills the stay editor from the booking in %s",
     async (locale, messages) => {
+      const user = userEvent.setup();
       mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), state: "IN_REVIEW", documents: [] });
       mocks.getTranslations.mockResolvedValue((key: string) => translate(key, messages));
       render(await BookingDetailPage({ params: Promise.resolve({ locale, id: "booking-1" }) }), locale, messages);
       const { title, startDate, endDate, headcount } = messages.Bookings.stayEditor;
-      const stay = within(screen.getByRole("region", { name: messages.Bookings.detail.stay }));
-      await userEvent.click(stay.getByRole("button", { name: title }));
+      await user.click(screen.getByRole("button", { name: messages.Bookings.detail.moreActions }));
+      await user.click(screen.getByRole("button", { name: title }));
       const editor = within(await screen.findByRole("dialog", { name: title }));
       expect(editor.getByLabelText(startDate)).toHaveValue("2027-05-10");
       expect(editor.getByLabelText(endDate)).toHaveValue("2027-05-12");
@@ -379,20 +463,25 @@ describe("booking detail estimate delivery warning", () => {
   );
 
   it("does not offer to edit a stay with a linked contract", async () => {
+    const user = userEvent.setup();
     mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), state: "IN_REVIEW" });
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
+    await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
     expect(screen.queryByRole("button", { name: enMessages.Bookings.stayEditor.title })).not.toBeInTheDocument();
   });
 
   it("offers to change the customer while the request is in review without an estimate", async () => {
+    const user = userEvent.setup();
     mocks.getBookingDetail.mockResolvedValue({
       ...bookingWithDelivery("ACCEPTED"),
       state: "IN_REVIEW",
       documents: [],
     });
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
-    const customer = within(screen.getByRole("region", { name: enMessages.Bookings.detail.customer }));
+    await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
+    const customer = within(screen.getByRole("dialog", { name: enMessages.Bookings.detail.moreActions }));
     expect(customer.getByText(enMessages.Bookings.customerChange.title)).toBeInTheDocument();
+    await user.click(customer.getByText(enMessages.Bookings.customerChange.title));
     expect(customer.getByLabelText(enMessages.Bookings.customerChange.taxId)).toBeInTheDocument();
   });
 
@@ -443,12 +532,15 @@ describe("booking detail estimate delivery warning", () => {
     ["once the request has been approved", { state: "AWAITING_PAYMENT" }],
     ["once an estimate is linked", { state: "IN_REVIEW" }],
   ])("does not offer to change the customer %s", async (_case, overrides) => {
+    const user = userEvent.setup();
     mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), ...overrides });
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
+    await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
     expect(screen.queryByText(enMessages.Bookings.customerChange.title)).not.toBeInTheDocument();
   });
 
   it("offers the first send of an estimate that was issued without email", async () => {
+    const user = userEvent.setup();
     mocks.getBookingDetail.mockResolvedValue({
       ...bookingWithDelivery("ACCEPTED"),
       state: "AWAITING_PAYMENT",
@@ -457,8 +549,10 @@ describe("booking detail estimate delivery warning", () => {
       ],
     });
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
+    await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
     expect(screen.getByRole("button", { name: enMessages.Bookings.actions.sendQuote })).toBeEnabled();
     expect(screen.queryByRole("button", { name: enMessages.Bookings.actions.resendQuote })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.closeActions }));
     expect(screen.getByRole("button", { name: enMessages.Bookings.actions.editAdvance })).toBeEnabled();
   });
 
@@ -631,6 +725,7 @@ describe("booking detail estimate delivery warning", () => {
   });
 
   it("labels an unnumbered estimate without exposing its Holded id", async () => {
+    const user = userEvent.setup();
     const holdedId = "6aa65f996fc9e17ce706fe70";
     mocks.getBookingDetail.mockResolvedValue({
       ...bookingWithDelivery("ACCEPTED"),
@@ -664,6 +759,7 @@ describe("booking detail estimate delivery warning", () => {
       </NextIntlClientProvider>,
     );
 
+    await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
     expect(screen.getByText("Estimate without number")).toBeVisible();
     expect(screen.queryByText(holdedId)).not.toBeInTheDocument();
   });

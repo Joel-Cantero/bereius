@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ExternalLink, TriangleAlert } from "lucide-react";
+import { Check, Circle, ExternalLink, TriangleAlert } from "lucide-react";
 
 import { Link } from "@/i18n/navigation";
 import { noIndexMetadata } from "@/lib/seo";
@@ -52,9 +52,7 @@ import { retryGoogleCalendarBookingAction } from "@/modules/calendar/actions/boo
 import { BookingCalendarSyncStatus } from "@/modules/calendar/components/booking-calendar-sync-status";
 import { ConsolePage } from "@/components/console-page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Check, Circle, Dot } from "lucide-react";
-
-const bookingProgress = ["IN_REVIEW", "AWAITING_PAYMENT", "CONFIRMED", "INVOICED", "COMPLETED"] as const;
+import { BookingMoreActions } from "@/modules/booking/components/booking-more-actions";
 
 interface BookingDetailPageProps {
   params: Promise<{ locale: string; id: string }>;
@@ -172,21 +170,72 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
   // An event this app created in Google Calendar already reserves the dates, so a manual link is redundant.
   const showCalendarLink = Boolean(calendar && (calendar.link || googleCalendarSync.status !== "created"));
   const invoiceComplete = reserveInvoiceIssuance?.status === "ISSUED";
-  const nextAction =
-    booking.state === "IN_REVIEW" ? "review"
-      : booking.state === "AWAITING_PAYMENT" ? "payment"
-        : booking.state === "CONFIRMED" && !calendarComplete ? "calendar"
-          : ["CONFIRMED", "INVOICED"].includes(booking.state) && !invoiceComplete ? "invoice"
-            : "complete";
-  const nextActionHref =
-    nextAction === "review" ? "#booking-actions"
-      : nextAction === "payment" ? "#payment-candidates"
-        : nextAction === "calendar" ? "#booking-calendar-heading"
-          : "#documents-heading";
-  const workflow = booking.state === "REJECTED" || booking.state === "CANCELLED"
-    ? [booking.state]
-    : bookingProgress;
-  const currentStep = workflow.findIndex((state) => state === booking.state);
+  const needsAttention =
+    hasUnknownEstimateDelivery ||
+    quoteProcessingFailed ||
+    reserveInvoiceNeedsAttention ||
+    linkedEstimateNeedsRefresh ||
+    contact.status === "differs" ||
+    contact.status === "missing" ||
+    Boolean(booking.bankPaymentOperation && booking.bankPaymentOperation.status !== "COMPLETED") ||
+    googleCalendarSync.status === "pending" ||
+    googleCalendarSync.status === "failed" ||
+    (booking.state === "CONFIRMED" && confirmationMail === "failed");
+  const paymentOperationNeedsAttention = Boolean(
+    booking.bankPaymentOperation &&
+      ["UNKNOWN", "BLOCKED", "FAILED"].includes(booking.bankPaymentOperation.status),
+  );
+  const progressSteps = [
+    {
+      id: "quote",
+      status: hasUnknownEstimateDelivery || quoteProcessingFailed
+        ? "needsAttention"
+        : linkedEstimate?.sentAt || linkedEstimate?.delivery?.status === "ACCEPTED"
+          ? "done"
+          : "pending",
+    },
+    {
+      id: "payment",
+      status: paymentOperationNeedsAttention
+        ? "needsAttention"
+        : !["IN_REVIEW", "AWAITING_PAYMENT"].includes(booking.state)
+          ? "done"
+          : "pending",
+    },
+    {
+      id: "calendar",
+      status: googleCalendarSync.status === "failed"
+        ? "needsAttention"
+        : calendarComplete || ["CANCELLED", "REJECTED"].includes(booking.state)
+          ? "done"
+          : "pending",
+    },
+    {
+      id: "confirmationMail",
+      status: confirmationMail === "failed"
+        ? "needsAttention"
+        : confirmationMail === "sent"
+          ? "done"
+          : "pending",
+    },
+    {
+      id: "invoice",
+      status: reserveInvoiceNeedsAttention
+        ? "needsAttention"
+        : invoiceComplete
+          ? "done"
+          : "pending",
+    },
+  ] as const;
+  const showProgress = !["REJECTED", "CANCELLED"].includes(booking.state);
+  const canCancel =
+    ["AWAITING_PAYMENT", "CONFIRMED"].includes(booking.state) &&
+    (!booking.bankPaymentOperation || booking.bankPaymentOperation.status === "COMPLETED");
+  const hasMoreActions =
+    booking.state === "IN_REVIEW" ||
+    canResendQuote ||
+    showCalendarLink ||
+    canCancel;
 
   return (
     <ConsolePage className="gap-6">
@@ -194,7 +243,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         <Link href="/bookings" className="text-sm underline">
           {t("detail.back")}
         </Link>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-2">
             <h1 className="text-3xl font-semibold tracking-tight">{booking.customer.name}</h1>
             <p className="text-sm text-muted-foreground">
@@ -203,489 +252,490 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
               {" · "}{t(`board.${booking.boardType}`)}
             </p>
           </div>
-          <BookingStateBadge
-            state={booking.state}
-            label={t(`states.${booking.state}`)}
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <BookingStateBadge state={booking.state} label={t(`states.${booking.state}`)} />
+            {booking.state === "IN_REVIEW" ? (
+              <DecisionForm
+                action={approveBookingAction}
+                showQuoteProgress
+                bookingRequestId={booking.id}
+                expectedFrom="IN_REVIEW"
+                label={t("actions.approve")}
+              />
+            ) : null}
+            {booking.state === "AWAITING_PAYMENT" ? (
+              <Link
+                href="#payments-heading"
+                className="inline-flex min-h-10 items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {t("detail.openPayments")}
+              </Link>
+            ) : null}
+            {hasMoreActions ? (
+              <BookingMoreActions
+                label={t("detail.moreActions")}
+                title={t("detail.moreActions")}
+                description={t("detail.moreActionsDescription")}
+                closeLabel={t("detail.closeActions")}
+              >
+                {booking.state === "IN_REVIEW" && booking.documents.length === 0 ? (
+                  <section className="flex flex-col gap-3">
+                    <h3 className="text-sm font-semibold">{t("detail.stay")}</h3>
+                    <StayEditor
+                      action={updateBookingStayAction.bind(null, booking.id, booking.updatedAt.toISOString())}
+                      stay={{
+                        startDate: booking.startDate.toISOString().slice(0, 10),
+                        endDate: booking.endDate.toISOString().slice(0, 10),
+                        headcount: String(booking.headcount),
+                      }}
+                    />
+                  </section>
+                ) : null}
+                {canChangeCustomer ? (
+                  <section className="flex flex-col gap-3">
+                    <h3 className="text-sm font-semibold">{t("detail.customer")}</h3>
+                    <CustomerChange
+                      key={booking.customer.taxId}
+                      bookingRequestId={booking.id}
+                      lookupAction={findCustomerAction}
+                      changeAction={changeCustomerAction}
+                    />
+                  </section>
+                ) : null}
+                {estimates !== null ? (
+                  <section aria-labelledby="estimates-heading" className="flex flex-col gap-3">
+                    <h3 id="estimates-heading" className="text-sm font-semibold">
+                      {t("holdedEstimates.title")}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">{t("holdedEstimates.hint")}</p>
+                    {estimates.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">{t("holdedEstimates.none")}</p>
+                    ) : (
+                      <ul className="flex flex-col gap-2 text-sm">
+                        {estimates.map((estimate) => (
+                          <li
+                            key={estimate.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"
+                          >
+                            <span className="min-w-0">
+                              <span className="font-medium">
+                                {estimate.number ?? t("holdedEstimates.unnumbered")}
+                              </span>
+                              {estimate.description ? ` · ${estimate.description}` : ""}
+                              <span className="mt-1 block text-xs text-muted-foreground">
+                                {[estimate.date, cents(estimate.totalCents)].filter(Boolean).join(" · ")}
+                              </span>
+                            </span>
+                            <ContactSyncButton
+                              action={linkEstimateAction}
+                              bookingRequestId={booking.id}
+                              holdedId={estimate.id}
+                              label={t("holdedEstimates.link")}
+                              variant="secondary"
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                ) : null}
+                {canResendQuote && !quoteProcessingFailed ? (
+                  <section className="flex flex-col gap-3">
+                    <h3 className="text-sm font-semibold">{t("detail.documents")}</h3>
+                    <QuoteResendForm
+                      action={resendQuoteAction}
+                      bookingRequestId={booking.id}
+                      disabled={hasUnknownEstimateDelivery || linkedEstimate?.delivery?.status === "IN_FLIGHT"}
+                      label={t(!linkedEstimate ? "actions.generateQuote" : linkedEstimateUnsent ? "actions.sendQuote" : "actions.resendQuote")}
+                    />
+                  </section>
+                ) : null}
+                {showCalendarLink && calendar ? (
+                  <BookingCalendarPanel
+                    bookingRequestId={booking.id}
+                    locale={locale}
+                    canLink={booking.state === "CONFIRMED"}
+                    view={calendar}
+                  />
+                ) : null}
+                {booking.state === "IN_REVIEW" ? (
+                  <section className="flex flex-col gap-3 border-t pt-5">
+                    <h3 className="text-sm font-semibold">{t("detail.reviewActions")}</h3>
+                    <DecisionForm
+                      action={approveBookingWithoutEmailAction}
+                      showQuoteProgress
+                      bookingRequestId={booking.id}
+                      expectedFrom="IN_REVIEW"
+                      label={t("actions.approveWithoutEmail")}
+                      variant="secondary"
+                    />
+                    <DecisionForm
+                      action={rejectBookingAction}
+                      bookingRequestId={booking.id}
+                      expectedFrom="IN_REVIEW"
+                      label={t("actions.reject")}
+                      requiresReason
+                      variant="danger"
+                    />
+                  </section>
+                ) : null}
+                {canCancel ? (
+                  <section className="flex flex-col gap-3 border-t pt-5">
+                    <h3 className="text-sm font-semibold">{t("actions.cancel")}</h3>
+                    <DecisionForm
+                      action={cancelBookingAction}
+                      bookingRequestId={booking.id}
+                      label={t("actions.cancel")}
+                      requiresReason
+                      variant="danger"
+                    />
+                  </section>
+                ) : null}
+              </BookingMoreActions>
+            ) : null}
+          </div>
         </div>
       </header>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("detail.workflow.title")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ol aria-label={t("detail.workflow.title")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            {workflow.map((state, index) => {
-              const active = state === booking.state;
-              const complete = index < currentStep;
-              const Icon = complete ? Check : active ? Dot : Circle;
-              return (
-                <li
-                  key={state}
-                  aria-current={active ? "step" : undefined}
-                  className={`flex min-w-0 items-center gap-2 rounded-lg border p-3 text-sm ${
-                    active ? "border-primary bg-primary/5 font-medium" : "border-border"
-                  }`}
-                >
-                  <Icon aria-hidden="true" className={complete ? "size-4 shrink-0 text-primary" : "size-4 shrink-0 text-muted-foreground"} />
-                  <span>{t(`states.${state}`)}</span>
-                </li>
-              );
-            })}
-          </ol>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle>{t("detail.nextAction.title")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-3xl text-sm text-muted-foreground">
-            {t(`detail.nextAction.${nextAction}`)}
-          </p>
-          <Link
-            href={nextActionHref}
-            className="inline-flex min-h-10 items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            {t("detail.nextAction.open")}
-          </Link>
-        </CardContent>
-      </Card>
-
-      <nav
-        aria-label={t("detail.sectionNavigation.label")}
-        className="flex flex-wrap gap-2 border-b pb-3"
-      >
-        {[
-          ["summary", "#stay-heading"],
-          ...(showCalendarLink ? [["calendar", "#booking-calendar-heading"]] : []),
-          ["documents", "#documents-heading"],
-          ["payments", "#payments-heading"],
-          ["history", "#history-heading"],
-        ].map(([key, href]) => (
-          <Link
-            key={key}
-            href={href}
-            className="rounded-full px-3 py-1.5 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            {t(`detail.sectionNavigation.${key}`)}
-          </Link>
-        ))}
-      </nav>
-
-      <section aria-labelledby="stay-heading" className="flex flex-col gap-2">
-        <h2 id="stay-heading" className="text-lg font-medium">
-          {t("detail.stay")}
-        </h2>
-        <p className="text-sm">
-          {dateFormat.format(booking.startDate)} – {dateFormat.format(booking.endDate)},{" "}
-          {t("queue.people", { count: booking.headcount })},{" "}
-          {t(`board.${booking.boardType}`)}
-        </p>
-        {booking.state === "IN_REVIEW" && booking.documents.length === 0 ? (
-          <StayEditor
-            action={updateBookingStayAction.bind(null, booking.id, booking.updatedAt.toISOString())}
-            stay={{
-              startDate: booking.startDate.toISOString().slice(0, 10),
-              endDate: booking.endDate.toISOString().slice(0, 10),
-              headcount: String(booking.headcount),
-            }}
-          />
-        ) : null}
-      </section>
-
-      {calendar && showCalendarLink ? <BookingCalendarPanel bookingRequestId={booking.id} locale={locale} canLink={booking.state === "CONFIRMED"} view={calendar} /> : null}
-      {googleCalendarSync.status !== "none" ? (
-        <BookingCalendarSyncStatus
-          bookingRequestId={booking.id}
-          view={googleCalendarSync}
-          action={retryGoogleCalendarBookingAction}
-        />
-      ) : null}
-      {booking.state === "CONFIRMED" && confirmationMail === "failed" ? (
-        <ConfirmationMailStatus bookingRequestId={booking.id} action={resendConfirmationMailAction} />
-      ) : null}
-
-      <section aria-labelledby="customer-heading" className="flex flex-col gap-1">
-        <h2 id="customer-heading" className="text-lg font-medium">
-          {t("detail.customer")}
-        </h2>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-muted-foreground">{t("detail.taxId")}</dt>
-          <dd>{booking.customer.taxId}</dd>
-          <dt className="text-muted-foreground">{t("detail.email")}</dt>
-          <dd>{booking.customer.email}</dd>
-          {booking.customer.phone ? (
-            <>
-              <dt className="text-muted-foreground">{t("detail.phone")}</dt>
-              <dd>{booking.customer.phone}</dd>
-            </>
-          ) : null}
-          {booking.customer.addressLine ? (
-            <>
-              <dt className="text-muted-foreground">{t("detail.address")}</dt>
-              <dd>
-                {[
-                  booking.customer.addressLine,
-                  booking.customer.postalCode,
-                  booking.customer.city,
-                  booking.customer.province,
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
-              </dd>
-            </>
-          ) : null}
-        </dl>
-
-        <div className="flex flex-col gap-2 rounded-md border p-3 text-sm">
-          <p className="font-medium">{t("holdedContact.title")}</p>
-
-          {contact.status === "no_key" || contact.status === "unavailable" ? (
-            <p className="text-muted-foreground">{t(`holdedContact.${contact.status}`)}</p>
-          ) : null}
-
-          {contact.status === "missing" ? (
-            <>
-              <p className="text-muted-foreground">{t("holdedContact.missing")}</p>
-              <ContactSyncButton
-                action={createContactAction}
-                bookingRequestId={booking.id}
-                label={t("holdedContact.create")}
-              />
-            </>
-          ) : null}
-
-          {contact.status === "matches" ? (
-            <p className="text-green-700 dark:text-green-400">{t("holdedContact.matches")}</p>
-          ) : null}
-
-          {contact.status === "differs" ? (
-            <>
-              <p className="text-amber-700 dark:text-amber-400">{t("holdedContact.differs")}</p>
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="text-muted-foreground">
-                    <th scope="col" className="py-1">{t("holdedContact.field")}</th>
-                    <th scope="col" className="py-1">{t("holdedContact.ours")}</th>
-                    <th scope="col" className="py-1">{t("holdedContact.theirs")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {contact.differences.map((difference) => (
-                    <tr key={difference.field} className="border-t">
-                      <td className="py-1 text-muted-foreground">
-                        {t(`holdedContact.fields.${difference.field}`)}
-                      </td>
-                      <td className="py-1">{difference.ours ?? "—"}</td>
-                      <td className="py-1">{difference.theirs ?? "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <ContactSyncButton
-                action={updateContactAction}
-                bookingRequestId={booking.id}
-                label={t("holdedContact.update")}
-              />
-            </>
-          ) : null}
-        </div>
-
-        {canChangeCustomer ? (
-          <CustomerChange
-            // Remounting on a new customer clears the previous search.
-            key={booking.customer.taxId}
-            bookingRequestId={booking.id}
-            lookupAction={findCustomerAction}
-            changeAction={changeCustomerAction}
-          />
-        ) : null}
-      </section>
-
-      {estimates !== null ? (
-        <section aria-labelledby="estimates-heading" className="flex flex-col gap-2">
-          <h2 id="estimates-heading" className="text-lg font-medium">
-            {t("holdedEstimates.title")}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t("holdedEstimates.hint")}</p>
-
-          {estimates.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("holdedEstimates.none")}</p>
-          ) : (
-            <ul className="flex flex-col gap-2 text-sm">
-              {estimates.map((estimate) => (
-                <li
-                  key={estimate.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2"
-                >
-                  <span>
-                    <span className="font-medium">
-                      {estimate.number ?? t("holdedEstimates.unnumbered")}
-                    </span>
-                    {estimate.description ? ` · ${estimate.description}` : ""}
-                    <span className="mt-1 block text-xs text-muted-foreground">
-                      {[estimate.date, cents(estimate.totalCents)]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  </span>
+      {needsAttention ? (
+        <section aria-labelledby="attention-heading">
+          <Card className="border-amber-500/40 bg-amber-50/50 dark:bg-amber-950/10">
+            <CardHeader>
+              <CardTitle id="attention-heading" className="flex items-center gap-2">
+                <TriangleAlert className="size-4 text-amber-600" aria-hidden="true" />
+                {t("detail.attention")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              {hasUnknownEstimateDelivery ? (
+                <p role="alert" className="text-sm">{t("detail.deliveryUnknown")}</p>
+              ) : quoteProcessingFailed ? (
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <p role="alert" className="text-sm">{t("errors.quote_processing_failed")}</p>
+                  <QuoteResendForm
+                    action={resendQuoteAction}
+                    bookingRequestId={booking.id}
+                    disabled={linkedEstimate?.delivery?.status === "IN_FLIGHT"}
+                    showProcessingError={false}
+                    label={t(linkedEstimateUnsent ? "actions.sendQuote" : "actions.resendQuote")}
+                  />
+                </div>
+              ) : null}
+              {linkedEstimateNeedsRefresh ? (
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <p role="alert" className="text-sm">{t("detail.incompleteLinkedEstimate")}</p>
                   <ContactSyncButton
                     action={linkEstimateAction}
                     bookingRequestId={booking.id}
-                    holdedId={estimate.id}
-                    label={t("holdedEstimates.link")}
+                    holdedId={linkedEstimate.holdedId}
+                    label={t("detail.refreshLinkedEstimate")}
                     variant="secondary"
                   />
-                </li>
-              ))}
-            </ul>
-          )}
+                </div>
+              ) : null}
+              {reserveInvoiceNeedsAttention && reserveInvoiceStatus ? (
+                <p role="alert" className="text-sm">{t(`detail.${reserveInvoiceStatus}`)}</p>
+              ) : null}
+              {contact.status === "differs" || contact.status === "missing" ? (
+                <p role="status" className="text-sm">
+                  {t(`holdedContact.${contact.status}`)}{" "}
+                  <a href="#customer-heading" className="font-medium underline underline-offset-4">
+                    {t("detail.openCustomer")}
+                  </a>
+                </p>
+              ) : null}
+              {booking.bankPaymentOperation && booking.bankPaymentOperation.status !== "COMPLETED" ? (
+                <PaymentOperationStatus
+                  operation={booking.bankPaymentOperation}
+                  resumeAction={resumeBankPaymentAction}
+                />
+              ) : null}
+              {googleCalendarSync.status === "pending" || googleCalendarSync.status === "failed" ? (
+                <BookingCalendarSyncStatus
+                  bookingRequestId={booking.id}
+                  view={googleCalendarSync}
+                  action={retryGoogleCalendarBookingAction}
+                />
+              ) : null}
+              {booking.state === "CONFIRMED" && confirmationMail === "failed" ? (
+                <ConfirmationMailStatus bookingRequestId={booking.id} action={resendConfirmationMailAction} />
+              ) : null}
+            </CardContent>
+          </Card>
         </section>
       ) : null}
 
-      <section aria-labelledby="amounts-heading" className="flex flex-col gap-1">
-        <h2 id="amounts-heading" className="text-lg font-medium">
-          {t("detail.amounts")}
-        </h2>
-        {linkedEstimateNeedsRefresh ? (
-          <div className="flex flex-col items-start gap-2">
-            <p className="text-sm text-muted-foreground">
-              {t("detail.incompleteLinkedEstimate")}
-            </p>
-            <ContactSyncButton
-              action={linkEstimateAction}
-              bookingRequestId={booking.id}
-              holdedId={linkedEstimate.holdedId}
-              label={t("detail.refreshLinkedEstimate")}
-              variant="secondary"
-            />
-          </div>
-        ) : amountToConfirm === null ? (
-          <p className="text-sm text-muted-foreground">{t("detail.pendingQuote")}</p>
-        ) : (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-muted-foreground">{t("detail.advance")}</dt>
-            <dd>
-              {booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation && booking.advanceCents !== null ? (
-                <AdvanceEditor
-                  action={updateAdvanceAction}
-                  bookingRequestId={booking.id}
-                  amountLabel={cents(booking.advanceCents) ?? ""}
-                  defaultAmount={(booking.advanceCents / 100).toFixed(2)}
-                />
-              ) : (
-                cents(booking.advanceCents)
-              )}
-            </dd>
-            <dt className="text-muted-foreground">{t("detail.deposit")}</dt>
-            <dd>{cents(booking.depositCents)}</dd>
-            <dt className="text-muted-foreground">{t("detail.toConfirm")}</dt>
-            <dd className="font-medium">{cents(amountToConfirm)}</dd>
-            {booking.paymentDueAt ? (
-              <>
-                <dt className="text-muted-foreground">{t("detail.paymentDue")}</dt>
-                <dd>{dateFormat.format(booking.paymentDueAt)}</dd>
-              </>
-            ) : null}
-          </dl>
-        )}
-      </section>
-
-      {booking.bankPaymentOperation ? <PaymentOperationStatus operation={booking.bankPaymentOperation} resumeAction={resumeBankPaymentAction} /> : null}
-      {booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation ? (
-        <div id="payment-candidates">
-          <BookingPaymentCandidates
-            bookingRequestId={booking.id}
-            candidates={paymentCandidates}
-            confirmAction={confirmBookingPaymentCandidateAction}
-            dismissAction={dismissBookingPaymentCandidateAction}
-          />
-        </div>
-      ) : null}
-
-      <section aria-labelledby="documents-heading" className="flex flex-col gap-1">
-        <h2 id="documents-heading" className="text-lg font-medium">
-          {t("detail.documents")}
-        </h2>
-        {hasUnknownEstimateDelivery ? (
-          <p
-            role="alert"
-            className="flex items-start gap-2 rounded-md border border-amber-500/50 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100"
-          >
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            {t("detail.deliveryUnknown")}
-          </p>
-        ) : quoteProcessingFailed ? (
-          <p
-            role="alert"
-            className="flex items-start gap-2 rounded-md border border-amber-500/50 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100"
-          >
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            {t("errors.quote_processing_failed")}
-          </p>
-        ) : null}
-        {reserveInvoiceStatus ? (
-          <p
-            role={reserveInvoiceNeedsAttention ? "alert" : "status"}
-            className={
-              reserveInvoiceNeedsAttention
-                ? "flex items-start gap-2 rounded-md border border-amber-500/50 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100"
-                : "text-sm text-muted-foreground"
-            }
-          >
-            {reserveInvoiceNeedsAttention ? (
-              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            ) : null}
-            {t(`detail.${reserveInvoiceStatus}`)}
-          </p>
-        ) : null}
-        {booking.documents.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("detail.noDocuments")}</p>
-        ) : (
-          <ul className="text-sm">
-            {booking.documents.filter((document) => document.type === "ESTIMATE" || document.documentNumber).map((document) => (
-              <li key={document.id}>
-                {t(`documentTypes.${document.type}`)}
-                {document.type === "ESTIMATE" ? (
-                  <>
-                    {" · "}
-                    <Link
-                      href={`/contracts/${document.holdedId}`}
-                      className="hover:underline focus-visible:underline"
-                    >
-                      {document.documentNumber ?? t("detail.openEstimate")}
-                    </Link>
-                    {" · "}
-                    <a
-                      href={holdedEstimateUrl(document.holdedId)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-muted-foreground hover:underline focus-visible:underline"
-                    >
-                      {t("detail.openInHolded")}
-                      <ExternalLink className="size-3.5" aria-hidden="true" />
-                    </a>
-                  </>
-                ) : document.documentNumber ? (
-                  ` · ${document.documentNumber}`
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(17rem,0.8fr)]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <section id="payments-heading" aria-labelledby="payments-title">
+            <Card>
+              <CardHeader>
+                <CardTitle id="payments-title">{t("detail.payments")}</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-5">
+                {linkedEstimateNeedsRefresh ? null : amountToConfirm === null ? (
+                  <p className="text-sm text-muted-foreground">{t("detail.pendingQuote")}</p>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    <h3 className="text-sm font-medium">{t("detail.amounts")}</h3>
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                      <dt className="text-muted-foreground">{t("detail.advance")}</dt>
+                      <dd>
+                        {booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation && booking.advanceCents !== null ? (
+                          <AdvanceEditor
+                            action={updateAdvanceAction}
+                            bookingRequestId={booking.id}
+                            amountLabel={cents(booking.advanceCents) ?? ""}
+                            defaultAmount={(booking.advanceCents / 100).toFixed(2)}
+                          />
+                        ) : cents(booking.advanceCents)}
+                      </dd>
+                      <dt className="text-muted-foreground">{t("detail.deposit")}</dt>
+                      <dd>{cents(booking.depositCents)}</dd>
+                      <dt className="text-muted-foreground">{t("detail.toConfirm")}</dt>
+                      <dd className="font-medium">{cents(amountToConfirm)}</dd>
+                      {booking.paymentDueAt ? (
+                        <>
+                          <dt className="text-muted-foreground">{t("detail.paymentDue")}</dt>
+                          <dd>{dateFormat.format(booking.paymentDueAt)}</dd>
+                        </>
+                      ) : null}
+                    </dl>
+                  </div>
+                )}
+                {booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation ? (
+                  <BookingPaymentCandidates
+                    bookingRequestId={booking.id}
+                    candidates={paymentCandidates}
+                    confirmAction={confirmBookingPaymentCandidateAction}
+                    dismissAction={dismissBookingPaymentCandidateAction}
+                  />
                 ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-        {canResendQuote ? (
-          <QuoteResendForm
-            action={resendQuoteAction}
-            bookingRequestId={booking.id}
-            disabled={hasUnknownEstimateDelivery || linkedEstimate?.delivery?.status === "IN_FLIGHT"}
-            showProcessingError={!quoteProcessingFailed}
-            label={t(!linkedEstimate ? "actions.generateQuote" : linkedEstimateUnsent ? "actions.sendQuote" : "actions.resendQuote")}
-          />
-        ) : null}
-      </section>
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-medium">{t("detail.recordedPayments")}</h3>
+                  {booking.payments.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">{t("detail.noPayments")}</p>
+                  ) : (
+                    <ul className="divide-y text-sm">
+                      {booking.payments.map((payment) => (
+                        <li key={payment.id} className="py-2 first:pt-0 last:pb-0">
+                          {cents(payment.amountCents)} · {dateFormat.format(payment.receivedAt)}
+                          {payment.reference ? ` · ${payment.reference}` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                {booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation ? (
+                  <details className="rounded-lg border p-3">
+                    <summary className="cursor-pointer text-sm font-medium">{t("actions.recordPayment")}</summary>
+                    <div className="mt-4">
+                      <PaymentForm action={recordPaymentAction} bookingRequestId={booking.id} />
+                    </div>
+                  </details>
+                ) : null}
+              </CardContent>
+            </Card>
+          </section>
 
-      <section aria-labelledby="payments-heading" className="flex flex-col gap-1">
-        <h2 id="payments-heading" className="text-lg font-medium">
-          {t("detail.payments")}
-        </h2>
-        {booking.payments.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("detail.noPayments")}</p>
-        ) : (
-          <ul className="text-sm">
-            {booking.payments.map((payment) => (
-              <li key={payment.id}>
-                {cents(payment.amountCents)} · {dateFormat.format(payment.receivedAt)}
-                {payment.reference ? ` · ${payment.reference}` : ""}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          <section id="documents-heading" aria-labelledby="documents-title">
+            <Card>
+              <CardHeader>
+                <CardTitle id="documents-title">{t("detail.documents")}</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                {booking.documents.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t("detail.noDocuments")}</p>
+                ) : (
+                  <ul className="divide-y text-sm">
+                    {booking.documents.filter((document) => document.type === "ESTIMATE" || document.documentNumber).map((document) => (
+                      <li key={document.id} className="flex flex-wrap items-center gap-2 py-3 first:pt-0 last:pb-0">
+                        <span className="font-medium">{t(`documentTypes.${document.type}`)}</span>
+                        {document.type === "ESTIMATE" ? (
+                          <>
+                            <Link
+                              href={`/contracts/${document.holdedId}`}
+                              className="hover:underline focus-visible:underline"
+                            >
+                              {document.documentNumber ?? t("detail.openEstimate")}
+                            </Link>
+                            <a
+                              href={holdedEstimateUrl(document.holdedId)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-muted-foreground hover:underline focus-visible:underline"
+                            >
+                              {t("detail.openInHolded")}
+                              <ExternalLink className="size-3.5" aria-hidden="true" />
+                            </a>
+                          </>
+                        ) : document.documentNumber ? (
+                          <span>{document.documentNumber}</span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {reserveInvoiceStatus && !reserveInvoiceNeedsAttention ? (
+                  <p role="status" className="text-sm text-muted-foreground">{t(`detail.${reserveInvoiceStatus}`)}</p>
+                ) : null}
+              </CardContent>
+            </Card>
+          </section>
 
-      <section id="booking-actions" aria-labelledby="actions-heading" className="flex flex-col gap-4">
-        <h2 id="actions-heading" className="sr-only">
-          {t("detail.title")}
-        </h2>
-
-        {booking.state === "IN_REVIEW" ? (
-          <DecisionForm
-            action={approveBookingAction}
-            showQuoteProgress
-            bookingRequestId={booking.id}
-            expectedFrom="IN_REVIEW"
-            label={t("actions.approve")}
-          />
-        ) : null}
-
-        {booking.state === "IN_REVIEW" ? (
-          <DecisionForm
-            action={approveBookingWithoutEmailAction}
-            showQuoteProgress
-            bookingRequestId={booking.id}
-            expectedFrom="IN_REVIEW"
-            label={t("actions.approveWithoutEmail")}
-            variant="secondary"
-          />
-        ) : null}
-
-        {booking.state === "IN_REVIEW" ? (
-          <DecisionForm
-            action={rejectBookingAction}
-            bookingRequestId={booking.id}
-            expectedFrom={booking.state}
-            label={t("actions.reject")}
-            requiresReason
-            variant="danger"
-          />
-        ) : null}
-
-        {booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation ? (
-          <PaymentForm action={recordPaymentAction} bookingRequestId={booking.id} />
-        ) : null}
-
-        {["AWAITING_PAYMENT", "CONFIRMED"].includes(booking.state) &&
-          (!booking.bankPaymentOperation || booking.bankPaymentOperation.status === "COMPLETED") ? (
-          <details className="rounded-lg border p-4">
-            <summary className="cursor-pointer text-sm font-medium">{t("detail.moreActions")}</summary>
-            <div className="mt-4 max-w-md">
-              <DecisionForm
-                action={cancelBookingAction}
-                bookingRequestId={booking.id}
-                label={t("actions.cancel")}
-                requiresReason
-                variant="danger"
+          <Card>
+            <CardContent className="pt-4">
+              <BookingHistory
+                operations={[
+                  ...booking.operationEvents.map((event) => ({
+                    id: event.id, type: event.type, failureCode: event.failureCode,
+                    createdAt: event.createdAt.toISOString(), timeLabel: dateTimeFormat.format(event.createdAt),
+                    actorLabel: event.actor?.name ?? null,
+                  })),
+                  ...(calendarCreation ? [{
+                    id: `google-calendar:${calendarCreation.id}`, type: "GOOGLE_CALENDAR_EVENT_CREATED",
+                    createdAt: calendarCreation.createdAt.toISOString(), timeLabel: dateTimeFormat.format(calendarCreation.createdAt),
+                    actorLabel: calendarCreation.actor?.name ?? calendarCreation.actor?.email ?? null, failureCode: null,
+                  }] : []),
+                ]}
+                lifecycle={booking.auditEvents.map((event) => ({
+                  id: event.id, toState: event.toState, reason: event.reason,
+                  createdAt: event.createdAt.toISOString(), timeLabel: dateTimeFormat.format(event.createdAt),
+                  actorLabel: event.actor?.name ?? event.actor?.email ?? (
+                    event.fromState === "EXPIRED" && event.toState === "AWAITING_PAYMENT"
+                      ? t("detail.expiryRetired")
+                      : t("detail.systemActor")
+                  ),
+                }))}
               />
-            </div>
-          </details>
-        ) : null}
-      </section>
+            </CardContent>
+          </Card>
+        </div>
 
-      <BookingHistory
-        operations={[
-          ...booking.operationEvents.map((event) => ({
-            id: event.id, type: event.type, failureCode: event.failureCode,
-            createdAt: event.createdAt.toISOString(), timeLabel: dateTimeFormat.format(event.createdAt),
-            actorLabel: event.actor?.name ?? null,
-          })),
-          ...(calendarCreation ? [{
-            id: `google-calendar:${calendarCreation.id}`, type: "GOOGLE_CALENDAR_EVENT_CREATED",
-            createdAt: calendarCreation.createdAt.toISOString(), timeLabel: dateTimeFormat.format(calendarCreation.createdAt),
-            actorLabel: calendarCreation.actor?.name ?? calendarCreation.actor?.email ?? null, failureCode: null,
-          }] : []),
-        ]}
-        lifecycle={booking.auditEvents.map((event) => ({
-          id: event.id, toState: event.toState, reason: event.reason,
-          createdAt: event.createdAt.toISOString(), timeLabel: dateTimeFormat.format(event.createdAt),
-          actorLabel: event.actor?.name ?? event.actor?.email ?? (
-            event.fromState === "EXPIRED" && event.toState === "AWAITING_PAYMENT"
-              ? t("detail.expiryRetired")
-              : t("detail.systemActor")
-          ),
-        }))}
-      />
+        <aside className="flex min-w-0 flex-col gap-6">
+          {showProgress ? (
+            <section aria-labelledby="progress-heading">
+              <Card>
+                <CardHeader>
+                  <CardTitle id="progress-heading">{t("detail.progress.title")}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ol aria-label={t("detail.progress.title")} className="flex flex-col gap-3">
+                    {progressSteps.map((step) => (
+                      <li key={step.id} className="flex items-center justify-between gap-3 text-sm">
+                        <span className="flex min-w-0 items-center gap-2">
+                          {step.status === "done" ? (
+                            <Check className="size-4 shrink-0 text-green-700 dark:text-green-400" aria-hidden="true" />
+                          ) : step.status === "needsAttention" ? (
+                            <TriangleAlert className="size-4 shrink-0 text-amber-600" aria-hidden="true" />
+                          ) : (
+                            <Circle className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                          )}
+                          <span className="truncate">{t(`detail.progress.${step.id}`)}</span>
+                        </span>
+                        <span className={
+                          step.status === "done"
+                            ? "shrink-0 text-xs text-green-700 dark:text-green-400"
+                            : step.status === "needsAttention"
+                              ? "shrink-0 text-xs text-amber-700 dark:text-amber-400"
+                              : "shrink-0 text-xs text-muted-foreground"
+                        }>
+                          {t(`detail.progress.${step.status}`)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </CardContent>
+              </Card>
+            </section>
+          ) : null}
+
+          <section id="customer-heading" aria-labelledby="customer-title">
+            <Card>
+              <CardHeader>
+                <CardTitle id="customer-title">{t("detail.customer")}</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+                  <dt className="text-muted-foreground">{t("detail.taxId")}</dt>
+                  <dd className="break-words">{booking.customer.taxId}</dd>
+                  <dt className="text-muted-foreground">{t("detail.email")}</dt>
+                  <dd className="break-all">{booking.customer.email}</dd>
+                  {booking.customer.phone ? (
+                    <>
+                      <dt className="text-muted-foreground">{t("detail.phone")}</dt>
+                      <dd>{booking.customer.phone}</dd>
+                    </>
+                  ) : null}
+                  {booking.customer.addressLine ? (
+                    <>
+                      <dt className="text-muted-foreground">{t("detail.address")}</dt>
+                      <dd className="break-words">
+                        {[
+                          booking.customer.addressLine,
+                          booking.customer.postalCode,
+                          booking.customer.city,
+                          booking.customer.province,
+                        ].filter(Boolean).join(", ")}
+                      </dd>
+                    </>
+                  ) : null}
+                </dl>
+                <div className="flex flex-col gap-2 border-t pt-3 text-sm">
+                  <p className="font-medium">{t("holdedContact.title")}</p>
+                  {contact.status === "no_key" || contact.status === "unavailable" ? (
+                    <p className="text-muted-foreground">{t(`holdedContact.${contact.status}`)}</p>
+                  ) : null}
+                  {contact.status === "missing" ? (
+                    <>
+                      <ContactSyncButton
+                        action={createContactAction}
+                        bookingRequestId={booking.id}
+                        label={t("holdedContact.create")}
+                      />
+                    </>
+                  ) : null}
+                  {contact.status === "matches" ? (
+                    <p className="text-green-700 dark:text-green-400">{t("holdedContact.matches")}</p>
+                  ) : null}
+                  {contact.status === "differs" ? (
+                    <>
+                      <details className="rounded-md border p-3">
+                        <summary className="cursor-pointer font-medium">{t("holdedContact.showDifferences")}</summary>
+                        <div className="mt-3 flex flex-col gap-3">
+                          <table className="w-full text-left text-xs">
+                            <thead>
+                              <tr className="text-muted-foreground">
+                                <th scope="col" className="py-1">{t("holdedContact.field")}</th>
+                                <th scope="col" className="py-1">{t("holdedContact.ours")}</th>
+                                <th scope="col" className="py-1">{t("holdedContact.theirs")}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {contact.differences.map((difference) => (
+                                <tr key={difference.field} className="border-t">
+                                  <td className="py-1 text-muted-foreground">{t(`holdedContact.fields.${difference.field}`)}</td>
+                                  <td className="py-1">{difference.ours ?? "—"}</td>
+                                  <td className="py-1">{difference.theirs ?? "—"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                          <ContactSyncButton
+                            action={updateContactAction}
+                            bookingRequestId={booking.id}
+                            label={t("holdedContact.update")}
+                          />
+                        </div>
+                      </details>
+                    </>
+                  ) : null}
+                </div>
+              </CardContent>
+            </Card>
+          </section>
+        </aside>
+      </div>
     </ConsolePage>
   );
 }
