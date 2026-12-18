@@ -288,10 +288,17 @@ describe("booking detail estimate delivery warning", () => {
     expect(current).toHaveTextContent(lifecycle.current);
     const rejected = within(states).getByText(messages.Bookings.states.REJECTED);
     expect(rejected).not.toHaveAttribute("aria-current");
+    const user = userEvent.setup();
     const explanation = within(states).getByText(lifecycle.descriptions.REJECTED);
     expect(explanation).not.toBeVisible();
-    await userEvent.click(rejected);
+    await user.hover(rejected);
     expect(explanation).toBeVisible();
+    await user.unhover(rejected);
+    expect(explanation).not.toBeVisible();
+    await user.click(rejected);
+    await user.unhover(rejected);
+    expect(explanation).toBeVisible();
+    expect(rejected).toHaveAttribute("aria-expanded", "true");
     expect(current).toHaveAttribute("aria-current", "step");
 
     const progress = within(within(progressCard).getByRole("list", { name: progressLabels.title }));

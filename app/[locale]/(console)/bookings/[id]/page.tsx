@@ -38,6 +38,7 @@ import { resendQuoteAction } from "@/modules/booking/actions/quotes";
 import { AdvanceEditor, DecisionForm, PaymentForm, QuoteResendForm } from "@/modules/booking/components/decision-forms";
 import { StayEditor } from "@/modules/booking/components/stay-editor";
 import { BookingHistory } from "@/modules/booking/components/history";
+import { BookingLifecycleStates } from "@/modules/booking/components/lifecycle-states";
 import { inspectCustomerContact } from "@/modules/booking/services/contact-sync";
 import { estimateNamesStay } from "@/modules/booking/services/contracts";
 import { getBookingDetail } from "@/modules/booking/services/queries";
@@ -473,25 +474,16 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
               <CardTitle id="progress-heading">{t("detail.progress.title")}</CardTitle>
             </CardHeader>
             <CardContent>
-              <ul aria-label={t("detail.lifecycle.title")} className="flex flex-col gap-1">
-                {Object.values(BookingState).map((state) => {
-                  const current = state === booking.state;
-                  return (
-                    <li key={state}>
-                      <details name="booking-lifecycle" className="rounded-md border">
-                        <summary
-                          aria-current={current ? "step" : undefined}
-                          className="min-h-9 cursor-pointer rounded-md px-3 py-2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=step]:bg-accent aria-[current=step]:font-semibold aria-[current=step]:text-accent-foreground"
-                        >
-                          {" "}{t(`states.${state}`)}
-                          {current ? <span className="ml-2 text-xs">{t("detail.lifecycle.current")}</span> : null}
-                        </summary>
-                        <p className="px-3 py-2 text-muted-foreground">{t(`detail.lifecycle.descriptions.${state}`)}</p>
-                      </details>
-                    </li>
-                  );
-                })}
-              </ul>
+              <BookingLifecycleStates
+                title={t("detail.lifecycle.title")}
+                currentLabel={t("detail.lifecycle.current")}
+                items={Object.values(BookingState).map((state) => ({
+                  state,
+                  label: t(`states.${state}`),
+                  description: t(`detail.lifecycle.descriptions.${state}`),
+                  current: state === booking.state,
+                }))}
+              />
             </CardContent>
             {showProgressChecklist ? (
               <CardContent className="border-t pt-4">

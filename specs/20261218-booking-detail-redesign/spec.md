@@ -17,7 +17,8 @@ problems are not collected in one place.
 - Collect actionable failures and uncertain external outcomes in one attention area.
 - Place the progress and customer cards before payments, documents, and history. Show quote,
   payment, calendar, confirmation email, and invoice progress together.
-- Show all active lifecycle states, mark the current one, and explain each state on demand.
+- Show all active lifecycle states, mark the current one, and explain each state on hover
+  or click/keyboard activation.
   Opening a state description is informational and does not change the booking.
 - Group money, documents, and customer data into compact cards; keep the history focused on the
   five latest events and allow older events to be expanded.

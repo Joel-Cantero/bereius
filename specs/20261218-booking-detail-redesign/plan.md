@@ -24,7 +24,8 @@ components; change only their composition and supporting presentation.
 ## Design Decisions
 
 1. The stay summary appears once in the header. The progress card lists all current lifecycle
-   states with native disclosures for localized descriptions and marks the actual state.
+   states with localized descriptions that open on mouse hover and stay open on click or
+   keyboard activation, and marks the actual state.
    The operational checklist remains separate from those explanations.
 2. A small client-side dialog wrapper hosts secondary forms and maintenance controls, while the
    state-specific primary action remains immediately available.
