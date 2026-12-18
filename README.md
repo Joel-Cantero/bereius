@@ -25,6 +25,7 @@ existing users sign in directly. Use `aws amplifygen3 local run` after
 `pnpm install --frozen-lockfile` and `pnpm db:generate`. Set the normal project,
 branding, `NEXTAUTH_URL` and `AUTH_SECRET` variables, but **omit `DATABASE_URL`**
 in Amplify. [`branding.ts`](./branding.ts) defines the Amplify color and logo;
+regenerate [`app/favicon.ico`](./app/favicon.ico) from the logo SVG when replacing it.
 Docker still uses `BRAND_COLOR`. The platform supplies the backend URL and publishable key. Never put
 the relay password in a file. Set `NEXTAUTH_URL` to the exact environment URL.
 Docker remains on the existing login and PostgreSQL path.
