@@ -7,6 +7,7 @@ import {
   getClientIdentifier,
   getRequestId,
   isCanonicalRequestOrigin,
+  resolveTrustedRequestOrigin,
 } from "@/lib/request-context";
 
 describe("request context", () => {
@@ -21,6 +22,29 @@ describe("request context", () => {
     expect(isCanonicalRequestOrigin(request("other.test", "example.test"), origin)).toBe(false);
     expect(isCanonicalRequestOrigin(request("example.test", "other.test"), origin)).toBe(false);
   });
+  it("trusts only the platform-forwarded viewer host on hosted Amplify", () => {
+    vi.stubEnv("AMPLIFY_BACKEND_URL", "https://backend.example.test");
+    vi.stubEnv("AMPLIFY_BACKEND_BRANCH_ARN", "synthetic");
+    const request = (url: string, forwarded: string) => new Request(url, {
+      headers: { host: "internal.compute.test", "x-forwarded-host": forwarded },
+    });
+    expect(resolveTrustedRequestOrigin(request("https://bereius.example.test/api", "bereius.example.test"), "")?.origin)
+      .toBe("https://bereius.example.test");
+    expect(resolveTrustedRequestOrigin(request("https://bereius.example.test/api", "other.test"), "")).toBeNull();
+    expect(resolveTrustedRequestOrigin(request("http://bereius.example.test/api", "bereius.example.test"), "")).toBeNull();
+    expect(resolveTrustedRequestOrigin(
+      request("https://bereius.example.test/api", "bereius.example.test"), "https://canonical.example.test",
+    )).toBeNull();
+  });
+
+  it("allows only loopback origins for local Amplify and nothing when unconfigured", () => {
+    const request = (url: string) => new Request(url, { headers: { host: new URL(url).host } });
+    expect(resolveTrustedRequestOrigin(request("http://localhost:3000/api"), "")).toBeNull();
+    vi.stubEnv("AMPLIFY_BACKEND_URL", "http://localhost:3002");
+    expect(resolveTrustedRequestOrigin(request("http://localhost:3000/api"), "")?.origin).toBe("http://localhost:3000");
+    expect(resolveTrustedRequestOrigin(request("http://example.test/api"), "")).toBeNull();
+  });
+
   it("keeps a valid incoming request id", () => {
     const request = new Request("https://example.test/api/health", {
       headers: { "x-request-id": "edge-01:request_42" },

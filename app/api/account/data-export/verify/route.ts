@@ -1,10 +1,11 @@
 import { NextRequest } from "next/server";
 
 import { getEnv } from "@/lib/env";
+import { readRequestSessionToken } from "@/lib/session";
 import { getRequestLogger } from "@/lib/logger";
 import {
   getClientIdentifier,
-  isCanonicalRequestOrigin,
+  resolveTrustedRequestOrigin,
 } from "@/lib/request-context";
 import {
   consumePersonalDataExportConfirmationClientLimit,
@@ -16,7 +17,6 @@ import {
 } from "@/modules/account/data-export/schema";
 import { verifyPersonalDataExport } from "@/modules/account/data-export/service";
 import type { PersonalDataExportVerificationResult } from "@/modules/account/data-export/types";
-import { readAccountSessionToken } from "@/modules/account/session";
 import type { AccountLocale } from "@/modules/account/types";
 
 const ROUTE = "/api/account/data-export/verify";
@@ -44,7 +44,7 @@ function redirectToState(
 export async function GET(request: NextRequest) {
   const startedAt = Date.now();
   const env = getEnv();
-  const canonical = new URL(env.NEXTAUTH_URL);
+  const canonical = resolveTrustedRequestOrigin(request, env.NEXTAUTH_URL);
   const log = getRequestLogger(request, { route: ROUTE });
 
   function logOutcome(
@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  if (!isCanonicalRequestOrigin(request, canonical)) {
+  if (!canonical) {
     logOutcome("warn", "confirmation_rejected");
     return Response.json(
       { status: "misdirected_request" },
@@ -94,7 +94,7 @@ export async function GET(request: NextRequest) {
 
   const result: PersonalDataExportVerificationResult = await verifyPersonalDataExport({
     rawToken: callback.rawToken,
-    sessionToken: readAccountSessionToken(request.headers.get("cookie")),
+    sessionToken: await readRequestSessionToken(request.headers.get("cookie")),
     fallbackLocale: callback.locale,
   }).catch(() => ({ status: "invalid" as const, locale: callback.locale }));
   logOutcome(

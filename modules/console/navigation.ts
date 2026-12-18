@@ -1,6 +1,5 @@
 import "server-only";
 
-import { getServerSession } from "next-auth";
 import { getTranslations } from "next-intl/server";
 
 import type {
@@ -9,7 +8,7 @@ import type {
   ConsoleUser,
 } from "@/modules/console/sections";
 import { getPathname } from "@/i18n/navigation";
-import { authOptions } from "@/lib/auth";
+import { getCurrentSession } from "@/lib/session";
 import { getProfileInitials } from "@/modules/account/initials";
 import { requireBookingActor } from "@/modules/booking/authorization";
 
@@ -33,7 +32,7 @@ export async function buildConsoleNavigation(
   if (!actor) return null;
 
   const t = await getTranslations({ locale, namespace: "Console" });
-  const session = await getServerSession(authOptions);
+  const session = await getCurrentSession();
   const email = session?.user?.email ?? "";
 
   const userLinks: ConsoleLink[] = [

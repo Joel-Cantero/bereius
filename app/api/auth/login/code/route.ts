@@ -12,7 +12,7 @@ import { getEnv } from "@/lib/env";
 import { getRequestLogger } from "@/lib/logger";
 import {
   getClientIdentifier,
-  isCanonicalRequestOrigin,
+  resolveTrustedRequestOrigin,
 } from "@/lib/request-context";
 import { consumeSharedRateLimit } from "@/lib/shared-rate-limit";
 import { hashLoginCode, loginCodeHashesMatch } from "@/modules/login/code-token";
@@ -73,8 +73,8 @@ export async function POST(request: NextRequest) {
     return Response.json({ status: "unavailable" }, { status: 503 });
   }
 
-  const canonical = new URL(env.NEXTAUTH_URL);
-  if (!isCanonicalRequestOrigin(request, canonical)) {
+  const canonical = resolveTrustedRequestOrigin(request, env.NEXTAUTH_URL);
+  if (!canonical) {
     return Response.json({ status: "misdirected_request" }, { status: 421 });
   }
 

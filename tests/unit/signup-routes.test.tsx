@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   }),
 }));
 
+vi.mock("server-only", () => ({}));
 vi.mock("next-auth", () => ({
   getServerSession: mocks.getServerSession,
 }));

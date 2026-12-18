@@ -63,6 +63,34 @@ describe("validateEnv", () => {
     });
   });
 
+  it("needs only the auth secret on hosted Amplify", () => {
+    delete process.env.BRAND_COLOR;
+    delete process.env.SUPPORT_EMAIL;
+    process.env.AMPLIFY_BACKEND_URL = "https://backend.example.test";
+    process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY = "fixture-publishable-key";
+    process.env.AUTH_SECRET = "test-auth-secret-at-least-32-chars-long";
+
+    expect(validateEnv(process.env)).toMatchObject({
+      PROJECT_NAME: "bereius",
+      BRAND: {
+        productName: "bereius",
+        canonicalOrigin: "https://bereius.berea.cat",
+        primaryColor: "#679436",
+        supportEmail: "hola@berea.cat",
+      },
+    });
+  });
+
+  it("requires the canonical auth URL for self-hosted installs", () => {
+    process.env.PROJECT_NAME = "test-app";
+    process.env.DATABASE_URL = "postgresql://user:pass@localhost:5432/app";
+    process.env.AUTH_SECRET = "test-auth-secret-at-least-32-chars-long";
+    process.env.BRAND_COLOR = "#123456";
+    process.env.SUPPORT_EMAIL = "support@example.test";
+
+    expect(() => validateEnv(process.env)).toThrow(/NEXTAUTH_URL/);
+  });
+
   it("rejects a canonical auth URL with a path", () => {
     process.env.PROJECT_NAME = "test-app";
     process.env.DATABASE_URL = "postgresql://user:pass@localhost:5432/app";

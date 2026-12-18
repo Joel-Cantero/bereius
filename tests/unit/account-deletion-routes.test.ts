@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   validateAuthCsrfToken: vi.fn(),
   isCanonicalRequestOrigin: vi.fn(),
   getClientIdentifier: vi.fn(() => "203.0.113.70"),
-  readAccountSessionToken: vi.fn(() => "session-token"),
+  readAccountSessionToken: vi.fn<(cookie?: string | null) => string | null>(() => "session-token"),
   issueAccountDeletionReauthentication: vi.fn(),
   deleteCurrentAccount: vi.fn(),
   loggerInfo: vi.fn(),
@@ -29,12 +29,17 @@ vi.mock("@/lib/auth-csrf", () => ({
 vi.mock("@/lib/request-context", () => ({
   isCanonicalRequestOrigin: mocks.isCanonicalRequestOrigin,
   getClientIdentifier: mocks.getClientIdentifier,
+  resolveTrustedRequestOrigin: (request: Request, configured: string) =>
+    mocks.isCanonicalRequestOrigin(request, new URL(configured)) ? new URL(configured) : null,
 }));
 vi.mock("@/lib/shared-rate-limit", () => ({
   consumeSharedRateLimit: mocks.consumeSharedRateLimit,
 }));
 vi.mock("@/lib/logger", () => ({
   getRequestLogger: () => ({ info: mocks.loggerInfo, warn: mocks.loggerWarn }),
+}));
+vi.mock("@/lib/session", () => ({
+  readRequestSessionToken: async (cookie: string | null) => mocks.readAccountSessionToken(cookie),
 }));
 vi.mock("@/modules/account/deletion/session", () => ({
   readAccountSessionToken: mocks.readAccountSessionToken,

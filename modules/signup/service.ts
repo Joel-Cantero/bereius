@@ -206,7 +206,7 @@ export async function processSignup(
 ): Promise<SignupLifecycleResult> {
   const startedAt = Date.now();
   const env = getEnv();
-  const origin = new URL(env.NEXTAUTH_URL).origin;
+  const origin = new URL(env.NEXTAUTH_URL ?? env.BRAND.canonicalOrigin).origin;
   let issuance: IssuanceResult;
 
   try {

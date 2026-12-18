@@ -3,10 +3,9 @@
 import "server-only";
 
 import { z } from "zod";
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
-import { authOptions } from "@/lib/auth";
+import { getCurrentSession } from "@/lib/session";
 import {
   ProfileSubmissionError,
   parseProfileFormEntries,
@@ -69,7 +68,7 @@ export async function updateProfile(
   entries: unknown,
 ): Promise<ProfileActionState> {
   const locale = localeSchema.parse(localeInput);
-  const session = await getServerSession(authOptions);
+  const session = await getCurrentSession();
   const sessionUserId = getSessionUserId(session);
   if (!sessionUserId) {
     redirect(getLoginPath(locale));

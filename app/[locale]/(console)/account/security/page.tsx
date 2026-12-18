@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { redirect } from "next/navigation";
 
@@ -7,7 +6,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ConsolePage } from "@/components/console-page";
 import { noIndexMetadata } from "@/lib/seo";
 import { AccountNavigation } from "@/modules/account/components/account-navigation";
-import { readAccountSessionToken } from "@/modules/account/session";
+import { readCurrentSessionToken } from "@/lib/session";
 import { SecuritySessionHeading } from "@/modules/account/security/components/security-session-heading";
 import { SecuritySessionList } from "@/modules/account/security/components/security-session-list";
 import {
@@ -40,8 +39,7 @@ export default async function AccountSecurityPage({
 }: AccountSecurityPageProps) {
   const locale = parseLoginLocale((await params).locale);
   setRequestLocale(locale);
-  const cookieStore = await cookies();
-  const sessionToken = readAccountSessionToken(cookieStore.toString());
+  const sessionToken = await readCurrentSessionToken();
 
   if (!sessionToken) redirect(getAccountSecurityLoginPath(locale));
 

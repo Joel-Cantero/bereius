@@ -2,12 +2,16 @@ import { NextRequest } from "next/server";
 import NextAuth from "next-auth";
 
 import { authOptions } from "@/lib/auth";
-import { validateAuthCsrfToken } from "@/lib/auth-csrf";
+import { issueAuthCsrfToken, validateAuthCsrfToken } from "@/lib/auth-csrf";
 import { getAuthEmailAddressRateLimitKey } from "@/lib/auth-email-rate-limit";
 import { getEnv } from "@/lib/env";
 import { getRequestLogger } from "@/lib/logger";
 import { getProviderAvailability } from "@/lib/provider-availability";
-import { getClientIdentifier } from "@/lib/request-context";
+import {
+	getClientIdentifier,
+	resolveTrustedRequestOrigin,
+} from "@/lib/request-context";
+import { getCurrentSession } from "@/lib/session";
 import { consumeSharedRateLimit } from "@/lib/shared-rate-limit";
 import { getAccountDeletionVerificationAuthorization } from "@/modules/account/deletion/verification-context";
 import { parseLoginEmail } from "@/modules/login/schema";
@@ -26,14 +30,42 @@ async function authHandler(request: NextRequest, context: AuthRouteContext) {
 	return await NextAuth(request, context, authOptions);
 }
 
+/**
+ * Hosted installs sign in through Amplify, so NextAuth serves no routes there;
+ * the session status and CSRF token the product reads are served natively.
+ */
+async function amplifyAuthResponse(request: NextRequest, nextauth: string[]) {
+	const env = getEnv();
+	if (!env.AMPLIFY) return null;
+	const route = request.method === "GET" ? nextauth.join("/") : null;
+	if (route === "session") {
+		const session = await getCurrentSession();
+		return Response.json(session ?? {}, {
+			headers: { "Cache-Control": "private, no-store" },
+		});
+	}
+	if (route !== "csrf") {
+		return Response.json({ status: "unavailable" }, { status: 404 });
+	}
+	const origin = resolveTrustedRequestOrigin(request, env.NEXTAUTH_URL);
+	if (!origin) return Response.json({ status: "forbidden" }, { status: 403 });
+	const { csrfToken, setCookie } = issueAuthCsrfToken({
+		cookieHeader: request.headers.get("cookie") ?? undefined,
+		secret: env.AUTH_SECRET,
+		secure: origin.protocol === "https:",
+	});
+	const headers = new Headers({ "Cache-Control": "no-store" });
+	if (setCookie) headers.append("Set-Cookie", setCookie);
+	return Response.json({ csrfToken }, { headers });
+}
+
 async function rejectUnauthorizedInternalProvider(
 	request: NextRequest,
 	context: AuthRouteContext,
 ) {
 	const { nextauth = [] } = await context.params;
-	if (nextauth[1] === "email" && getEnv().AMPLIFY) {
-		return Response.json({ status: "unavailable" }, { status: 404 });
-	}
+	const amplifyResponse = await amplifyAuthResponse(request, nextauth);
+	if (amplifyResponse) return amplifyResponse;
 	if (nextauth[1] === "signup") {
 		if (nextauth[0] === "callback" && getSignupActivationAuthorization()) {
 			return null;

@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { routing } from "@/i18n/routing";
 import {
   createRequestId,
-  isCanonicalRequestOrigin,
+  resolveTrustedRequestOrigin,
   REQUEST_ID_HEADER,
 } from "@/lib/request-context";
 
@@ -21,6 +21,7 @@ export function createNonce(): string {
 }
 
 function hasSecureCanonicalOrigin() {
+  if (!process.env.NEXTAUTH_URL && process.env.AMPLIFY_BACKEND_BRANCH_ARN) return true;
   try {
     return new URL(process.env.NEXTAUTH_URL ?? "").protocol === "https:";
   } catch {
@@ -77,10 +78,16 @@ export default function proxy(request: NextRequest) {
     request.nextUrl.pathname === "/api/signup" ||
     request.nextUrl.pathname.startsWith("/api/signup/");
   if (requiresCanonicalOrigin) {
-    let canonicalUrl: URL;
-    try {
-      canonicalUrl = new URL(process.env.NEXTAUTH_URL ?? "");
-    } catch {
+    const configuredOrigin = process.env.NEXTAUTH_URL;
+    let configured = Boolean(process.env.AMPLIFY_BACKEND_URL);
+    if (configuredOrigin) {
+      try {
+        configured = Boolean(new URL(configuredOrigin));
+      } catch {
+        configured = false;
+      }
+    }
+    if (!configured) {
       return new NextResponse(null, {
         status: 503,
         headers: {
@@ -89,7 +96,7 @@ export default function proxy(request: NextRequest) {
         },
       });
     }
-    if (!isCanonicalRequestOrigin(request, canonicalUrl)) {
+    if (!resolveTrustedRequestOrigin(request, configuredOrigin)) {
       return new NextResponse(null, {
         status: 421,
         headers: {

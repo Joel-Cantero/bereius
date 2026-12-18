@@ -272,7 +272,7 @@ describe.skipIf(!runIntegrationTests)("permanent account deletion integration", 
       scope.clientBucket("final", "untrusted-direct-client");
       const env = getEnv();
       const { csrfToken, request } = createDeletionRequest({
-        origin: new URL(env.NEXTAUTH_URL).origin,
+        origin: new URL(env.BRAND.canonicalOrigin).origin,
         secret: env.AUTH_SECRET,
         sessionToken: graph.sessions[0]!.sessionToken,
       });

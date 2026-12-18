@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 interface ValidateAuthCsrfTokenOptions {
   bodyToken?: string;
@@ -69,4 +69,30 @@ export function validateAuthCsrfToken({
     constantTimeEqual(cookieHash, expectedHash) &&
     constantTimeEqual(cookieToken, bodyToken)
   );
+}
+/**
+ * Issues a double-submit token in NextAuth's cookie format, reusing a valid one,
+ * for hosted installs where NextAuth itself does not serve requests.
+ */
+export function issueAuthCsrfToken({
+  cookieHeader,
+  secret,
+  secure,
+}: {
+  cookieHeader?: string;
+  secret: string;
+  secure: boolean;
+}) {
+  const existing = readCsrfCookie(cookieHeader)?.split("|")[0];
+  if (existing && validateAuthCsrfToken({ bodyToken: existing, cookieHeader, secret })) {
+    return { csrfToken: existing, setCookie: null };
+  }
+  const csrfToken = randomBytes(32).toString("hex");
+  const hash = createHash("sha256").update(`${csrfToken}${secret}`).digest("hex");
+  const name = secure ? "__Host-next-auth.csrf-token" : "next-auth.csrf-token";
+  const attributes = `Path=/; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
+  return {
+    csrfToken,
+    setCookie: `${name}=${encodeURIComponent(`${csrfToken}|${hash}`)}; ${attributes}`,
+  };
 }

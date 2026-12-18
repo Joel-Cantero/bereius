@@ -21,6 +21,8 @@ vi.mock("@/app/api/auth/[...nextauth]/route", () => ({ GET: mocks.authGet }));
 vi.mock("@/lib/env", () => ({ getEnv: () => mocks.env }));
 vi.mock("@/lib/request-context", () => ({
   isCanonicalRequestOrigin: mocks.isCanonicalRequestOrigin,
+  resolveTrustedRequestOrigin: (request: Request, configured: string) =>
+    mocks.isCanonicalRequestOrigin(request, new URL(configured)) ? new URL(configured) : null,
 }));
 vi.mock("@/modules/account/deletion/service", () => ({
   preflightAccountDeletionVerification:

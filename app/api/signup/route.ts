@@ -7,7 +7,7 @@ import { getRequestLogger } from "@/lib/logger";
 import { getProviderAvailability } from "@/lib/provider-availability";
 import {
   getClientIdentifier,
-  isCanonicalRequestOrigin,
+  resolveTrustedRequestOrigin,
 } from "@/lib/request-context";
 import { consumeSharedRateLimit } from "@/lib/shared-rate-limit";
 import { signupRequestSchema } from "@/modules/signup/schema";
@@ -52,8 +52,8 @@ function validationResponse(error: ReturnType<typeof signupRequestSchema.safePar
 
 export async function POST(request: NextRequest) {
   const env = getEnv();
-  const canonicalUrl = new URL(env.NEXTAUTH_URL);
-  if (!isCanonicalRequestOrigin(request, canonicalUrl)) {
+  const canonicalUrl = resolveTrustedRequestOrigin(request, env.NEXTAUTH_URL);
+  if (!canonicalUrl) {
     return Response.json({ status: "misdirected_request" }, { status: 421 });
   }
   if (env.AMPLIFY || !env.MAIL.enabled) {

@@ -2,10 +2,11 @@ import { NextRequest } from "next/server";
 
 import { validateAuthCsrfToken } from "@/lib/auth-csrf";
 import { getEnv } from "@/lib/env";
+import { readRequestSessionToken } from "@/lib/session";
 import { getRequestLogger } from "@/lib/logger";
 import {
   getClientIdentifier,
-  isCanonicalRequestOrigin,
+  resolveTrustedRequestOrigin,
 } from "@/lib/request-context";
 import {
   consumePersonalDataExportRequestClientLimit,
@@ -16,7 +17,6 @@ import {
   personalDataExportCommandSchema,
 } from "@/modules/account/data-export/schema";
 import { issuePersonalDataExport } from "@/modules/account/data-export/service";
-import { readAccountSessionToken } from "@/modules/account/session";
 
 const ROUTE = "/api/account/data-export/request";
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
@@ -36,7 +36,7 @@ function problem(
 export async function POST(request: NextRequest) {
   const startedAt = Date.now();
   const env = getEnv();
-  const canonical = new URL(env.NEXTAUTH_URL);
+  const canonical = resolveTrustedRequestOrigin(request, env.NEXTAUTH_URL);
   const log = getRequestLogger(request, { route: ROUTE });
 
   function logOutcome(
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!isCanonicalRequestOrigin(request, canonical)) {
+  if (!canonical) {
     logOutcome("warn", "request_failed");
     return problem("forbidden", 403);
   }
@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
     return problem("forbidden", 403);
   }
 
-  const sessionToken = readAccountSessionToken(cookieHeader);
+  const sessionToken = await readRequestSessionToken(cookieHeader);
   if (!sessionToken) {
     logOutcome("warn", "request_failed");
     return problem("unauthenticated", 401, {

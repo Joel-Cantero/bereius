@@ -950,7 +950,7 @@ describe.skipIf(!runIntegrationTests)("account security integration", () => {
     scopes.push(scope);
     const graph = await seedRevocationGraph(db, scope);
     const env = getEnv();
-    const canonical = new URL(env.NEXTAUTH_URL);
+    const canonical = new URL(env.BRAND.canonicalOrigin);
     const csrfToken = `${scope.scopeId}-csrf`;
     const csrfHash = createHash("sha256")
       .update(`${csrfToken}${env.AUTH_SECRET}`)

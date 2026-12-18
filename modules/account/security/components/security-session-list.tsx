@@ -1,7 +1,7 @@
 "use client";
 
 import { LogOutIcon, ShieldCheckIcon, ShieldXIcon } from "lucide-react";
-import { signOut } from "next-auth/react";
+import { endSession } from "@/modules/login/amplify-client";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,7 +48,7 @@ export function SecuritySessionList({
 }: SecuritySessionListProps) {
   const homePath = locale === "en" ? "/" : `/${locale}`;
   const endCurrentSession =
-    signOutCurrent ?? (() => signOut({ callbackUrl: homePath }));
+    signOutCurrent ?? (() => endSession(homePath));
   const currentSession = sessions.find((session) => session.current);
   const bulkAvailable = sessions.length > 1 && currentSession;
 

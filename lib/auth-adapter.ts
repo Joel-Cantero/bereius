@@ -60,8 +60,10 @@ export function hardenAdapter(adapter: Adapter): Adapter {
           },
         });
       }
+      const authenticatedAt =
+        (session as { authenticatedAt?: Date }).authenticatedAt ?? createdAt;
       return transaction.session.create({
-        data: { ...session, createdAt, authenticatedAt: createdAt },
+        data: { ...session, createdAt, authenticatedAt },
       });
     })) as Adapter["createSession"];
 

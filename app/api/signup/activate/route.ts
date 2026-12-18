@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 
 import { GET as authGet } from "@/app/api/auth/[...nextauth]/route";
 import { getEnv } from "@/lib/env";
-import { isCanonicalRequestOrigin } from "@/lib/request-context";
+import { resolveTrustedRequestOrigin } from "@/lib/request-context";
 import {
   evaluateSignupActivationSession,
   preflightSignupActivation,
@@ -46,8 +46,8 @@ async function getCurrentSessionUserId(request: NextRequest, origin: string) {
 export async function GET(request: NextRequest) {
   const env = getEnv();
   if (env.AMPLIFY) return Response.json({ status: "unavailable" }, { status: 404 });
-  const canonical = new URL(env.NEXTAUTH_URL);
-  if (!isCanonicalRequestOrigin(request, canonical)) {
+  const canonical = resolveTrustedRequestOrigin(request, env.NEXTAUTH_URL);
+  if (!canonical) {
     return Response.json({ status: "misdirected_request" }, { status: 421 });
   }
 

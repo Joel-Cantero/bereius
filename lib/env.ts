@@ -83,7 +83,8 @@ const rawEnvSchema = z
           url.search === "" &&
           url.hash === ""
         );
-      }, "NEXTAUTH_URL must be an HTTP(S) origin without a path, query, or fragment"),
+      }, "NEXTAUTH_URL must be an HTTP(S) origin without a path, query, or fragment")
+      .optional(),
     // Pino log level. Optional: the logger defaults to `info` in production and
     // `debug` otherwise (constitution Principle VIII). An empty string (e.g. an
     // unset GitHub Variable passed through by Compose) is treated as unset; any
@@ -123,6 +124,10 @@ const rawEnvSchema = z
     if (env.DATABASE_URL && env.AMPLIFY_BACKEND_URL) {
       context.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "Configure either DATABASE_URL or Amplify, never both" });
     }
+    // Amplify sessions take their origin from the platform-verified viewer host.
+    if (!env.NEXTAUTH_URL && !env.AMPLIFY_BACKEND_URL) {
+      context.addIssue({ code: "custom", path: ["NEXTAUTH_URL"], message: "NEXTAUTH_URL is required" });
+    }
     const senderName = env.PROJECT_NAME.trim();
     if (
       senderName.length === 0 ||
@@ -147,7 +152,7 @@ const rawEnvSchema = z
       {
         envField: "BRAND_COLOR",
         brandField: "primaryColor",
-        value: env.AMPLIFY_BACKEND_URL ? branding.colors.primary : env.BRAND_COLOR,
+        value: env.BRAND_COLOR,
         required: true,
         rule: "must be a six-digit #RRGGBB color",
       },
@@ -253,8 +258,8 @@ export type Env = Pick<
 const envSchema = rawEnvSchema.transform((env): Env => {
   const brand = validateEmailBrand({
     productName: env.PROJECT_NAME,
-    canonicalOrigin: env.NEXTAUTH_URL,
-    primaryColor: env.AMPLIFY_BACKEND_URL ? branding.colors.primary : env.BRAND_COLOR,
+    canonicalOrigin: env.NEXTAUTH_URL ?? branding.siteUrl,
+    primaryColor: env.BRAND_COLOR,
     supportEmail: env.SUPPORT_EMAIL,
     logoUrl: env.MAIL_ENABLED ? env.MAIL_LOGO_URL : undefined,
   });
@@ -312,7 +317,16 @@ export function validateEnv(env: NodeJS.ProcessEnv): Env {
   if (!env.DATABASE_URL && !env.AMPLIFY_BACKEND_URL) {
     throw new Error("Invalid environment configuration:\nDATABASE_URL or AMPLIFY_BACKEND_URL is required");
   }
-  const parsed = envSchema.safeParse(env);
+  const parsed = envSchema.safeParse(
+    env.AMPLIFY_BACKEND_URL
+      ? {
+          ...env,
+          PROJECT_NAME: branding.productName,
+          SUPPORT_EMAIL: branding.supportEmail,
+          BRAND_COLOR: branding.colors.primary,
+        }
+      : env,
+  );
 
   if (!parsed.success) {
     const issues = parsed.error.issues

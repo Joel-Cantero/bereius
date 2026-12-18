@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   sendTransactionalEmail: vi.fn(),
   sharedLimit: vi.fn(),
   csrf: vi.fn(() => true),
-  canonical: vi.fn(() => true),
+  canonical: vi.fn<(request: Request, origin: URL) => boolean>(() => true),
   session: vi.fn((): string | null => "opaque-session"),
   requestLimit: vi.fn(async () => ({ allowed: true, remaining: 4, retryAfterSeconds: 900 })),
   confirmationLimit: vi.fn(async () => ({ allowed: true, remaining: 4, retryAfterSeconds: 900 })),
@@ -64,6 +64,8 @@ vi.mock("@/lib/auth-csrf", () => ({ validateAuthCsrfToken: mocks.csrf }));
 vi.mock("@/lib/request-context", () => ({
   isCanonicalRequestOrigin: mocks.canonical,
   getClientIdentifier: () => "forbidden-client-address",
+  resolveTrustedRequestOrigin: (request: Request, configured: string) =>
+    mocks.canonical(request, new URL(configured)) ? new URL(configured) : null,
 }));
 vi.mock("@/modules/account/session", () => ({
   readAccountSessionToken: mocks.session,

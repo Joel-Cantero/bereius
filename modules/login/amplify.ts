@@ -1,11 +1,14 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
-import { createServerAuth } from "@aws-amplifygen3/auth-js/server";
 import { z } from "zod";
-import { authOptions } from "@/lib/auth";
+import {
+  AMPLIFY_IDENTITY_PROVIDER,
+  amplifySessionKey,
+  type AmplifySession,
+} from "@/lib/amplify-session";
+import { authOptions, LOGIN_CHALLENGE_MAX_AGE_SECONDS } from "@/lib/auth";
 import { db } from "@/lib/db";
-import type { Env } from "@/lib/env";
+import { findAmplifyBoundSession } from "@/lib/session";
 import { profileNameSchema } from "@/lib/validation/profile-name";
 import { PRIVACY_NOTICE_VERSION, TERMS_VERSION } from "@/modules/signup/policy";
 import { loginEmailSchema } from "./schema";
@@ -18,20 +21,21 @@ export const completionSchema = z.discriminatedUnion("mode", [
   }),
 ]);
 
+/**
+ * Links a verified Amplify identity to its Bereius account and binds a local
+ * session to that exact Amplify session. Only a just-created Amplify session may
+ * open a local one, so a browser whose session was revoked cannot reopen it later.
+ */
 export async function completeAmplifyAuth(
-  config: NonNullable<Env["AMPLIFY"]>,
-  cookies: Headers,
+  amplify: AmplifySession | null,
   input: z.infer<typeof completionSchema>,
+  now = new Date(),
 ) {
-  const { data, error } = await createServerAuth({
-    baseUrl: `${config.baseUrl.replace(/\/$/, "")}/auth`, publishableKey: config.publishableKey, cookies,
-  }).getUser();
-  if (error) throw new Error("Amplify identity check failed");
-  const user = data.user;
-  const email = loginEmailSchema.safeParse(user?.email);
-  if (!user?.emailVerified || !user.id || !email.success) return { status: "denied" } as const;
+  const email = loginEmailSchema.safeParse(amplify?.user.email);
+  if (!amplify?.user.emailVerified || !email.success) return { status: "denied" } as const;
+  if (amplify.expiresAt <= now) return { status: "expired" } as const;
 
-  const identity = { provider: "amplify-gen3", providerAccountId: user.id };
+  const identity = { provider: AMPLIFY_IDENTITY_PROVIDER, providerAccountId: amplify.user.id };
   const account = await db.account.findUnique({
     where: { provider_providerAccountId: identity },
     select: { user: { select: { id: true, normalizedEmail: true, status: true } } },
@@ -43,7 +47,6 @@ export async function completeAmplifyAuth(
     });
     if (existing) return { status: "denied" } as const;
     if (input.mode === "login") return { status: "profile" } as const;
-    const now = new Date();
     await db.user.create({
       data: {
         email: email.data, normalizedEmail: email.data, name: input.name,
@@ -58,11 +61,37 @@ export async function completeAmplifyAuth(
   }
   if (account.user.normalizedEmail !== email.data) return { status: "denied" } as const;
   if (account.user.status !== "ACTIVE") return { status: "pending" } as const;
-  const createSession = authOptions.adapter?.createSession;
-  if (!createSession || !authOptions.session?.maxAge) throw new Error("Missing database session adapter");
-  const session = await createSession({
-    userId: account.user.id, sessionToken: randomUUID(),
-    expires: new Date(Date.now() + authOptions.session.maxAge * 1000),
+
+  const sessionToken = amplifySessionKey(amplify.id);
+  const bound = await db.session.findUnique({
+    where: { sessionToken }, select: { userId: true, expires: true },
   });
-  return { status: "authenticated", session } as const;
+  if (bound) {
+    if (bound.userId !== account.user.id) return { status: "denied" } as const;
+    if (bound.expires < amplify.expiresAt && !(await findAmplifyBoundSession(amplify, now))) {
+      return { status: "expired" } as const;
+    }
+    return { status: "authenticated" } as const;
+  }
+  const age = now.getTime() - amplify.createdAt.getTime();
+  if (age < -60_000 || age > LOGIN_CHALLENGE_MAX_AGE_SECONDS * 1000) {
+    return { status: "expired" } as const;
+  }
+  const createSession = authOptions.adapter?.createSession;
+  if (!createSession) throw new Error("Missing database session adapter");
+  try {
+    await createSession({
+      userId: account.user.id, sessionToken, expires: amplify.expiresAt,
+      authenticatedAt: amplify.createdAt,
+    } as Parameters<typeof createSession>[0]);
+  } catch (error) {
+    // A concurrent completion of the same Amplify session already bound it.
+    if ((error as { code?: unknown }).code !== "P2002") throw error;
+  }
+  return { status: "authenticated" } as const;
+}
+
+/** Ends the Bereius session bound to an Amplify session, if one is open. */
+export async function endAmplifyBoundSession(amplify: AmplifySession) {
+  await db.session.deleteMany({ where: { sessionToken: amplifySessionKey(amplify.id) } });
 }

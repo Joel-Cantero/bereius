@@ -1,9 +1,9 @@
 import { NextRequest } from "next/server";
 
 import { getEnv } from "@/lib/env";
+import { readRequestSessionToken } from "@/lib/session";
 import { getRequestLogger } from "@/lib/logger";
-import { isCanonicalRequestOrigin } from "@/lib/request-context";
-import { readAccountSessionToken } from "@/modules/account/session";
+import { resolveTrustedRequestOrigin } from "@/lib/request-context";
 import {
   getAccountSecurityCallbackPath,
   parseAccountSecurityCallbackToken,
@@ -39,10 +39,10 @@ function stateRedirect(
 
 export async function GET(request: NextRequest) {
   const env = getEnv();
-  const canonical = new URL(env.NEXTAUTH_URL);
+  const canonical = resolveTrustedRequestOrigin(request, env.NEXTAUTH_URL);
   const log = getRequestLogger(request, { route: ROUTE });
 
-  if (!isCanonicalRequestOrigin(request, canonical)) {
+  if (!canonical) {
     return Response.json(
       { status: "misdirected_request" },
       { status: 421 },
@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
 
   const result = await verifyAccountSecurityReauthentication({
     rawToken,
-    sessionToken: readAccountSessionToken(request.headers.get("cookie")),
+    sessionToken: await readRequestSessionToken(request.headers.get("cookie")),
   }).catch(() => ({ status: "invalid_link" as const, locale: "en" as const }));
   const outcome = callbackOutcomes[result.status];
   const fields = { outcome };

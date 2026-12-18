@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
     }>
   >(),
   validateAuthCsrfToken: vi.fn(() => true),
-  isCanonicalRequestOrigin: vi.fn(() => true),
+  isCanonicalRequestOrigin: vi.fn<(request: Request, origin: URL) => boolean>(() => true),
   findLoginChallengeCodeHash: vi.fn<() => Promise<string | null>>(),
   registerFailedLoginCodeAttempt: vi.fn(() => Promise.resolve()),
   waitForAcceptedLogin: vi.fn<(options: { startedAt: number }) => Promise<void>>(
@@ -49,6 +49,8 @@ vi.mock("@/lib/auth-csrf", () => ({
 vi.mock("@/lib/request-context", () => ({
   getClientIdentifier: () => "client-1",
   isCanonicalRequestOrigin: mocks.isCanonicalRequestOrigin,
+  resolveTrustedRequestOrigin: (request: Request, configured: string) =>
+    mocks.isCanonicalRequestOrigin(request, new URL(configured)) ? new URL(configured) : null,
 }));
 vi.mock("@/modules/login/service", () => ({
   findLoginChallengeCodeHash: mocks.findLoginChallengeCodeHash,

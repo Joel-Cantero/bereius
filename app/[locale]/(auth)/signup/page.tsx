@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { GalleryVerticalEndIcon } from "lucide-react";
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
 import { Link } from "@/i18n/navigation";
-import { authOptions } from "@/lib/auth";
+import { getCurrentSession } from "@/lib/session";
 import { getEnv } from "@/lib/env";
 import { noIndexMetadata } from "@/lib/seo";
 import { getSessionUserId } from "@/modules/account/session";
@@ -41,7 +40,7 @@ export default async function SignupPage({ params, searchParams }: SignupPagePro
   if (getEnv().AMPLIFY) redirect(getLoginPathForLocale(locale));
   const recoveryState = parseRecoveryState((await searchParams)?.state);
   setRequestLocale(locale);
-  const session = await getServerSession(authOptions);
+  const session = await getCurrentSession();
   if (getSessionUserId(session)) {
     redirect(locale === "en" ? "/" : `/${locale}`);
   }

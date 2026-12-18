@@ -50,6 +50,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/modules/account/session", () => ({
   getSessionUserId: mocks.getSessionUserId,
+  readAccountSessionToken: mocks.readSessionToken,
 }));
 vi.mock("@/modules/account/deletion/session", () => ({
   readAccountSessionToken: mocks.readSessionToken,

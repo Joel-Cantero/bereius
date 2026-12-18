@@ -94,3 +94,47 @@ export function isCanonicalRequestOrigin(
     return false;
   }
 }
+
+const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/**
+ * The origin this request may act for. A configured origin is authoritative.
+ * Without one, hosted Amplify vouches for the viewer host it forwards, which is
+ * always one of the app's own domains; local Amplify development is loopback only.
+ */
+export function resolveTrustedRequestOrigin(
+  request: Request,
+  configuredOrigin = process.env.NEXTAUTH_URL,
+): URL | null {
+  if (configuredOrigin) {
+    let canonical: URL;
+    try {
+      canonical = new URL(configuredOrigin);
+    } catch {
+      return null;
+    }
+    return isCanonicalRequestOrigin(request, canonical) ? canonical : null;
+  }
+  if (!process.env.AMPLIFY_BACKEND_URL) return null;
+
+  let requestUrl: URL;
+  try {
+    requestUrl = new URL(request.url);
+  } catch {
+    return null;
+  }
+  const origin = new URL(requestUrl.origin);
+  if (process.env.AMPLIFY_BACKEND_BRANCH_ARN) {
+    const forwardedHost = request.headers.get("x-forwarded-host");
+    return origin.protocol === "https:" &&
+      HOST_PATTERN.test(origin.host) &&
+      forwardedHost === origin.host
+      ? origin
+      : null;
+  }
+  return origin.protocol === "http:" &&
+    LOOPBACK_HOSTNAMES.has(origin.hostname) &&
+    request.headers.get("host") === origin.host
+    ? origin
+    : null;
+}

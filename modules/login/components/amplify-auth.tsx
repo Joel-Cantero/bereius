@@ -10,17 +10,10 @@ import { Input } from "@/components/ui/input";
 import { getPathname, Link } from "@/i18n/navigation";
 import type { Env } from "@/lib/env";
 import { POLICY_PATHS } from "@/modules/signup/policy";
+import { getBackend, type Backend } from "../amplify-client";
 import { loginEmailSchema } from "../schema";
 
 type Config = NonNullable<Env["AMPLIFY"]>;
-type Backend = ReturnType<typeof import("@aws-amplifygen3/backend-client-js").createClient>;
-let backend: Promise<Backend> | undefined;
-
-function getBackend(config: Config) {
-  return backend ??= import("@aws-amplifygen3/backend-client-js").then(({ createClient }) =>
-    createClient(config.baseUrl, config.publishableKey, { auth: { sessionStore: "cookie" } }),
-  );
-}
 
 export function AuthInitializer({ config }: { config: Config }) {
   useEffect(() => {
@@ -40,14 +33,22 @@ async function complete(auth: Backend["auth"], destination: string, profile?: Fo
       ? { mode: "signup", csrfToken, name: profile.get("name"), policyAccepted: profile.has("policy") }
       : { mode: "login", csrfToken }),
   });
-  if (!response.ok) return response.status === 403 ? "denied" : response.status === 429 ? "limited" : "failed";
+  if (response.status === 403) {
+    await auth.signOut();
+    return "denied";
+  }
+  if (!response.ok) return response.status === 429 ? "limited" : "failed";
   const { status } = await response.json();
   if (status === "profile" && !profile) return "profile";
-  if (status !== "authenticated" && status !== "pending") return "failed";
+  if (status === "authenticated") {
+    // The Bereius session lives as long as this Amplify session, so keep it.
+    location.assign(destination);
+    return "checking";
+  }
+  if (status !== "pending" && status !== "expired") return "failed";
+  // Pending accounts get no session, and an old Amplify session can't reopen one.
   if ((await auth.signOut()).error) return "failed";
-  if (status === "pending") return "pending";
-  location.assign(destination);
-  return "checking";
+  return status === "pending" ? "pending" : "email";
 }
 
 export function AmplifyAuth({ config, locale, destination, brand }: {

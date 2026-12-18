@@ -2,10 +2,11 @@ import { NextRequest } from "next/server";
 
 import { validateAuthCsrfToken } from "@/lib/auth-csrf";
 import { getEnv } from "@/lib/env";
+import { readRequestSessionToken } from "@/lib/session";
 import { getRequestLogger } from "@/lib/logger";
 import {
   getClientIdentifier,
-  isCanonicalRequestOrigin,
+  resolveTrustedRequestOrigin,
 } from "@/lib/request-context";
 import { consumeSharedRateLimit } from "@/lib/shared-rate-limit";
 import {
@@ -17,7 +18,6 @@ import {
 import { deleteCurrentAccount } from "@/modules/account/deletion/service";
 import {
   expireAccountSessionCookies,
-  readAccountSessionToken,
 } from "@/modules/account/deletion/session";
 
 const ROUTE = "/api/account/deletion";
@@ -33,10 +33,10 @@ function rateLimited(retryAfter: number) {
 export async function POST(request: NextRequest) {
   const startedAt = Date.now();
   const env = getEnv();
-  const canonical = new URL(env.NEXTAUTH_URL);
+  const canonical = resolveTrustedRequestOrigin(request, env.NEXTAUTH_URL);
   const log = getRequestLogger(request, { route: ROUTE });
 
-  if (!isCanonicalRequestOrigin(request, canonical)) {
+  if (!canonical) {
     return Response.json({ status: "forbidden" }, { status: 403 });
   }
 
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
     return Response.json({ status: "forbidden" }, { status: 403 });
   }
 
-  const sessionToken = readAccountSessionToken(request.headers.get("cookie"));
+  const sessionToken = await readRequestSessionToken(request.headers.get("cookie"));
   if (!sessionToken) {
     return Response.json(
       {

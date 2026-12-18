@@ -208,8 +208,9 @@ export const authOptions: NextAuthOptions = {
     },
     redirect: ({ url, baseUrl }) => localizeAuthRedirect(url, baseUrl),
   },
-  // NEXTAUTH_URL is required and validated as a canonical origin, so forwarded
-  // Host values cannot control callback or verification URLs.
+  // Self-hosted installs require NEXTAUTH_URL as a validated canonical origin, so
+  // forwarded Host values cannot control callback or verification URLs. Hosted
+  // Amplify installs authenticate through Amplify and never send these emails.
   providers: env.MAIL.enabled
     ? [
         createLoginProvider(env.MAIL.fromEmail, env.MAIL.brand),

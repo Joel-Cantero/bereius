@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import { getServerSession } from "next-auth";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { redirect } from "next/navigation";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ConsolePage } from "@/components/console-page";
 import { Separator } from "@/components/ui/separator";
-import { authOptions } from "@/lib/auth";
+import { getCurrentSession, readCurrentSessionToken } from "@/lib/session";
 import { noIndexMetadata } from "@/lib/seo";
 import { AccountNavigation } from "@/modules/account/components/account-navigation";
 import { DataExportPanel } from "@/modules/account/data-export/components/data-export-panel";
@@ -17,10 +15,7 @@ import {
 import { readPersonalDataExportAuthorization } from "@/modules/account/data-export/service";
 import { DeleteAccountDialog } from "@/modules/account/deletion/components/delete-account-dialog";
 import { getAccountDeletionLoginPath } from "@/modules/account/deletion/schema";
-import {
-  readAccountSessionToken,
-  resolveActiveAccountSession,
-} from "@/modules/account/deletion/session";
+import { resolveActiveAccountSession } from "@/modules/account/deletion/session";
 import { getSessionUserId } from "@/modules/account/session";
 import { parseLoginLocale } from "@/modules/login/schema";
 
@@ -41,13 +36,12 @@ export default async function AccountDataPage({
 }: AccountDataPageProps) {
   const locale = parseLoginLocale((await params).locale);
   setRequestLocale(locale);
-  const session = await getServerSession(authOptions);
+  const session = await getCurrentSession();
   const sessionUserId = getSessionUserId(session);
   if (!sessionUserId) redirect(getAccountDeletionLoginPath(locale));
 
-  const cookieStore = await cookies();
   const activeSession = await resolveActiveAccountSession(
-    readAccountSessionToken(cookieStore.toString()),
+    await readCurrentSessionToken(),
   );
   if (!activeSession || activeSession.userId !== sessionUserId) {
     redirect(getAccountDeletionLoginPath(locale));

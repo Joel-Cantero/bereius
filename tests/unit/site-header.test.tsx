@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   appNavigation: vi.fn(),
 }));
 
+vi.mock("server-only", () => ({}));
 vi.mock("next-auth", () => ({ getServerSession: mocks.getServerSession }));
 vi.mock("@/lib/auth", () => ({ authOptions: {} }));
 vi.mock("next-intl/server", () => ({

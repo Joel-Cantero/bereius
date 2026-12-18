@@ -1,9 +1,8 @@
 import "server-only";
 
-import { getServerSession } from "next-auth";
 
 import type { UserRole } from "@/generated/prisma/enums";
-import { authOptions } from "@/lib/auth";
+import { getCurrentSession } from "@/lib/session";
 import { db } from "@/lib/db";
 import { getSessionUserId } from "@/modules/account/session";
 
@@ -28,7 +27,7 @@ export class AuthorizationError extends Error {
 export async function requireBookingActor(
   minimumRole: UserRole = "OPERATOR",
 ): Promise<BookingActor> {
-  const session = await getServerSession(authOptions);
+  const session = await getCurrentSession();
   const userId = getSessionUserId(session);
 
   if (!userId) {

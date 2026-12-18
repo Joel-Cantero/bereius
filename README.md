@@ -22,13 +22,29 @@ The separate [Amplify configuration](./amplify.jsonc) uses the passwordless
 with one localized `/login` flow. Legacy `/signup` links redirect to `/login` in
 Amplify. New identities complete their profile and consent after verification;
 existing users sign in directly. Use `aws amplifygen3 local run` after
-`pnpm install --frozen-lockfile` and `pnpm db:generate`. Set the normal project,
-branding, `NEXTAUTH_URL` and `AUTH_SECRET` variables, but **omit `DATABASE_URL`**
-in Amplify. [`branding.ts`](./branding.ts) defines the Amplify color and logo;
-regenerate [`app/favicon.ico`](./app/favicon.ico) from the logo SVG when replacing it.
-Docker still uses `BRAND_COLOR`. The platform supplies the backend URL and publishable key. Never put
-the relay password in a file. Set `NEXTAUTH_URL` to the exact environment URL.
-Docker remains on the existing login and PostgreSQL path.
+`pnpm install --frozen-lockfile` and `pnpm db:generate`. Set only
+`AUTH_SECRET`; **omit `DATABASE_URL` and `NEXTAUTH_URL`** in Amplify.
+[`branding.ts`](./branding.ts) defines the hosted project name, support address,
+color, and logo; `PROJECT_NAME`, `SUPPORT_EMAIL`, and `BRAND_COLOR` are not
+needed in Amplify. Regenerate [`app/favicon.ico`](./app/favicon.ico) from the
+logo SVG when replacing it. Docker still uses the three branding variables.
+The platform supplies the backend URL and publishable key. Never put
+the relay password in a file. The trusted origin is the platform-forwarded
+host of the deployed branch (or loopback when running locally), and
+`branding.ts` supplies the canonical site URL for emails and metadata.
+Docker remains on the existing NextAuth login, PostgreSQL path, and requires
+`NEXTAUTH_URL`.
+
+In Amplify, the Amplify session cookie is the only browser session. After
+verification Bereius binds it to a local `Session` row, so the console's
+session list, limits, revocation, and 10-minute fresh-verification checks keep
+working. Bereius extends an existing binding when Amplify renews the session.
+A new binding can only be created within 5 minutes of Amplify sign-in. Revocation
+removes the binding, but a session revoked within that initial window can bind
+again until the window closes. Legacy NextAuth cookies are
+ignored, so hosted users sign in again once after cutover. Email-link
+deletion reauthentication is unavailable in Amplify; `AUTH_SECRET` remains
+required for CSRF tokens and integration credential encryption.
 
 Amplify verifies the email; a server-side provider ID mapping in `Account`
 determines which active Bereius user may obtain a database session. Signing up

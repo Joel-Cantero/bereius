@@ -1,11 +1,10 @@
 import { GalleryVerticalEndIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { getServerSession } from "next-auth";
 
 import { AppNavigation } from "@/components/app-navigation";
 import { AmplifyNavigation } from "@/components/amplify-navigation";
 import { Link } from "@/i18n/navigation";
-import { authOptions } from "@/lib/auth";
+import { getCurrentSession } from "@/lib/session";
 import { parseLoginLocale } from "@/modules/login/schema";
 
 interface SiteHeaderProps {
@@ -18,7 +17,7 @@ export async function SiteHeader({ locale: localeInput, projectName, amplify }: 
   const locale = parseLoginLocale(localeInput);
   const [t, session] = await Promise.all([
     getTranslations({ locale, namespace: "HomePage.navigation" }),
-    getServerSession(authOptions),
+    getCurrentSession(),
   ]);
 
   return (

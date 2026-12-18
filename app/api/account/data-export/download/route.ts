@@ -2,8 +2,9 @@ import { NextRequest } from "next/server";
 
 import { validateAuthCsrfToken } from "@/lib/auth-csrf";
 import { getEnv } from "@/lib/env";
+import { readRequestSessionToken } from "@/lib/session";
 import { getRequestLogger } from "@/lib/logger";
-import { isCanonicalRequestOrigin } from "@/lib/request-context";
+import { resolveTrustedRequestOrigin } from "@/lib/request-context";
 import { personalDataExportRegistry } from "@/modules/account/data-export/composition";
 import {
   getPersonalDataExportLoginPath,
@@ -12,7 +13,6 @@ import {
 } from "@/modules/account/data-export/schema";
 import { generatePersonalDataExport } from "@/modules/account/data-export/service";
 import type { PersonalDataExportGenerationResult } from "@/modules/account/data-export/types";
-import { readAccountSessionToken } from "@/modules/account/session";
 
 const ROUTE = "/api/account/data-export/download";
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
@@ -41,7 +41,7 @@ function getExportFilename(generatedAt: string) {
 export async function POST(request: NextRequest) {
   const startedAt = Date.now();
   const env = getEnv();
-  const canonical = new URL(env.NEXTAUTH_URL);
+  const canonical = resolveTrustedRequestOrigin(request, env.NEXTAUTH_URL);
   const log = getRequestLogger(request, { route: ROUTE });
 
   function logOutcome(
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!isCanonicalRequestOrigin(request, canonical)) {
+  if (!canonical) {
     logOutcome("warn", "generation_failed");
     return problem("forbidden", 403);
   }
@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
     return problem("forbidden", 403);
   }
 
-  const sessionToken = readAccountSessionToken(cookieHeader);
+  const sessionToken = await readRequestSessionToken(cookieHeader);
   if (!sessionToken) {
     logOutcome("warn", "generation_failed");
     return problem("unauthenticated", 401, {

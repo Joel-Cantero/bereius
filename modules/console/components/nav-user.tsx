@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { ChevronsUpDown, LogOut } from "lucide-react";
-import { signOut } from "next-auth/react";
+import { endSession } from "@/modules/login/amplify-client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -139,7 +139,7 @@ export function NavUser({
               disabled={isPending}
               onClick={() => {
                 startTransition(() => {
-                  void signOut({ callbackUrl: homeHref });
+                  void endSession(homeHref);
                 });
               }}
             >

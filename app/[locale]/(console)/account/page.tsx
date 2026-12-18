@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
-import { authOptions } from "@/lib/auth";
+import { getCurrentSession } from "@/lib/session";
 import { noIndexMetadata } from "@/lib/seo";
 import { ConsolePage } from "@/components/console-page";
 import { updateProfile } from "@/modules/account/actions/update-profile";
@@ -34,7 +33,7 @@ export async function generateMetadata({ params }: AccountPageProps): Promise<Me
 export default async function AccountPage({ params }: AccountPageProps) {
   const locale = parseLoginLocale((await params).locale);
   setRequestLocale(locale);
-  const session = await getServerSession(authOptions);
+  const session = await getCurrentSession();
   const sessionUserId = getSessionUserId(session);
 
   if (!sessionUserId) {

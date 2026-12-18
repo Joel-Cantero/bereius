@@ -33,6 +33,8 @@ vi.mock("@/lib/auth-csrf", () => ({
 vi.mock("@/lib/request-context", () => ({
   isCanonicalRequestOrigin: mocks.isCanonicalRequestOrigin,
   getClientIdentifier: mocks.getClientIdentifier,
+  resolveTrustedRequestOrigin: (request: Request, configured: string) =>
+    mocks.isCanonicalRequestOrigin(request, new URL(configured)) ? new URL(configured) : null,
 }));
 vi.mock("@/lib/logger", () => ({
   getRequestLogger: () => ({ info: mocks.loggerInfo, warn: mocks.loggerWarn }),

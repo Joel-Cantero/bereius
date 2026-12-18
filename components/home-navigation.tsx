@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { Check, Globe, Moon, Sun } from "lucide-react";
-import { signOut } from "next-auth/react";
+import { endSession } from "@/modules/login/amplify-client";
 import { useTheme } from "next-themes";
 
 import { getPathname, Link, usePathname } from "@/i18n/navigation";
@@ -52,7 +52,7 @@ export function HomeNavigation({
 
   function logout() {
     startTransition(() => {
-      void signOut({ callbackUrl: homePath });
+      void endSession(homePath);
     });
   }
 
