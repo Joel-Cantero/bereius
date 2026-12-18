@@ -98,14 +98,14 @@ async function readAuditTrail(bookingId: string) {
   }
 }
 
-async function countQueuedQuotes(bookingId: string): Promise<number> {
+async function readQuoteJobs(bookingId: string): Promise<{ status: string; attempts: number }[]> {
   const pool = getPool();
   try {
-    const result = await pool.query<{ count: string }>(
-      `SELECT COUNT(*)::text AS count FROM "IntegrationJob" WHERE "idempotencyKey" = $1`,
+    const result = await pool.query<{ status: string; attempts: number }>(
+      `SELECT "status", "attempts" FROM "IntegrationJob" WHERE "idempotencyKey" = $1`,
       [`booking.quote:${bookingId}`],
     );
-    return Number(result.rows[0]?.count ?? "0");
+    return result.rows;
   } finally {
     await pool.end();
   }
@@ -188,8 +188,9 @@ test("takes a request from review to awaiting payment and records the decision",
   expect(events.map((event) => event.toState)).toEqual(["AWAITING_PAYMENT"]);
   expect(events.every((event) => event.actorUserId === seeded.userId)).toBe(true);
 
-  // The Holded work is queued, never performed inside the operator's request.
-  expect(await countQueuedQuotes(booking.id)).toBe(1);
+  // The job remains as an audit record after the operator's immediate attempt.
+  await expect.poll(() => readQuoteJobs(booking.id)).toEqual([{ status: "DEAD", attempts: 1 }]);
+  await expect(page.getByText(enMessages.Bookings.errors.quote_processing_failed)).toBeVisible();
 });
 
 test("approves a request without sending the quote email", async ({ page, context, baseURL }) => {
@@ -201,6 +202,7 @@ test("approves a request without sending the quote email", async ({ page, contex
   await page.getByRole("button", { name: esMessages.Bookings.actions.approveWithoutEmail }).click();
 
   await expect.poll(() => readBookingState(booking.id)).toBe("AWAITING_PAYMENT");
+  await expect(page.getByText(esMessages.Bookings.errors.quote_processing_failed)).toBeVisible();
   const pool = getPool();
   try {
     const result = await pool.query<{ payload: unknown; paymentDueAt: Date | null }>(
@@ -270,7 +272,7 @@ for (const [locale, messages] of Object.entries({ en: enMessages, es: esMessages
         );
         const prefix = locale === "en" ? "" : `/${locale}`;
         await page.goto(`${prefix}/bookings/${booking.id}`);
-        const button = page.getByRole("button", { name: messages.Bookings.actions.resendQuote });
+        const button = page.getByRole("button", { name: messages.Bookings.actions.generateQuote });
         await expect(button).toBeEnabled();
         const logs = page.getByRole("region", { name: messages.Bookings.detail.history });
         await expect(logs).toContainText(messages.Bookings.operations.events.QUOTE_FAILED);
@@ -293,12 +295,12 @@ for (const [locale, messages] of Object.entries({ en: enMessages, es: esMessages
         await failed.focus();
         await expect(errorTooltip).toHaveAttribute("data-open", "");
         await button.click();
-        await expect(page.getByText(messages.Bookings.actions.quoteQueued)).toBeVisible();
-        await expect(button).toBeDisabled();
+        await expect(page.getByText(messages.Bookings.errors.quote_processing_failed)).toBeVisible();
+        await expect(button).toBeEnabled();
         await expect(page.getByRole("tooltip")).toHaveCount(0);
         await expect(logs).toContainText(messages.Bookings.operations.events.QUOTE_REQUESTED);
-        await expect(logs.getByRole("listitem").first()).toContainText(messages.Bookings.operations.events.QUOTE_REQUESTED);
-        expect(await countQueuedQuotes(booking.id)).toBe(1);
+        await expect(logs.getByRole("listitem").first()).toContainText(messages.Bookings.operations.events.QUOTE_FAILED);
+        expect(await readQuoteJobs(booking.id)).toEqual([{ status: "DEAD", attempts: 1 }]);
         const requests = await pool.query<{ actorUserId: string }>(
           `SELECT "actorUserId" FROM "BookingOperationEvent" WHERE "bookingRequestId" = $1 AND "type" = 'QUOTE_REQUESTED'`, [booking.id],
         );

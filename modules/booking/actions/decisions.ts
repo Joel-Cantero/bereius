@@ -19,6 +19,7 @@ import {
   updateAdvance,
 } from "@/modules/booking/services/decisions";
 import { BookingTransitionError } from "@/modules/booking/services/lifecycle";
+import { processQuoteNow, QuoteProcessingError, QuoteResendError } from "@/modules/booking/services/quoting";
 import { GoogleCalendarError } from "@/modules/calendar/services/google-calendar";
 
 export type DecisionActionState =
@@ -35,6 +36,7 @@ export type DecisionActionState =
         | "amount_mismatch"
         | "quote_busy"
         | "quote_delivery_unknown"
+        | "quote_processing_failed"
         | "calendar_sync"
         | "unknown";
     };
@@ -78,6 +80,13 @@ function toErrorState(error: unknown): DecisionActionState {
   if (error instanceof GoogleCalendarError) {
     return { status: "error", reason: "calendar_sync" };
   }
+  if (error instanceof QuoteProcessingError) {
+    return { status: "error", reason: "quote_processing_failed" };
+  }
+  if (error instanceof QuoteResendError) {
+    return { status: "error", reason: error.code === "delivery_unknown" ? "quote_delivery_unknown"
+      : error.code === "busy" ? "quote_busy" : "state_changed" };
+  }
   if (error instanceof z.ZodError) {
     return { status: "error", reason: "invalid" };
   }
@@ -100,8 +109,12 @@ async function approve(
       expectedFrom: formData.get("expectedFrom") ?? undefined,
     });
 
-    await approveBooking({ ...input, actorUserId: actor.userId, sendQuote });
-    refresh();
+    const job = await approveBooking({ ...input, actorUserId: actor.userId, sendQuote });
+    try {
+      await processQuoteNow(input.bookingRequestId, job);
+    } finally {
+      refresh();
+    }
     return { status: "done" };
   } catch (error) {
     logger.warn(

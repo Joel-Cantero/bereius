@@ -138,6 +138,11 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     booking.state === "AWAITING_PAYMENT";
   const linkedEstimateUnsent =
     linkedEstimate !== undefined && !linkedEstimate.sentAt && !linkedEstimate.delivery;
+  const lastQuoteEvent = booking.operationEvents.findLast((event) =>
+    event.type === "QUOTE_REQUESTED" || event.type === "QUOTE_FAILED" ||
+    event.type === "ESTIMATE_APPROVED" || event.type === "DELIVERY_ACCEPTED"
+  );
+  const quoteProcessingFailed = canResendQuote && lastQuoteEvent?.type === "QUOTE_FAILED";
   // An estimate already names a Holded contact, so the customer is fixed from then on.
   const canChangeCustomer = booking.state === "IN_REVIEW" && linkedEstimate === undefined;
 
@@ -491,6 +496,14 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
             <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {t("detail.deliveryUnknown")}
           </p>
+        ) : quoteProcessingFailed ? (
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-md border border-amber-500/50 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100"
+          >
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            {t("errors.quote_processing_failed")}
+          </p>
         ) : null}
         {reserveInvoiceStatus ? (
           <p
@@ -546,7 +559,8 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
             action={resendQuoteAction}
             bookingRequestId={booking.id}
             disabled={hasUnknownEstimateDelivery || linkedEstimate?.delivery?.status === "IN_FLIGHT"}
-            label={t(linkedEstimateUnsent ? "actions.sendQuote" : "actions.resendQuote")}
+            showProcessingError={!quoteProcessingFailed}
+            label={t(!linkedEstimate ? "actions.generateQuote" : linkedEstimateUnsent ? "actions.sendQuote" : "actions.resendQuote")}
           />
         ) : null}
       </section>
@@ -577,6 +591,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         {booking.state === "IN_REVIEW" ? (
           <DecisionForm
             action={approveBookingAction}
+            showQuoteProgress
             bookingRequestId={booking.id}
             expectedFrom="IN_REVIEW"
             label={t("actions.approve")}
@@ -586,6 +601,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         {booking.state === "IN_REVIEW" ? (
           <DecisionForm
             action={approveBookingWithoutEmailAction}
+            showQuoteProgress
             bookingRequestId={booking.id}
             expectedFrom="IN_REVIEW"
             label={t("actions.approveWithoutEmail")}

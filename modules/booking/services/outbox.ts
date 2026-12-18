@@ -65,10 +65,14 @@ export async function enqueueJob(
  * The update is conditioned on the row still being PENDING, so two workers, or
  * two overlapping runs of the same worker, cannot take the same job.
  */
-export async function claimNextJob(now: Date = new Date()): Promise<OutboxJob | null> {
+export async function claimNextJob(
+  now: Date = new Date(),
+  idempotencyKey?: string,
+  client: Prisma.TransactionClient | typeof db = db,
+): Promise<OutboxJob | null> {
   for (;;) {
-    const candidate = await db.integrationJob.findFirst({
-      where: { status: "PENDING", runAfter: { lte: now } },
+    const candidate = await client.integrationJob.findFirst({
+      where: { status: "PENDING", runAfter: { lte: now }, idempotencyKey },
       orderBy: { runAfter: "asc" },
       select: {
         id: true,
@@ -81,8 +85,8 @@ export async function claimNextJob(now: Date = new Date()): Promise<OutboxJob | 
 
     if (!candidate) return null;
 
-    const claimed = await db.integrationJob.updateMany({
-      where: { id: candidate.id, status: "PENDING" },
+    const claimed = await client.integrationJob.updateMany({
+      where: { id: candidate.id, status: "PENDING", runAfter: { lte: now } },
       data: { status: "CLAIMED", claimedAt: now, attempts: { increment: 1 } },
     });
 

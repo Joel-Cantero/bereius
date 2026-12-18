@@ -12,6 +12,8 @@ vi.mock("@/modules/booking/authorization", () => ({
   },
 }));
 vi.mock("@/modules/booking/services/quoting", () => ({
+  processQuoteNow: vi.fn(),
+  QuoteProcessingError: class extends Error {},
   requestQuoteResend: mocks.requestQuoteResend,
   QuoteResendError: class extends Error {
     constructor(readonly code: "busy" | "wrong_state" | "delivery_unknown") { super(code); }
@@ -19,7 +21,7 @@ vi.mock("@/modules/booking/services/quoting", () => ({
 }));
 
 import { AuthorizationError } from "@/modules/booking/authorization";
-import { QuoteResendError } from "@/modules/booking/services/quoting";
+import { processQuoteNow, QuoteResendError } from "@/modules/booking/services/quoting";
 import { resendQuoteAction } from "@/modules/booking/actions/quotes";
 
 function form(bookingRequestId = "booking-1") {
@@ -33,11 +35,13 @@ describe("quote resend action", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     mocks.requireBookingActor.mockResolvedValue({ userId: "operator-1", role: "OPERATOR" });
+    mocks.requestQuoteResend.mockResolvedValue({ id: "claimed-job" });
   });
 
-  it("uses the trusted actor, queues the job, and refreshes localized booking routes", async () => {
+  it("uses the trusted actor, runs the quote immediately, and refreshes localized booking routes", async () => {
     expect(await resendQuoteAction({ status: "idle" }, form())).toEqual({ status: "done" });
     expect(mocks.requestQuoteResend).toHaveBeenCalledWith("booking-1", "operator-1");
+    expect(processQuoteNow).toHaveBeenCalledExactlyOnceWith("booking-1", { id: "claimed-job" });
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/[locale]/(console)/bookings/[id]", "page");
   });
 

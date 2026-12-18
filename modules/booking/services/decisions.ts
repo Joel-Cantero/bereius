@@ -9,7 +9,8 @@ import {
   type BookingTransactionClient,
 } from "@/modules/booking/services/lifecycle";
 import { queueBookingMail } from "@/modules/booking/services/mail";
-import { enqueueQuote } from "@/modules/booking/services/quoting";
+import type { OutboxJob } from "@/modules/booking/services/outbox";
+import { claimApprovalQuote } from "@/modules/booking/services/quoting";
 import {
   cancelGoogleCalendarBooking,
   enqueueGoogleCalendarBookingSync,
@@ -48,36 +49,38 @@ async function notify(
 }
 
 /**
- * Approves a booking and queues the Holded work.
+ * Approves a booking and reserves its quote for the current request.
  *
  * Approving is the act of asking for the deposit, so the request goes straight
- * to awaiting payment. The decision is a local write and the external calls go
- * to the outbox, so an approval is never lost because Holded was unreachable.
+ * to awaiting payment. Commit the decision and job before contacting Holded.
  */
-export async function approveBooking(command: ApprovalCommand): Promise<void> {
+export async function approveBooking(command: ApprovalCommand): Promise<OutboxJob> {
   const sendQuote = command.sendQuote ?? true;
 
-  await transitionBooking({
-    bookingRequestId: command.bookingRequestId,
-    to: "AWAITING_PAYMENT",
-    actorUserId: command.actorUserId,
-    expectedFrom: command.expectedFrom ?? "IN_REVIEW",
+  const job = await db.$transaction(async (transaction) => {
+    await transitionBooking({
+      bookingRequestId: command.bookingRequestId,
+      to: "AWAITING_PAYMENT",
+      actorUserId: command.actorUserId,
+      expectedFrom: command.expectedFrom ?? "IN_REVIEW",
+    }, transaction);
+
+    // A held quote opens the payment window when it is sent, not before.
+    if (sendQuote) {
+      await transaction.bookingRequest.update({
+        where: { id: command.bookingRequestId },
+        data: { paymentDueAt: paymentDeadlineFrom(new Date()) },
+      });
+    }
+
+    return claimApprovalQuote(transaction, command.bookingRequestId, command.actorUserId, sendQuote);
   });
-
-  // A held quote opens the payment window when it is sent, not before.
-  if (sendQuote) {
-    await db.bookingRequest.update({
-      where: { id: command.bookingRequestId },
-      data: { paymentDueAt: paymentDeadlineFrom(new Date()) },
-    });
-  }
-
-  await enqueueQuote(command.bookingRequestId, { send: sendQuote });
 
   logger.info(
     { event: "booking_approved", bookingRequestId: command.bookingRequestId, sendQuote },
     "booking approved",
   );
+  return job;
 }
 
 export interface UpdateAdvanceCommand {

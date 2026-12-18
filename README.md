@@ -270,9 +270,11 @@ on approval. A bank-backed payment selection creates the linked reserve invoice.
   every Node instance and runs the hourly Gravity Forms intake and the outbox drain. Unpaid bookings
   remain awaiting payment after their deadline. Jobs are claimed atomically in PostgreSQL, so
   running more than one instance is safe.
-- **External calls go through an outbox.** Approving is a local transaction; the Holded calls and
-  the booking email are queued and retried with backoff, so a decision is never lost because a
-  provider was unreachable. Exhausted jobs are parked in a visible dead state.
+- **Quote generation starts immediately on approval.** The app first saves the approval, then
+  claims that booking's durable job and waits for Holded while showing a progress dialog.
+  A failed immediate attempt is recorded for operator review; it does not undo the approval.
+  Approved bookings with an untouched quote job can resume it from Documents without reapproving.
+  Other background jobs retain their existing outbox behavior.
 - **Credentials are application settings, not environment variables.** An administrator configures
   the Holded API key, the Gravity Forms credentials and the booking SMTP mailbox under
   `/[locale]/bookings/settings`. They are stored AES-256-GCM encrypted, are write-only in the UI,

@@ -142,22 +142,22 @@ describe.skipIf(!runIntegrationTests)("booking decisions integration", () => {
     await db.$disconnect();
   });
 
-  it("approving queues the Holded work and moves the booking to awaiting payment", async () => {
+  it("approving reserves the Holded work and moves the booking to awaiting payment", async () => {
     const actor = await operator();
     const request = await booking("IN_REVIEW");
 
-    await approveBooking({ bookingRequestId: request.id, actorUserId: actor.id });
+    const job = await approveBooking({ bookingRequestId: request.id, actorUserId: actor.id });
 
     const updated = await db.bookingRequest.findUniqueOrThrow({ where: { id: request.id } });
     expect(updated.state).toBe("AWAITING_PAYMENT");
     expect(updated.paymentDueAt).not.toBeNull();
 
     await expect(
-      db.integrationJob.count({ where: { idempotencyKey: `${QUOTE_JOB_KIND}:${request.id}` } }),
-    ).resolves.toBe(1);
+      db.integrationJob.findUniqueOrThrow({ where: { idempotencyKey: `${QUOTE_JOB_KIND}:${request.id}` } }),
+    ).resolves.toMatchObject({ id: job.id, status: "CLAIMED", attempts: 1 });
   });
 
-  it("approving without email queues a held quote and leaves the payment window closed", async () => {
+  it("approving without email reserves a held quote and leaves the payment window closed", async () => {
     const actor = await operator();
     const request = await booking("IN_REVIEW");
 

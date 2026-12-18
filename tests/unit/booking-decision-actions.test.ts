@@ -24,10 +24,16 @@ vi.mock("@/modules/booking/services/lifecycle", () => ({
     constructor(readonly code: "state_changed" | "reason_required") { super(code); }
   },
 }));
+vi.mock("@/modules/booking/services/quoting", () => ({
+  processQuoteNow: vi.fn(),
+  QuoteProcessingError: class extends Error {},
+  QuoteResendError: class extends Error {},
+}));
 
 import { AuthorizationError } from "@/modules/booking/authorization";
 import { BookingTransitionError } from "@/modules/booking/services/lifecycle";
 import { GoogleCalendarError } from "@/modules/calendar/services/google-calendar";
+import { processQuoteNow, QuoteProcessingError } from "@/modules/booking/services/quoting";
 import {
   approveBookingAction,
   approveBookingWithoutEmailAction,
@@ -48,6 +54,7 @@ describe("booking approval actions", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     mocks.requireBookingActor.mockResolvedValue({ userId: "operator-1", role: "OPERATOR" });
+    mocks.approveBooking.mockResolvedValue({ id: "claimed-job" });
   });
 
   it.each([
@@ -61,7 +68,17 @@ describe("booking approval actions", () => {
       actorUserId: "operator-1",
       sendQuote,
     });
+    expect(processQuoteNow).toHaveBeenCalledExactlyOnceWith("booking-1", { id: "claimed-job" });
+    expect(mocks.approveBooking).toHaveBeenCalledBefore(vi.mocked(processQuoteNow));
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/[locale]/(console)/bookings", "page");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/[locale]/(console)/bookings/[id]", "page");
+  });
+
+  it("reports a provider failure and refreshes the already-approved booking", async () => {
+    vi.mocked(processQuoteNow).mockRejectedValueOnce(new QuoteProcessingError());
+    expect(await approveBookingAction({ status: "idle" }, form())).toEqual({
+      status: "error", reason: "quote_processing_failed",
+    });
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/[locale]/(console)/bookings/[id]", "page");
   });
 

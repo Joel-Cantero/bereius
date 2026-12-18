@@ -13,7 +13,8 @@ import {
   deliverPreparedDocument,
   prepareDocumentDelivery,
 } from "@/modules/booking/services/document-delivery";
-import { enqueueJob, type OutboxJob } from "@/modules/booking/services/outbox";
+import type { BookingTransactionClient } from "@/modules/booking/services/lifecycle";
+import { claimNextJob, completeJob, type OutboxJob } from "@/modules/booking/services/outbox";
 import { operationFailureCode, recordBookingOperation } from "@/modules/booking/services/operations";
 import { paymentDeadlineFrom } from "@/modules/booking/services/payment-deadline";
 import {
@@ -50,17 +51,26 @@ export function quoteJobKey(bookingRequestId: string): string {
   return `${QUOTE_JOB_KIND}:${bookingRequestId}`;
 }
 
-export async function enqueueQuote(
+export async function claimApprovalQuote(
+  transaction: BookingTransactionClient,
   bookingRequestId: string,
-  options: { send?: boolean } = {},
-): Promise<boolean> {
-  const queued = await enqueueJob({
-    kind: QUOTE_JOB_KIND,
-    idempotencyKey: quoteJobKey(bookingRequestId),
-    payload: options.send === false ? { bookingRequestId, send: false } : { bookingRequestId },
+  actorUserId: string,
+  send: boolean,
+): Promise<OutboxJob> {
+  const job = await transaction.integrationJob.create({
+    data: {
+      kind: QUOTE_JOB_KIND,
+      idempotencyKey: quoteJobKey(bookingRequestId),
+      payload: send ? { bookingRequestId } : { bookingRequestId, send: false },
+      status: "CLAIMED",
+      claimedAt: new Date(),
+      attempts: 1,
+    },
   });
-  if (queued) await recordBookingOperation(bookingRequestId, "QUOTE_REQUESTED");
-  return queued;
+  await transaction.bookingOperationEvent.create({
+    data: { bookingRequestId, actorUserId, type: "QUOTE_REQUESTED" },
+  });
+  return job;
 }
 
 export class QuoteResendError extends Error {
@@ -70,8 +80,38 @@ export class QuoteResendError extends Error {
   }
 }
 
-export async function requestQuoteResend(bookingRequestId: string, actorUserId: string): Promise<void> {
-  await db.$transaction(async (transaction) => {
+export class QuoteProcessingError extends Error {
+  constructor() {
+    super("Quote processing failed");
+    this.name = "QuoteProcessingError";
+  }
+}
+
+export async function processQuoteNow(bookingRequestId: string, job: OutboxJob): Promise<void> {
+  async function checkDelivery() {
+    const uncertainDelivery = await db.holdedDocument.findFirst({
+      where: { bookingRequestId, type: "ESTIMATE", delivery: { status: { in: ["UNKNOWN", "IN_FLIGHT"] } } },
+      select: { id: true },
+    });
+    if (uncertainDelivery) throw new QuoteResendError("delivery_unknown");
+  }
+
+  try {
+    await runQuoteJob(job);
+  } catch (error) {
+    await db.integrationJob.update({
+      where: { id: job.id },
+      data: { status: "DEAD", lastError: operationFailureCode(error) },
+    });
+    await checkDelivery();
+    throw new QuoteProcessingError();
+  }
+  await completeJob(job.id);
+  await checkDelivery();
+}
+
+export async function requestQuoteResend(bookingRequestId: string, actorUserId: string): Promise<OutboxJob> {
+  const claimed = await db.$transaction(async (transaction) => {
     await transaction.$queryRaw`SELECT "id" FROM "BookingRequest" WHERE "id" = ${bookingRequestId} FOR UPDATE`;
     const booking = await transaction.bookingRequest.findUnique({
       where: { id: bookingRequestId },
@@ -89,7 +129,20 @@ export async function requestQuoteResend(bookingRequestId: string, actorUserId: 
       throw new QuoteResendError("delivery_unknown");
     }
     const key = quoteJobKey(bookingRequestId);
+    async function claim() {
+      const job = await claimNextJob(new Date(), key, transaction);
+      if (!job) throw new QuoteResendError("busy");
+      return job;
+    }
+    // Resume an untouched approval with its original send preference and identity.
     const job = await transaction.integrationJob.findUnique({ where: { idempotencyKey: key } });
+    if (!estimate && job?.status === "PENDING" && job.attempts === 0) {
+      const resumed = await claim();
+      await transaction.bookingOperationEvent.create({
+        data: { bookingRequestId, actorUserId, type: "QUOTE_REQUESTED" },
+      });
+      return resumed;
+    }
     const recentRequest = await transaction.bookingOperationEvent.findFirst({
       where: { bookingRequestId, type: "QUOTE_REQUESTED", createdAt: { gte: new Date(Date.now() - 60_000) } },
       select: { id: true },
@@ -99,7 +152,7 @@ export async function requestQuoteResend(bookingRequestId: string, actorUserId: 
     }
     // An estimate approved without email opens the payment window on its first send.
     const heldQuote = (job?.payload as { send?: unknown } | null | undefined)?.send === false;
-    if (heldQuote && booking.state === "AWAITING_PAYMENT" && !booking.paymentDueAt) {
+    if (estimate && heldQuote && booking.state === "AWAITING_PAYMENT" && !booking.paymentDueAt) {
       await transaction.bookingRequest.update({
         where: { id: bookingRequestId },
         data: { paymentDueAt: paymentDeadlineFrom(new Date()) },
@@ -108,6 +161,7 @@ export async function requestQuoteResend(bookingRequestId: string, actorUserId: 
     const reset = {
       payload: {
         bookingRequestId,
+        ...(!estimate && heldQuote ? { send: false } : {}),
         resend: true,
         resumeCreation: !estimate || Boolean(booking.state === "AWAITING_PAYMENT" &&
           (booking.advanceCents === null || booking.depositCents === null) &&
@@ -139,8 +193,10 @@ export async function requestQuoteResend(bookingRequestId: string, actorUserId: 
     await transaction.bookingOperationEvent.create({
       data: { bookingRequestId, actorUserId, type: "QUOTE_REQUESTED" },
     });
+    return claim();
   });
-  logger.info({ event: "booking_quote_resend_requested", bookingRequestId, actorUserId }, "quote resend queued");
+  logger.info({ event: "booking_quote_resend_requested", bookingRequestId, actorUserId }, "quote processing requested");
+  return claimed;
 }
 
 export class QuotingError extends Error {

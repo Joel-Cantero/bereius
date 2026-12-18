@@ -228,9 +228,11 @@ On approval the application, in order:
 The estimate is sent last, once it already shows the deducted balance, so the requester never
 receives a document that is about to be rewritten.
 
-Each step runs through the outbox: if Holded is unavailable the approval is still recorded and the
-call is retried with backoff, rather than losing the decision. Steps are idempotent, keyed by the
-booking request, so a retry never duplicates a contact or estimate.
+Interactive approval records the decision and claims its durable quote job in one transaction,
+then calls Holded while a modal shows that processing is underway. It does not depend on the
+scheduled worker. A failure does not undo the approval. Operators can recover a failed attempt
+or resume an untouched pending approval from Documents without approving the booking again.
+Recovery reuses the linked estimate when available and blocks resending if delivery is ambiguous.
 
 This sequence is where the current workflow is most fragile. It performs dependent Holded calls
 with no transaction and no compensation; Bereius persists each step before advancing.

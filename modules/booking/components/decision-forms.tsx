@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Check, LoaderCircle, Pencil, Send, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { DecisionActionState } from "@/modules/booking/actions/decisions";
 
@@ -14,6 +15,22 @@ type DecisionAction = (
 ) => Promise<DecisionActionState>;
 
 const IDLE: DecisionActionState = { status: "idle" };
+
+function QuoteProgress({ open }: { open: boolean }) {
+  const t = useTranslations("Bookings.actions");
+
+  return (
+    <Dialog open={open}>
+      <DialogContent closeLabel={t("quoteProgressTitle")} showCloseButton={false}>
+        <DialogTitle>{t("quoteProgressTitle")}</DialogTitle>
+        <DialogDescription role="status" className="mt-2 flex items-center gap-2">
+          <LoaderCircle className="size-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+          {t("quoteProgressDescription")}
+        </DialogDescription>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 function ErrorMessage({ state }: { state: DecisionActionState }) {
   const t = useTranslations("Bookings.errors");
@@ -33,6 +50,7 @@ export function DecisionForm({
   expectedFrom,
   label,
   requiresReason = false,
+  showQuoteProgress = false,
   variant = "primary",
 }: {
   action: DecisionAction;
@@ -40,6 +58,7 @@ export function DecisionForm({
   expectedFrom?: "IN_REVIEW";
   label: string;
   requiresReason?: boolean;
+  showQuoteProgress?: boolean;
   variant?: "primary" | "secondary" | "danger";
 }) {
   const t = useTranslations("Bookings.actions");
@@ -84,15 +103,17 @@ export function DecisionForm({
       <Button type="submit" variant={buttonVariant} disabled={pending}>
         {label}
       </Button>
+      {showQuoteProgress ? <QuoteProgress open={pending} /> : null}
     </form>
   );
 }
 
-export function QuoteResendForm({ action, bookingRequestId, disabled = false, label }: {
+export function QuoteResendForm({ action, bookingRequestId, disabled = false, label, showProcessingError = true }: {
   action: DecisionAction;
   bookingRequestId: string;
   disabled?: boolean;
   label?: string;
+  showProcessingError?: boolean;
 }) {
   const t = useTranslations("Bookings.actions");
   const [state, formAction, pending] = useActionState(action, IDLE);
@@ -104,9 +125,11 @@ export function QuoteResendForm({ action, bookingRequestId, disabled = false, la
         {pending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
         {label ?? t("resendQuote")}
       </Button>
-      {pending ? <p role="status" className="text-sm text-muted-foreground">{t("queuingQuote")}</p> : null}
-      {state.status === "done" ? <p role="status" className="text-sm text-muted-foreground">{t("quoteQueued")}</p> : null}
-      <ErrorMessage state={state} />
+      <QuoteProgress open={pending} />
+      {state.status === "done" ? <p role="status" className="text-sm text-muted-foreground">{t("quoteProcessed")}</p> : null}
+      {state.status !== "error" || state.reason !== "quote_processing_failed" || showProcessingError
+        ? <ErrorMessage state={state} />
+        : null}
     </form>
   );
 }

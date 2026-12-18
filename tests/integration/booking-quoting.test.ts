@@ -7,11 +7,13 @@ vi.mock("server-only", () => ({}));
 const runIntegrationTests = process.env.RUN_INTEGRATION_TESTS === "true";
 
 import { db } from "@/lib/db";
+import * as holded from "@/lib/holded/client";
 import { HoldedDeliveryError, type HoldedClient } from "@/lib/holded/client";
+import * as settings from "@/modules/booking/services/settings";
 import type { HoldedConfig } from "@/modules/booking/services/settings";
 import type { OutboxJob } from "@/modules/booking/services/outbox";
 import { paymentDeadlineFrom } from "@/modules/booking/services/payment-deadline";
-import { quoteJobKey, requestQuoteResend, runQuoteJob } from "@/modules/booking/services/quoting";
+import { processQuoteNow, quoteJobKey, requestQuoteResend, runQuoteJob } from "@/modules/booking/services/quoting";
 
 const config: HoldedConfig = {
   advanceServiceId: "svc-advance",
@@ -209,6 +211,28 @@ describe.skipIf(!runIntegrationTests)("booking quoting integration", () => {
     await db.$disconnect();
   });
 
+  it("resumes a waiting approval immediately and does not send twice on concurrent clicks", async () => {
+    const booking = await approvedBooking();
+    const queued = await db.integrationJob.create({ data: {
+      kind: "booking.quote", idempotencyKey: quoteJobKey(booking.id), payload: { bookingRequestId: booking.id },
+    } });
+    const { client } = stubClient();
+    const createClient = vi.spyOn(holded, "createHoldedClient").mockReturnValue(client);
+    const resolveIntegration = vi.spyOn(settings, "resolveIntegration").mockResolvedValue({ config, secret: "test-only" });
+    try {
+      const actorUserId = await actor();
+      const generate = async () => processQuoteNow(booking.id, await requestQuoteResend(booking.id, actorUserId));
+      const outcomes = await Promise.allSettled([generate(), generate()]);
+      expect(outcomes.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+      expect(await queuedJob(booking.id)).toMatchObject({ id: queued.id, status: "SUCCEEDED", attempts: 1 });
+      expect(client.createEstimate).toHaveBeenCalledOnce();
+      expect(client.sendEstimate).toHaveBeenCalledOnce();
+    } finally {
+      createClient.mockRestore();
+      resolveIntegration.mockRestore();
+    }
+  });
+
   it("recovers a dead creation job and records every successful document step", async () => {
     const booking = await approvedBooking();
     const actorUserId = await actor();
@@ -218,7 +242,7 @@ describe.skipIf(!runIntegrationTests)("booking quoting integration", () => {
     } });
     await requestQuoteResend(booking.id, actorUserId);
     const queued = await queuedJob(booking.id);
-    expect(queued).toMatchObject({ id: old.id, status: "PENDING", attempts: 0, lastError: null });
+    expect(queued).toMatchObject({ id: old.id, status: "CLAIMED", attempts: 1, lastError: null });
     const { client } = stubClient();
     await runQuoteJob(queued, { client, config });
     expect(client.createEstimate).toHaveBeenCalledOnce();
