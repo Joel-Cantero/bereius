@@ -23,9 +23,11 @@ components; change only their composition and supporting presentation.
 
 ## Design Decisions
 
-1. The stay summary appears once in the header. The progress card lists all current lifecycle
-   states with localized descriptions that open on mouse hover and stay open on click or
-   keyboard activation, and marks the actual state.
+1. The stay summary appears once in the header. The progress card is a vertical timeline of the
+   lifecycle states: completed states show a green tick, the actual state is highlighted, and
+   each operational check (quote, payment, reserve invoice, calendar, confirmation mail) appears
+   under the state that performs it. Rejected and cancelled appear as alternative outcomes.
+   Descriptions open on mouse hover and stay open on click or keyboard activation.
    The operational checklist remains separate from those explanations.
 2. A small client-side dialog wrapper hosts secondary forms and maintenance controls, while the
    state-specific primary action remains immediately available.

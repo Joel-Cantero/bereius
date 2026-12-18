@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Check, Circle, ExternalLink, TriangleAlert } from "lucide-react";
+import { ExternalLink, TriangleAlert } from "lucide-react";
 
-import { BookingState } from "@/generated/prisma/enums";
+import type { BookingState } from "@/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
 import { noIndexMetadata } from "@/lib/seo";
 import { holdedEstimateUrl } from "@/lib/holded/links";
@@ -54,6 +54,23 @@ import { BookingCalendarSyncStatus } from "@/modules/calendar/components/booking
 import { ConsolePage } from "@/components/console-page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BookingMoreActions } from "@/modules/booking/components/booking-more-actions";
+
+const LIFECYCLE_PATH = [
+  "IN_REVIEW",
+  "AWAITING_PAYMENT",
+  "CONFIRMED",
+  "INVOICED",
+  "COMPLETED",
+] as const satisfies readonly BookingState[];
+
+// Each operational check is shown under the state whose transition performs it.
+const STEP_STATE = {
+  quote: "IN_REVIEW",
+  payment: "AWAITING_PAYMENT",
+  invoice: "AWAITING_PAYMENT",
+  calendar: "CONFIRMED",
+  confirmationMail: "CONFIRMED",
+} as const satisfies Record<string, BookingState>;
 
 interface BookingDetailPageProps {
   params: Promise<{ locale: string; id: string }>;
@@ -231,6 +248,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     },
   ] as const;
   const showProgressChecklist = !["REJECTED", "CANCELLED"].includes(booking.state);
+  const lifecycleIndex = (LIFECYCLE_PATH as readonly string[]).indexOf(booking.state);
   const canCancel =
     ["AWAITING_PAYMENT", "CONFIRMED"].includes(booking.state) &&
     (!booking.bankPaymentOperation || booking.bankPaymentOperation.status === "COMPLETED");
@@ -477,43 +495,40 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
               <BookingLifecycleStates
                 title={t("detail.lifecycle.title")}
                 currentLabel={t("detail.lifecycle.current")}
-                items={Object.values(BookingState).map((state) => ({
+                completedLabel={t("detail.lifecycle.completed")}
+                alternativesLabel={t("detail.lifecycle.alternatives")}
+                items={LIFECYCLE_PATH.map((state, index) => ({
                   state,
                   label: t(`states.${state}`),
                   description: t(`detail.lifecycle.descriptions.${state}`),
-                  current: state === booking.state,
+                  status:
+                    lifecycleIndex < 0
+                      ? "upcoming"
+                      : index < lifecycleIndex || (state === "COMPLETED" && lifecycleIndex === index)
+                        ? "completed"
+                        : index === lifecycleIndex
+                          ? "current"
+                          : "upcoming",
+                  steps: showProgressChecklist
+                    ? progressSteps
+                        .filter((step) => STEP_STATE[step.id] === state)
+                        .map((step) => ({
+                          id: step.id,
+                          label: t(`detail.progress.${step.id}`),
+                          status: step.status,
+                          statusLabel: t(`detail.progress.${step.status}`),
+                        }))
+                    : [],
+                }))}
+                alternatives={(["REJECTED", "CANCELLED"] as const).map((state) => ({
+                  state,
+                  label: t(`states.${state}`),
+                  description: t(`detail.lifecycle.descriptions.${state}`),
+                  status: state === booking.state ? "current" : "upcoming",
+                  steps: [],
                 }))}
               />
             </CardContent>
-            {showProgressChecklist ? (
-              <CardContent className="border-t pt-4">
-                <ol aria-label={t("detail.progress.title")} className="flex flex-col gap-3">
-                  {progressSteps.map((step) => (
-                    <li key={step.id} className="flex items-center justify-between gap-3 text-sm">
-                      <span className="flex min-w-0 items-center gap-2">
-                        {step.status === "done" ? (
-                          <Check className="size-4 shrink-0 text-green-700 dark:text-green-400" aria-hidden="true" />
-                        ) : step.status === "needsAttention" ? (
-                          <TriangleAlert className="size-4 shrink-0 text-amber-600" aria-hidden="true" />
-                        ) : (
-                          <Circle className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                        )}
-                        <span className="min-w-0 wrap-break-word">{t(`detail.progress.${step.id}`)}</span>
-                      </span>
-                      <span className={
-                        step.status === "done"
-                          ? "shrink-0 text-xs text-green-700 dark:text-green-400"
-                          : step.status === "needsAttention"
-                            ? "shrink-0 text-xs text-amber-700 dark:text-amber-400"
-                            : "shrink-0 text-xs text-muted-foreground"
-                      }>
-                        {t(`detail.progress.${step.status}`)}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </CardContent>
-            ) : null}
           </Card>
         </section>
 

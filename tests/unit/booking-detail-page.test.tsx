@@ -281,15 +281,19 @@ describe("booking detail estimate delivery warning", () => {
     expect(within(progressCard).getByText(messages.Bookings.states.AWAITING_PAYMENT)).toBeVisible();
     expect(screen.getAllByText(messages.Bookings.states.AWAITING_PAYMENT)).toHaveLength(1);
 
-    const states = within(progressCard).getByRole("list", { name: lifecycle.title });
-    expect(within(states).getAllByRole("listitem")).toHaveLength(7);
-    const current = within(states).getByText(messages.Bookings.states.AWAITING_PAYMENT);
+    expect(within(progressCard).getByRole("list", { name: lifecycle.title })).toBeVisible();
+    const stateButton = (state: keyof typeof messages.Bookings.states) =>
+      within(progressCard).getByRole("button", { name: new RegExp(`^${messages.Bookings.states[state]}`) });
+    expect(within(progressCard).getAllByRole("button")).toHaveLength(7);
+    const current = stateButton("AWAITING_PAYMENT");
     expect(current).toHaveAttribute("aria-current", "step");
     expect(current).toHaveTextContent(lifecycle.current);
-    const rejected = within(states).getByText(messages.Bookings.states.REJECTED);
+    expect(stateButton("IN_REVIEW")).toHaveTextContent(lifecycle.completed);
+    expect(stateButton("CONFIRMED")).not.toHaveTextContent(lifecycle.completed);
+    const rejected = stateButton("REJECTED");
     expect(rejected).not.toHaveAttribute("aria-current");
     const user = userEvent.setup();
-    const explanation = within(states).getByText(lifecycle.descriptions.REJECTED);
+    const explanation = within(progressCard).getByText(lifecycle.descriptions.REJECTED);
     expect(explanation).not.toBeVisible();
     await user.hover(rejected);
     expect(explanation).toBeVisible();
@@ -301,11 +305,13 @@ describe("booking detail estimate delivery warning", () => {
     expect(rejected).toHaveAttribute("aria-expanded", "true");
     expect(current).toHaveAttribute("aria-current", "step");
 
-    const progress = within(within(progressCard).getByRole("list", { name: progressLabels.title }));
-    expect(progress.getAllByRole("listitem")).toHaveLength(5);
-    expect(progress.getByText(progressLabels.payment).closest("li")).toHaveTextContent(
-      progressLabels.pending,
-    );
+    const stepIn = (state: keyof typeof messages.Bookings.states, label: string) =>
+      within(stateButton(state).closest("li")!).getByText(label).closest("li");
+    expect(stepIn("IN_REVIEW", progressLabels.quote)).toHaveTextContent(progressLabels.done);
+    expect(stepIn("AWAITING_PAYMENT", progressLabels.payment)).toHaveTextContent(progressLabels.pending);
+    expect(stepIn("AWAITING_PAYMENT", progressLabels.invoice)).toBeInTheDocument();
+    expect(stepIn("CONFIRMED", progressLabels.calendar)).toBeInTheDocument();
+    expect(stepIn("CONFIRMED", progressLabels.confirmationMail)).toBeInTheDocument();
   });
 
   it.each(["REJECTED", "CANCELLED"] as const)("shows %s without an active progress checklist", async (state) => {
@@ -315,7 +321,8 @@ describe("booking detail estimate delivery warning", () => {
 
     const progressCard = screen.getByRole("region", { name: enMessages.Bookings.detail.progress.title });
     expect(within(progressCard).getByText(enMessages.Bookings.states[state])).toBeVisible();
-    expect(screen.queryByRole("list", { name: enMessages.Bookings.detail.progress.title })).not.toBeInTheDocument();
+    expect(within(progressCard).getByRole("button", { name: new RegExp(enMessages.Bookings.states[state]) })).toHaveAttribute("aria-current", "step");
+    expect(within(progressCard).queryByText(enMessages.Bookings.detail.progress.payment)).not.toBeInTheDocument();
   });
 
   it("shows a stable non-PII warning for an unknown Holded outcome", async () => {
@@ -385,7 +392,7 @@ describe("booking detail estimate delivery warning", () => {
       render(await BookingDetailPage({ params: Promise.resolve({ locale, id: "booking-1" }) }), locale, messages);
 
       expect(screen.getByText(messages.Bookings.states.AWAITING_PAYMENT)).toBeVisible();
-      expect(screen.getByRole("list", { name: messages.Bookings.detail.progress.title })).toBeVisible();
+      expect(screen.getByRole("list", { name: messages.Bookings.detail.lifecycle.title })).toBeVisible();
       expect(screen.getByRole("heading", { name: messages.Bookings.bankCandidates.title })).toBeVisible();
       const history = within(screen.getByRole("region", { name: messages.Bookings.detail.history }));
       expect(history.getByText(new RegExp(messages.Bookings.detail.expiryRetired))).toBeVisible();
@@ -413,7 +420,7 @@ describe("booking detail estimate delivery warning", () => {
 
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
 
-    const progress = within(screen.getByRole("list", { name: enMessages.Bookings.detail.progress.title }));
+    const progress = within(screen.getByRole("list", { name: enMessages.Bookings.detail.lifecycle.title }));
     expect(progress.getByText(enMessages.Bookings.detail.progress.calendar).closest("li")).toHaveTextContent(
       enMessages.Bookings.detail.progress.done,
     );
@@ -665,7 +672,7 @@ describe("booking detail estimate delivery warning", () => {
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
 
     const { documents, progress, reserveInvoiceSent } = enMessages.Bookings.detail;
-    const progressList = within(screen.getByRole("list", { name: progress.title }));
+    const progressList = within(screen.getByRole("list", { name: enMessages.Bookings.detail.lifecycle.title }));
     expect(progressList.getByText(progress.invoice).closest("li")).toHaveTextContent(progress.done);
     expect(within(screen.getByRole("region", { name: documents })).getByText(reserveInvoiceSent)).toBeVisible();
   });
@@ -676,7 +683,7 @@ describe("booking detail estimate delivery warning", () => {
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
 
     const { attention, progress, reserveInvoiceDeliveryUnknown } = enMessages.Bookings.detail;
-    const progressList = within(screen.getByRole("list", { name: progress.title }));
+    const progressList = within(screen.getByRole("list", { name: enMessages.Bookings.detail.lifecycle.title }));
     expect(progressList.getByText(progress.invoice).closest("li")).toHaveTextContent(progress.needsAttention);
     expect(within(screen.getByRole("region", { name: attention })).getByText(reserveInvoiceDeliveryUnknown)).toBeVisible();
   });
@@ -687,7 +694,7 @@ describe("booking detail estimate delivery warning", () => {
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
 
     const { progress, reserveInvoiceProcessing } = enMessages.Bookings.detail;
-    const progressList = within(screen.getByRole("list", { name: progress.title }));
+    const progressList = within(screen.getByRole("list", { name: enMessages.Bookings.detail.lifecycle.title }));
     expect(progressList.getByText(progress.invoice).closest("li")).toHaveTextContent(progress.pending);
     expect(screen.getByText(reserveInvoiceProcessing)).toBeVisible();
   });

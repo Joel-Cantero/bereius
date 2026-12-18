@@ -1172,7 +1172,9 @@
       },
       "lifecycle": {
         "title": "Estats de la reserva",
-        "current": "· Estat actual",
+        "current": "Estat actual",
+        "completed": "Completat",
+        "alternatives": "Altres desenllaços possibles",
         "descriptions": {
           "IN_REVIEW": "Revisa les dates, el nombre de persones i les dades del client. Si la sol·licitud encaixa, aprova-la per preparar i enviar el pressupost; si no, rebutja-la.",
           "AWAITING_PAYMENT": "El pressupost està preparat i falta la bestreta per confirmar la reserva. Quan arribi l'ingrés, vincula'l amb la reserva perquè es conciliï amb la factura i es puguin confirmar les dates.",

@@ -1173,7 +1173,9 @@
       "openPayments": "Go to payments",
       "lifecycle": {
         "title": "Booking states",
-        "current": "· Current state",
+        "current": "Current state",
+        "completed": "Completed",
+        "alternatives": "Other possible outcomes",
         "descriptions": {
           "IN_REVIEW": "Review the dates, group size, and customer details. If the request can go ahead, approve it to prepare and send the quote; otherwise, reject it.",
           "AWAITING_PAYMENT": "The quote is ready, but the advance payment is still needed to confirm the booking. When it arrives, match it to the booking so it can be reconciled with the invoice and the dates can be confirmed.",

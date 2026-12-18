@@ -1173,7 +1173,9 @@
       "openPayments": "Ir a los pagos",
       "lifecycle": {
         "title": "Estados de la reserva",
-        "current": "· Estado actual",
+        "current": "Estado actual",
+        "completed": "Completado",
+        "alternatives": "Otros desenlaces posibles",
         "descriptions": {
           "IN_REVIEW": "Revisa las fechas, el número de personas y los datos del cliente. Si la solicitud encaja, apruébala para preparar y enviar el presupuesto; si no, recházala.",
           "AWAITING_PAYMENT": "El presupuesto está preparado y falta el anticipo para confirmar la reserva. Cuando llegue el ingreso, vincúlalo con la reserva para conciliarlo con la factura y confirmar las fechas.",
