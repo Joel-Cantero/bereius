@@ -24,6 +24,7 @@ export interface MovementTableProps extends Partial<MovementCandidateActions> {
   locale: "en" | "es" | "ca";
   confirmAction: ReconciliationActionsProps["confirmAction"];
   dismissAction: ReconciliationActionsProps["dismissAction"];
+  resumeAction?: ReconciliationActionsProps["confirmAction"];
 }
 
 const GREEN_BADGE =
@@ -86,6 +87,7 @@ export function MovementTable({
   dismissAction,
   loadCandidatesAction,
   confirmCandidateAction,
+  resumeAction,
 }: MovementTableProps) {
   const t = useTranslations("BankMovements");
   const empty = t("emptyValue");
@@ -135,7 +137,7 @@ export function MovementTable({
               </TableCell>
             </TableRow>
             {row.operation ? (
-              <TableRow><TableCell colSpan={5}><PaymentOperationStatus operation={row.operation} /></TableCell></TableRow>
+              <TableRow><TableCell colSpan={5}><PaymentOperationStatus operation={row.operation} resumeAction={resumeAction} /></TableCell></TableRow>
             ) : null}
             {(row.operation ? [] : row.proposals).map((proposal) => (
               <TableRow key={proposal.id} className="hover:bg-transparent">

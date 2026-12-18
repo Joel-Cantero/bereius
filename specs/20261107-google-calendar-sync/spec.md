@@ -113,7 +113,7 @@ The destination credential grants write access to a private calendar and MUST be
 - **Duplicate creation after retry or timeout**: Persist one stable event ID per reservation, serialize local transitions, fetch and compare that ID before retrying, and never issue a retry with a new ID. Unknown conflicting content stays visible for operator recovery.
 - **Wrong-calendar deletion after settings replacement**: Snapshot the destination calendar ID on each event link and delete only through that snapshot; do not silently redirect an existing event operation to the newly configured calendar.
 - **Stale or orphaned event during cancellation**: Block a cancellation while the create job is claimed, stop unclaimed create jobs atomically, verify deletion before the local state change, and compensate by deleting an event if the booking changes during creation.
-- **Provider outage or deliberate retry pressure**: Use the existing bounded outbox retry/backoff, keep provider calls server-side with request timeouts, retain dead jobs for explicit operator retry, and do not expose a public endpoint for Google operations.
+- **Provider outage or deliberate retry pressure**: Run the reservation in the request that records the payment, with no automatic retry; keep provider calls server-side with request timeouts, retain dead jobs for explicit operator retry, and do not expose a public endpoint for Google operations.
 - **Residual ambiguity**: Google Calendar does not guarantee strict exactly-once behavior for every distributed timeout/collision. Preserve the stable identity and stop for operator review when the existing event cannot be safely reconciled.
 
 ## Operational Impact

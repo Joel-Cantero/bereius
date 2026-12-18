@@ -4,7 +4,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 vi.mock("server-only", () => ({}));
 
 const runIntegrationTests = process.env.RUN_INTEGRATION_TESTS === "true";
-const mocks = vi.hoisted(() => ({ ensure: vi.fn(), remove: vi.fn() }));
+const mocks = vi.hoisted(() => ({ ensure: vi.fn(), remove: vi.fn(), send: vi.fn() }));
+vi.mock("@/lib/mail/smtp", async (original) => ({
+  ...await original<typeof import("@/lib/mail/smtp")>(),
+  createSmtpSender: () => ({ send: mocks.send, verify: vi.fn() }),
+}));
 vi.mock("@/modules/calendar/services/google-calendar", async (original) => ({
   ...await original<typeof import("@/modules/calendar/services/google-calendar")>(),
   ensureGoogleCalendarEvent: mocks.ensure,
@@ -21,10 +25,11 @@ import {
 } from "@/modules/calendar/services/booking-sync";
 import { saveIntegrationSettings } from "@/modules/booking/services/settings";
 import { cancelBooking } from "@/modules/booking/services/decisions";
-import { BOOKING_MAIL_JOB_KIND } from "@/modules/booking/services/mail";
+import { BOOKING_MAIL_JOB_KIND, resendBookingConfirmationMail } from "@/modules/booking/services/mail";
 
 describe.skipIf(!runIntegrationTests)("Google Calendar booking synchronization", () => {
   let originalIntegration: Awaited<ReturnType<typeof db.integrationSettings.findUnique>> = null;
+  let originalMailIntegration: Awaited<ReturnType<typeof db.integrationSettings.findUnique>> = null;
   const bookingIds: string[] = [];
   const customerIds: string[] = [];
   const actorIds: string[] = [];
@@ -71,6 +76,13 @@ describe.skipIf(!runIntegrationTests)("Google Calendar booking synchronization",
 
   beforeAll(async () => {
     originalIntegration = await db.integrationSettings.findUnique({ where: { provider: "GOOGLE_CALENDAR" } });
+    originalMailIntegration = await db.integrationSettings.findUnique({ where: { provider: "BOOKING_MAIL" } });
+    await saveIntegrationSettings({
+      provider: "BOOKING_MAIL",
+      config: { host: "smtp.example.test", port: 465, secure: true, username: "bookings@example.test", fromEmail: "bookings@example.test" },
+      secret: "synthetic-smtp-secret",
+      updatedById: null,
+    });
     await saveIntegrationSettings({
       provider: "GOOGLE_CALENDAR",
       config: { calendarId: "fixture-calendar@example.test" },
@@ -96,9 +108,9 @@ describe.skipIf(!runIntegrationTests)("Google Calendar booking synchronization",
   });
 
   afterAll(async () => {
-    await db.integrationSettings.deleteMany({ where: { provider: "GOOGLE_CALENDAR" } });
-    if (originalIntegration) {
-      await db.integrationSettings.create({ data: { ...originalIntegration, config: originalIntegration.config ?? {} } });
+    await db.integrationSettings.deleteMany({ where: { provider: { in: ["GOOGLE_CALENDAR", "BOOKING_MAIL"] } } });
+    for (const original of [originalIntegration, originalMailIntegration]) {
+      if (original) await db.integrationSettings.create({ data: { ...original, config: original.config ?? {} } });
     }
     await db.$disconnect();
   });
@@ -118,6 +130,29 @@ describe.skipIf(!runIntegrationTests)("Google Calendar booking synchronization",
     await expect(db.integrationJob.count({ where: { idempotencyKey: `${BOOKING_MAIL_JOB_KIND}:confirmed:${booking.id}` } }))
       .resolves.toBe(1);
     expect(mocks.ensure).toHaveBeenCalledOnce();
+  });
+
+  it("resends a failed confirmation mail in Catalan from the booking's current data", async () => {
+    const { booking, job } = await fixture();
+    mocks.ensure.mockResolvedValue({ eventId: "stable-event-id", created: true });
+    await runGoogleCalendarBookingJob(job);
+    const key = `${BOOKING_MAIL_JOB_KIND}:confirmed:${booking.id}`;
+    await db.integrationJob.update({
+      where: { idempotencyKey: key },
+      data: { status: "DEAD", payload: { to: "group@example.test", subject: "Your booking is confirmed", text: "old" } },
+    });
+    mocks.send.mockResolvedValue(undefined);
+
+    await expect(resendBookingConfirmationMail(booking.id)).resolves.toBe(true);
+
+    expect(mocks.send).toHaveBeenCalledOnce();
+    const sent = mocks.send.mock.calls[0][0];
+    expect(sent.subject).toMatch(/^Reserva confirmada/);
+    expect(sent.text).toContain("Google Fixture Group");
+    expect(sent.text).toMatch(/632,00\s€/);
+    await expect(db.integrationJob.findUniqueOrThrow({ where: { idempotencyKey: key } }))
+      .resolves.toMatchObject({ status: "SUCCEEDED" });
+    await expect(resendBookingConfirmationMail(booking.id)).rejects.toMatchObject({ code: "state_changed" });
   });
 
   it("keeps the payment and booking state when Google fails", async () => {
@@ -182,7 +217,7 @@ describe.skipIf(!runIntegrationTests)("Google Calendar booking synchronization",
       .resolves.toBe(0);
   });
 
-  it("requeues an exhausted job without changing its event identity or payment", async () => {
+  it("retries a failed job immediately without changing its event identity or payment", async () => {
     const { booking } = await fixture();
     const eventId = googleCalendarEventId(booking.id);
     await db.googleCalendarBookingEvent.create({
@@ -199,12 +234,16 @@ describe.skipIf(!runIntegrationTests)("Google Calendar booking synchronization",
       data: { status: "DEAD", lastError: "unavailable" },
     });
 
-    await retryGoogleCalendarBookingSync(booking.id);
+    mocks.ensure.mockResolvedValue({ eventId, created: true });
+
+    await expect(retryGoogleCalendarBookingSync(booking.id)).resolves.toBe(true);
 
     await expect(db.integrationJob.findUniqueOrThrow({ where: { idempotencyKey: googleCalendarBookingJobKey(booking.id) } }))
-      .resolves.toMatchObject({ status: "PENDING", lastError: null });
+      .resolves.toMatchObject({ status: "SUCCEEDED", lastError: null });
     await expect(db.googleCalendarBookingEvent.findUniqueOrThrow({ where: { bookingRequestId: booking.id } }))
-      .resolves.toMatchObject({ eventId, status: "PENDING", lastFailureCode: null });
+      .resolves.toMatchObject({ eventId, status: "CREATED", lastFailureCode: null });
+    await expect(db.bookingRequest.findUniqueOrThrow({ where: { id: booking.id } }))
+      .resolves.toMatchObject({ state: "CONFIRMED" });
     await expect(db.payment.count({ where: { bookingRequestId: booking.id } })).resolves.toBe(1);
     await expect(db.integrationJob.count({ where: { idempotencyKey: googleCalendarBookingJobKey(booking.id) } })).resolves.toBe(1);
   });

@@ -457,7 +457,7 @@ describe.skipIf(!runIntegrationTests)("booking decisions integration", () => {
         actorUserId: actor.id,
         now: decidedAt,
       }),
-    ).resolves.toEqual({ bookingRequestId: request.id });
+    ).resolves.toEqual({ bookingRequestId: request.id, operationId: expect.any(String) });
 
     await expect(db.payment.count({ where: { bankMovementId: movement.id } })).resolves.toBe(0);
     await expect(
@@ -529,7 +529,7 @@ describe.skipIf(!runIntegrationTests)("booking decisions integration", () => {
         actorUserId: actor.id,
         now: new Date("2026-09-16T15:00:00.000Z"),
       }),
-    ).resolves.toEqual({ bookingRequestId: request.id });
+    ).resolves.toEqual({ bookingRequestId: request.id, operationId: expect.any(String) });
 
     await expect(
       db.bankPaymentOperation.findUniqueOrThrow({ where: { movementId: movement.id } }),

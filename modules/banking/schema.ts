@@ -225,6 +225,8 @@ export const requestBankSyncInputSchema = z
   })
   .strict();
 
+export const bankSyncRunIdSchema = z.string().cuid();
+
 export const proposalActionInputSchema = z
   .object({
     proposalId: z.string().cuid(),

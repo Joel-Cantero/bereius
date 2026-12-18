@@ -1,4 +1,5 @@
 {
+  "BookingMail": { "confirmed": {"subject": "Reserva confirmada: {start} – {end}", "greeting": "Hola, {name}:", "intro": "Hemos recibido el pago de {amount} y vuestra reserva está confirmada.", "details": "Datos de la estancia:", "arrival": "Entrada: {date}", "departure": "Salida: {date}", "headcount": "Personas: {count}", "board": "Régimen: {board}", "selfCatering": "Derecho a cocina", "fullBoard": "Pensión completa", "invoice": "Recibiréis la factura del anticipo en un correo aparte.", "questions": "Si tenéis cualquier duda, escribidnos a {email}.", "closing": "¡Hasta pronto!", "testNotice": "[Prueba] Ejemplo del correo que recibe el cliente cuando se confirma una reserva."} },
   "Customers": {
     "title": "Clientes", "search": "Buscar clientes", "empty": "Sin clientes", "unavailable": "WordPress no está disponible o no está configurado.",
     "bookingDirectory": "Clientes de las reservas", "bookingDirectoryDescription": "Clientes registrados en las solicitudes de reserva. Los datos fiscales se mantienen en la reserva.",
@@ -225,16 +226,18 @@
     },
     "googleBookingSync": {
       "title": "Evento de Google Calendar",
-      "pending": "El pago está registrado. Se espera a Google Calendar antes de confirmar la reserva.",
+      "pending": "El pago está registrado, pero las fechas aún no están reservadas en Google Calendar.",
       "created": "Evento creado en Google Calendar; reserva confirmada.",
       "failed": "La reserva sigue pendiente de confirmar porque no se ha podido crear su evento de Google Calendar.",
-      "retry": "Reintentar sincronización",
-      "retrying": "Sincronización añadida a la cola.",
+      "retry": "Reservar las fechas en el calendario",
+      "progressTitle": "Reservando las fechas",
+      "progressDescription": "Creando el evento en Google Calendar y confirmando la reserva.",
       "errors": {
         "unauthenticated": "Vuelve a iniciar sesión para reintentar.",
         "forbidden": "No tienes permiso para reintentar esta operación.",
         "invalid": "El identificador de la reserva no es válido.",
         "state_changed": "La reserva o la tarea ya no se pueden reintentar. Recarga la página.",
+        "sync_failed": "Google Calendar no ha podido reservar las fechas. Inténtalo de nuevo.",
         "unknown": "No se ha podido reintentar la sincronización. Inténtalo de nuevo."
       }
     },
@@ -898,7 +901,8 @@
       "tooSmall": "El ingreso debe superar los 200 € del depósito para emitir una bestreta positiva.",
       "reconcile": "Conciliar pago",
       "starting": "Iniciando conciliación",
-      "started": "Conciliación en proceso. La reserva aún no está confirmada.",
+      "progressTitle": "Conciliando el pago",
+      "progressDescription": "Registrando el cobro en Holded, conciliando el movimiento y reservando las fechas en el calendario. No cierres esta página.",
       "loading": "Buscando reservas candidatas",
       "error": "No se han podido consultar las reservas. El movimiento puede haber cambiado o tu sesión ha caducado.",
       "retry": "Reintentar",
@@ -908,12 +912,13 @@
       "next": "Siguiente",
       "booking": "Ver reserva",
       "refresh": "Actualizar estado",
+      "resume": "Continuar la conciliación",
       "stage": "Último paso completado: {stage}",
       "statuses": {
-        "PENDING": "Conciliación en proceso; reserva sin confirmar.",
-        "IN_FLIGHT": "Holded está procesando una operación; reserva sin confirmar.",
-        "FAILED": "No se ha podido completar el paso. Se reintentará con límite; si persiste, requiere revisión.",
-        "UNKNOWN": "Resultado desconocido. Revisa Holded antes de continuar; no se repetirá automáticamente.",
+        "PENDING": "Conciliación no completada; reserva sin confirmar. Continúala para terminarla ahora.",
+        "IN_FLIGHT": "Un paso de Holded se interrumpió; reserva sin confirmar.",
+        "FAILED": "No se ha podido completar un paso. Inténtalo de nuevo; si persiste, requiere revisión.",
+        "UNKNOWN": "Resultado desconocido. Revisa Holded antes de continuar; no se repetirá solo.",
         "BLOCKED": "Conciliación bloqueada. Requiere revisión; la reserva no está confirmada.",
         "COMPLETED": "Factura emitida, pago conciliado y envío aceptado. Reserva confirmada."
       },
@@ -979,7 +984,6 @@
       "confirm": "Confirmar pago",
       "dismiss": "Descartar propuesta",
       "confirmedAnnouncement": "Pago confirmado.",
-      "processingAnnouncement": "Conciliación en proceso. La reserva se confirmará tras completar Holded y aceptar el envío.",
       "dismissedAnnouncement": "Propuesta descartada.",
       "decidedBy": "Decidida por {name}",
       "errors": {
@@ -992,6 +996,9 @@
         "movement_ineligible": "El movimiento ya no cumple las reglas de conciliación.",
         "amount_mismatch": "El importe del movimiento ya no coincide con el pago esperado.",
         "movement_already_used": "Este movimiento ya está vinculado a un pago.",
+        "payment_failed": "No se ha podido completar la conciliación en Holded. Inténtalo de nuevo desde la reserva.",
+        "requires_review": "La conciliación requiere revisión en Holded antes de continuar.",
+        "calendar_failed": "Pago conciliado, pero no se han podido reservar las fechas en Google Calendar. Inténtalo de nuevo desde la reserva.",
         "unknown": "No se ha podido actualizar la propuesta. Inténtalo de nuevo."
       }
     },
@@ -1072,6 +1079,7 @@
     }
   },
   "Bookings": {
+    "confirmationMail": {"title": "Correo de confirmación", "failed": "El cliente todavía no ha recibido el correo de confirmación de la reserva.", "send": "Enviar el correo de confirmación", "sent": "Correo de confirmación enviado al cliente.", "progressTitle": "Enviando el correo", "progressDescription": "Enviando la confirmación de la reserva al cliente.", "errors": {"unauthenticated": "Vuelve a iniciar sesión para enviarlo.", "forbidden": "No tienes permiso para enviar este correo.", "invalid": "El identificador de la reserva no es válido.", "state_changed": "Este correo ya no se puede enviar. Recarga la página.", "send_failed": "No se ha podido enviar el correo. Revisa la integración de correo y vuelve a intentarlo.", "unknown": "No se ha podido enviar el correo. Vuelve a intentarlo."}},
     "operations": {
       "empty": "Todavía no hay historial registrado.",
       "reasons": {
@@ -1235,7 +1243,6 @@
       "link": "Vincular pago",
       "dismiss": "Descartar",
       "confirmed": "Pago vinculado y reserva confirmada.",
-      "processing": "Conciliación en proceso. La reserva se confirmará tras completar Holded y aceptar el envío.",
       "dismissed": "Ingreso descartado para esta reserva.",
       "errors": {
         "unauthenticated": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
@@ -1247,6 +1254,9 @@
         "movement_ineligible": "El ingreso ya no cumple las reglas de fecha o moneda.",
         "amount_mismatch": "El ingreso ya no está dentro del 5 % del importe esperado.",
         "movement_already_used": "Este ingreso ya está vinculado a otro pago.",
+        "payment_failed": "No se ha podido completar la conciliación en Holded. Inténtalo de nuevo desde la reserva.",
+        "requires_review": "La conciliación requiere revisión en Holded antes de continuar.",
+        "calendar_failed": "Pago conciliado, pero no se han podido reservar las fechas en Google Calendar. Inténtalo de nuevo desde la reserva.",
         "unknown": "No se ha podido vincular el ingreso."
       }
     },
@@ -1408,6 +1418,7 @@
         "fieldsHint": "Mapeado por id de campo, para que renombrar una etiqueta no rompa la entrada."
       },
       "mail": {
+        "testHint": "La prueba también te envía un ejemplo del correo de confirmación de reserva.",
         "title": "Correo de notificaciones",
         "host": "Servidor SMTP",
         "port": "Puerto",

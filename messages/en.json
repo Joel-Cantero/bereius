@@ -1,4 +1,5 @@
 {
+  "BookingMail": { "confirmed": {"subject": "Booking confirmed: {start} – {end}", "greeting": "Hello {name},", "intro": "We have received your payment of {amount} and your booking is confirmed.", "details": "Stay details:", "arrival": "Arrival: {date}", "departure": "Departure: {date}", "headcount": "Guests: {count}", "board": "Board: {board}", "selfCatering": "Self-catering", "fullBoard": "Full board", "invoice": "You will receive the advance invoice in a separate email.", "questions": "If you have any questions, write to us at {email}.", "closing": "See you soon!", "testNotice": "[Test] Sample of the email a customer receives when a booking is confirmed."} },
   "Customers": {
     "title": "Customers", "search": "Search customers", "empty": "No customers", "unavailable": "WordPress is unavailable or not configured.",
     "bookingDirectory": "Booking customers", "bookingDirectoryDescription": "Customers recorded on booking requests. Fiscal details remain on the booking.",
@@ -225,16 +226,18 @@
     },
     "googleBookingSync": {
       "title": "Google Calendar event",
-      "pending": "Payment is recorded. Waiting for Google Calendar before confirming the booking.",
+      "pending": "The payment is recorded, but the dates are not reserved in Google Calendar yet.",
       "created": "Google Calendar event created; booking confirmed.",
       "failed": "The booking is still awaiting payment confirmation because its Google Calendar event could not be created.",
-      "retry": "Retry calendar sync",
-      "retrying": "Calendar sync queued.",
+      "retry": "Reserve the dates in the calendar",
+      "progressTitle": "Reserving the dates",
+      "progressDescription": "Creating the Google Calendar event and confirming the booking.",
       "errors": {
         "unauthenticated": "Sign in again before retrying.",
         "forbidden": "You do not have permission to retry this operation.",
         "invalid": "The booking identifier is invalid.",
         "state_changed": "This booking or sync job is no longer ready to retry. Reload the page.",
+        "sync_failed": "Google Calendar could not reserve the dates. Try again.",
         "unknown": "The calendar sync could not be retried. Try again."
       }
     },
@@ -898,7 +901,8 @@
       "tooSmall": "Income must exceed the €200 deposit to issue a positive advance.",
       "reconcile": "Reconcile payment",
       "starting": "Starting reconciliation",
-      "started": "Reconciliation in progress. The booking is not confirmed yet.",
+      "progressTitle": "Reconciling the payment",
+      "progressDescription": "Recording the payment in Holded, reconciling the movement and reserving the dates in the calendar. Keep this page open.",
       "loading": "Finding matching bookings",
       "error": "Bookings could not be loaded. The movement may have changed or your session expired.",
       "retry": "Retry",
@@ -908,12 +912,13 @@
       "next": "Next",
       "booking": "View booking",
       "refresh": "Refresh status",
+      "resume": "Continue reconciliation",
       "stage": "Last completed step: {stage}",
       "statuses": {
-        "PENDING": "Reconciliation in progress; booking not confirmed.",
-        "IN_FLIGHT": "Holded is processing a step; booking not confirmed.",
-        "FAILED": "The step could not be completed. Bounded retries apply; persistent failure requires review.",
-        "UNKNOWN": "Unknown outcome. Review Holded before continuing; it will not be repeated automatically.",
+        "PENDING": "Reconciliation not finished; booking not confirmed. Continue it to finish now.",
+        "IN_FLIGHT": "A Holded step was interrupted; booking not confirmed.",
+        "FAILED": "A step could not be completed. Try again; persistent failure requires review.",
+        "UNKNOWN": "Unknown outcome. Review Holded before continuing; it is never repeated on its own.",
         "BLOCKED": "Reconciliation blocked. Review required; booking not confirmed.",
         "COMPLETED": "Invoice issued, payment reconciled and delivery accepted. Booking confirmed."
       },
@@ -979,7 +984,6 @@
       "confirm": "Confirm payment",
       "dismiss": "Dismiss proposal",
       "confirmedAnnouncement": "Payment confirmed.",
-      "processingAnnouncement": "Reconciliation in progress. Confirmation waits for Holded completion and accepted delivery.",
       "dismissedAnnouncement": "Proposal dismissed.",
       "decidedBy": "Decided by {name}",
       "errors": {
@@ -992,6 +996,9 @@
         "movement_ineligible": "The movement no longer meets the reconciliation rules.",
         "amount_mismatch": "The movement amount no longer matches the expected payment.",
         "movement_already_used": "This movement is already linked to a payment.",
+        "payment_failed": "The reconciliation could not be completed in Holded. Try again from the booking.",
+        "requires_review": "The reconciliation needs review in Holded before continuing.",
+        "calendar_failed": "Payment reconciled, but the dates could not be reserved in Google Calendar. Try again from the booking.",
         "unknown": "The proposal could not be updated. Try again."
       }
     },
@@ -1072,6 +1079,7 @@
     }
   },
   "Bookings": {
+    "confirmationMail": {"title": "Confirmation email", "failed": "The customer has not received the booking confirmation email yet.", "send": "Send the confirmation email", "sent": "Confirmation email sent to the customer.", "progressTitle": "Sending the email", "progressDescription": "Sending the booking confirmation to the customer.", "errors": {"unauthenticated": "Sign in again to send it.", "forbidden": "You do not have permission to send this email.", "invalid": "The booking identifier is not valid.", "state_changed": "This email can no longer be sent. Reload the page.", "send_failed": "The email could not be sent. Check the email integration and try again.", "unknown": "The email could not be sent. Try again."}},
     "operations": {
       "empty": "No history has been recorded yet.",
       "reasons": {
@@ -1235,7 +1243,6 @@
       "link": "Link payment",
       "dismiss": "Dismiss",
       "confirmed": "Payment linked and booking confirmed.",
-      "processing": "Reconciliation in progress. Confirmation waits for Holded completion and accepted delivery.",
       "dismissed": "Income dismissed for this booking.",
       "errors": {
         "unauthenticated": "Your session has expired. Sign in again.",
@@ -1247,6 +1254,9 @@
         "movement_ineligible": "The income no longer meets the date or currency rules.",
         "amount_mismatch": "The income is no longer within 5% of the expected amount.",
         "movement_already_used": "This income is already linked to another payment.",
+        "payment_failed": "The reconciliation could not be completed in Holded. Try again from the booking.",
+        "requires_review": "The reconciliation needs review in Holded before continuing.",
+        "calendar_failed": "Payment reconciled, but the dates could not be reserved in Google Calendar. Try again from the booking.",
         "unknown": "The income could not be linked."
       }
     },
@@ -1408,6 +1418,7 @@
         "fieldsHint": "Mapped by field id so renaming a label cannot break intake."
       },
       "mail": {
+        "testHint": "The test also sends you a sample booking confirmation email.",
         "title": "Notification email",
         "host": "SMTP host",
         "port": "Port",

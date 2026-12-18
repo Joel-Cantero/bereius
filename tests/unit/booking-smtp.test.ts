@@ -107,3 +107,25 @@ describe("booking SMTP sender", () => {
     await expect(sender().verify()).rejects.toMatchObject({ code: "connection" });
   });
 });
+
+describe("booking confirmation mail", () => {
+  it("writes the confirmation in Catalan with the stay details", async () => {
+    const { bookingConfirmedMail } = await import("@/modules/booking/services/mail");
+
+    const mail = bookingConfirmedMail({
+      customerName: "Grup d'exemple",
+      startDate: new Date("2027-03-12T00:00:00Z"),
+      endDate: new Date("2027-03-14T00:00:00Z"),
+      headcount: 40,
+      boardType: "SELF_CATERING",
+      amountCents: 54_920,
+    });
+
+    expect(mail.subject).toMatch(/reserva/i);
+    expect(mail.text).toContain("Grup d'exemple");
+    expect(mail.text).toContain("12 de març del 2027");
+    expect(mail.text).toContain("40");
+    expect(mail.text).toMatch(/549,20\s€/);
+    expect(mail.text).not.toMatch(/Your booking/);
+  });
+});

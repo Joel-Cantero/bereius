@@ -44,6 +44,7 @@ export interface BankSyncLease {
   holdedAccountId: string;
   windowStartDate: string;
   nextCursor: string | null;
+  seenCursors: string[];
   leaseToken: string;
   leaseExpiresAt: Date;
 }
@@ -194,6 +195,7 @@ async function restartRejectedCursor(lease: BankSyncLease, restartedAt: Date) {
     },
     data: {
       nextCursor: null,
+      seenCursors: [],
       heartbeatAt: restartedAt,
       leaseExpiresAt: new Date(restartedAt.getTime() + BANK_SYNC_LEASE_MS),
     },
@@ -244,7 +246,12 @@ export async function enqueueBankSync(input: {
             accountId: input.accountId,
             status: { in: ["PARTIAL", "FAILED"] },
           },
-          select: { id: true, nextCursor: true, windowStartDate: true },
+          select: {
+            id: true,
+            nextCursor: true,
+            seenCursors: true,
+            windowStartDate: true,
+          },
         })
       : null;
     const windowStartDate = resumed?.windowStartDate ??
@@ -258,6 +265,7 @@ export async function enqueueBankSync(input: {
         resumedFromRunId: resumed?.id ?? null,
         windowStartDate,
         nextCursor: resumed?.nextCursor ?? null,
+        seenCursors: resumed?.nextCursor ? resumed.seenCursors : [],
         nextAttemptAt: now,
       },
       select: { id: true },
@@ -314,7 +322,12 @@ export async function requestManualBankSync(input: {
             accountId: account.id,
             status: { in: ["PARTIAL", "FAILED"] },
           },
-          select: { id: true, nextCursor: true, windowStartDate: true },
+          select: {
+            id: true,
+            nextCursor: true,
+            seenCursors: true,
+            windowStartDate: true,
+          },
         })
       : null;
     if (input.retryRunId && !resumed) {
@@ -343,6 +356,7 @@ export async function requestManualBankSync(input: {
           resumed?.windowStartDate ??
           fullBankSyncWindowStart(account),
         nextCursor: resumed?.nextCursor ?? null,
+        seenCursors: resumed?.nextCursor ? resumed.seenCursors : [],
         nextAttemptAt: now,
         createdAt: now,
       },
@@ -378,6 +392,7 @@ export async function claimBankSyncRun(
         failureCode: true,
         windowStartDate: true,
         nextCursor: true,
+        seenCursors: true,
         startedAt: true,
         account: { select: { holdedAccountId: true } },
       },
@@ -410,6 +425,10 @@ export async function claimBankSyncRun(
 
     const leaseToken = randomUUID();
     const leaseExpiresAt = new Date(now.getTime() + BANK_SYNC_LEASE_MS);
+    const startsAttempt =
+      candidate.status !== "QUEUED" ||
+      candidate.pageCount === 0 ||
+      candidate.failureCode !== null;
     const claimed = await db.bankSyncRun.updateMany({
       where: {
         id: candidate.id,
@@ -423,7 +442,7 @@ export async function claimBankSyncRun(
       },
       data: {
         status: "RUNNING",
-        attemptCount: { increment: 1 },
+        ...(startsAttempt ? { attemptCount: { increment: 1 } } : {}),
         leaseToken,
         leaseExpiresAt,
         heartbeatAt: now,
@@ -443,6 +462,7 @@ export async function claimBankSyncRun(
       holdedAccountId: candidate.account.holdedAccountId,
       windowStartDate: bankDate(candidate.windowStartDate),
       nextCursor: candidate.nextCursor,
+      seenCursors: candidate.seenCursors,
       leaseToken,
       leaseExpiresAt,
     };
@@ -479,15 +499,17 @@ export async function processBankSync(
   options: {
     provider?: BankMovementProvider;
     now?: () => Date;
+    maxPages?: number;
   } = {},
-): Promise<void> {
+): Promise<boolean> {
   const provider = options.provider ??
     createHoldedClient((await resolveIntegration("HOLDED")).secret, undefined, "banking.synchronization");
   const now = options.now ?? (() => new Date());
-  const seenCursors = new Set<string>();
+  const seenCursors = new Set(lease.seenCursors);
   let cursor = lease.nextCursor ?? undefined;
   let restartedFromRejectedCursor = false;
   if (cursor) seenCursors.add(cursor);
+  let processedPages = 0;
 
   for (;;) {
     let page: BankMovementPage;
@@ -634,13 +656,19 @@ export async function processBankSync(
       );
 
       const terminal = !page.hasMore;
+      const releaseLease =
+        !terminal &&
+        options.maxPages !== undefined &&
+        processedPages + 1 >= options.maxPages;
       const pageIncidentCount = incidents.length + reconciliation.incidentCount;
       const totalIncidentCount = run.incidentCount + pageIncidentCount;
       const status = terminal
         ? totalIncidentCount > 0
           ? "PARTIAL"
           : "SUCCEEDED"
-        : "RUNNING";
+        : releaseLease
+          ? "QUEUED"
+          : "RUNNING";
       const validMovementIds = parsedItems
         .flatMap(({ result }) => (result.ok ? [result.movement.holdedMovementId] : []))
         .toSorted();
@@ -662,11 +690,15 @@ export async function processBankSync(
           incidentCount: { increment: pageIncidentCount },
           lastProcessedMovementId: checkpoint,
           nextCursor: terminal ? null : page.cursor,
+          seenCursors: page.hasMore && page.cursor
+            ? [...seenCursors, page.cursor]
+            : [...seenCursors],
           heartbeatAt: observedAt,
-          leaseExpiresAt: terminal
+          leaseExpiresAt: terminal || releaseLease
             ? null
             : new Date(observedAt.getTime() + BANK_SYNC_LEASE_MS),
-          leaseToken: terminal ? null : lease.leaseToken,
+          leaseToken: terminal || releaseLease ? null : lease.leaseToken,
+          ...(releaseLease ? { nextAttemptAt: observedAt } : {}),
           exhaustedAt: terminal ? observedAt : null,
           finishedAt: terminal ? observedAt : null,
         },
@@ -694,11 +726,82 @@ export async function processBankSync(
       "bank movement page committed",
     );
 
-    if (!page.hasMore) return;
+    processedPages += 1;
+    if (!page.hasMore) return true;
     if (!page.cursor) throw new BankSyncProcessingError("MISSING_CURSOR");
     seenCursors.add(page.cursor);
     cursor = page.cursor;
+    if (options.maxPages !== undefined && processedPages >= options.maxPages) {
+      return false;
+    }
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+export type BankSyncPageProgress =
+  | { status: "continue" }
+  | { status: "busy" }
+  | { status: "retrying"; nextAttemptAt: string }
+  | { status: "finished" }
+  | { status: "not_found" };
+
+export async function processManualBankSyncPage(
+  runId: string,
+  options: {
+    provider?: BankMovementProvider;
+    now?: () => Date;
+  } = {},
+): Promise<BankSyncPageProgress> {
+  const now = options.now ?? (() => new Date());
+  const lease = await claimBankSyncRun(runId, now());
+  if (!lease) {
+    const run = await db.bankSyncRun.findFirst({
+      where: { id: runId, trigger: "MANUAL" },
+      select: { status: true, nextAttemptAt: true },
+    });
+    if (!run) return { status: "not_found" };
+    if (run.status === "RETRYING" && run.nextAttemptAt > now()) {
+      return {
+        status: "retrying",
+        nextAttemptAt: run.nextAttemptAt.toISOString(),
+      };
+    }
+    if (
+      run.status === "SUCCEEDED" ||
+      run.status === "PARTIAL" ||
+      run.status === "FAILED"
+    ) {
+      return { status: "finished" };
+    }
+    return { status: "busy" };
+  }
+
+  try {
+    const finished = await processBankSync(lease, {
+      ...options,
+      maxPages: 1,
+      now,
+    });
+    return finished ? { status: "finished" } : { status: "continue" };
+  } catch (error) {
+    const run = await db.bankSyncRun.findUnique({
+      where: { id: runId },
+      select: { status: true, nextAttemptAt: true },
+    });
+    if (run?.status === "RETRYING") {
+      return {
+        status: "retrying",
+        nextAttemptAt: run.nextAttemptAt.toISOString(),
+      };
+    }
+    if (
+      run?.status === "SUCCEEDED" ||
+      run?.status === "PARTIAL" ||
+      run?.status === "FAILED"
+    ) {
+      return { status: "finished" };
+    }
+    throw error;
   }
 }
 

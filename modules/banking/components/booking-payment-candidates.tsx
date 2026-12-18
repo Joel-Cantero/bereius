@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Check, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { ProgressDialog } from "@/components/progress-dialog";
 import type {
   BookingPaymentCandidate,
   ReconciliationActionState,
@@ -43,7 +44,7 @@ function CandidateActions({
     dismissAction,
     IDLE,
   );
-  const pending = confirmPending || dismissPending || confirmState.status === "processing";
+  const pending = confirmPending || dismissPending || confirmState.status === "confirmed";
   const receivedCents = Number(candidate.amountMinor);
   const money = (cents: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(cents / 100);
   const result =
@@ -55,8 +56,6 @@ function CandidateActions({
   const resultMessage =
     result?.status === "confirmed"
       ? t("confirmed")
-      : result?.status === "processing"
-        ? t("processing")
       : result?.status === "dismissed"
         ? t("dismissed")
         : result?.status === "error"
@@ -77,6 +76,7 @@ function CandidateActions({
             <Check className="size-4" aria-hidden="true" />
             {t("link")}
           </button>
+          <ProgressDialog open={confirmPending} title={invoice("progressTitle")} description={invoice("progressDescription")} />
         </form>
         <form action={dismissFormAction}>
           <input type="hidden" name="bookingRequestId" value={bookingRequestId} />

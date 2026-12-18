@@ -1,0 +1,2 @@
+ALTER TABLE "BankSyncRun"
+  ADD COLUMN "seenCursors" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

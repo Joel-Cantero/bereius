@@ -536,3 +536,6 @@ personal data; the unredacted response MUST NOT be committed, logged, or retaine
   categorized failures. The authorized banking view and operational signals report stale or failed
   synchronization as integration degradation. The existing health endpoint remains an application
   and PostgreSQL readiness probe and returns success during a Holded-only outage.
+- **Amplify scope**: The approved manual-only deployment choice advances user-requested runs one
+  page per authenticated browser request. FR-008's six-hour automatic synchronization remains
+  unmet on Amplify until an independent worker is authorized and deployed.

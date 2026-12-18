@@ -8,7 +8,7 @@ import {
   transitionBooking,
   type BookingTransactionClient,
 } from "@/modules/booking/services/lifecycle";
-import { queueBookingMail } from "@/modules/booking/services/mail";
+import { sendBookingMail } from "@/modules/booking/services/mail";
 import type { OutboxJob } from "@/modules/booking/services/outbox";
 import { claimApprovalQuote } from "@/modules/booking/services/quoting";
 import {
@@ -88,7 +88,7 @@ async function notify(
   });
   if (!booking) return;
 
-  await queueBookingMail(`${event}:${bookingRequestId}`, {
+  await sendBookingMail(`${event}:${bookingRequestId}`, {
     to: booking.customer.email,
     subject,
     text,

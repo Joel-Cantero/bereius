@@ -5,7 +5,6 @@ export type { BankMovementFilters } from "@/modules/banking/schema";
 export type ReconciliationActionState =
   | { status: "idle" }
   | { status: "confirmed"; bookingRequestId: string }
-  | { status: "processing"; bookingRequestId: string }
   | { status: "dismissed" }
   | {
       status: "error";
@@ -19,6 +18,9 @@ export type ReconciliationActionState =
         | "movement_ineligible"
         | "amount_mismatch"
         | "movement_already_used"
+        | "payment_failed"
+        | "requires_review"
+        | "calendar_failed"
         | "unknown";
     };
 
@@ -51,6 +53,14 @@ export type BankSyncActionState =
         | "rate_limited"
         | "invalid"
         | "unknown";
+    };
+
+export type BankSyncPageActionState =
+  | { status: "continue" | "busy" | "finished" }
+  | { status: "retrying"; nextAttemptAt: string }
+  | {
+      status: "error";
+      reason: "unauthenticated" | "forbidden" | "invalid" | "unknown";
     };
 
 export interface ReconciliationProposalSummary {

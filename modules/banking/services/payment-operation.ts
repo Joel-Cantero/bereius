@@ -8,46 +8,54 @@ import { logger } from "@/lib/logger";
 import { holdedBankMovementSchema } from "@/modules/banking/schema";
 import { isAutomaticReconciliationMatch, isBookingPaymentCandidate } from "@/modules/banking/services/payment-matching";
 import { ReconciliationError } from "@/modules/banking/services/reconciliation-error";
-import { enqueueJob, MAX_ATTEMPTS, type OutboxJob } from "@/modules/booking/services/outbox";
+import { enqueueJob, MAX_ATTEMPTS, reopenJob, runJobNow, type OutboxJob } from "@/modules/booking/services/outbox";
 import { BookingTransitionError } from "@/modules/booking/services/lifecycle";
 import { prepareDocumentDelivery, deliverPreparedDocument } from "@/modules/booking/services/document-delivery";
 import { isCompatibleReserveInvoice } from "@/modules/booking/services/reserve-invoice";
 import { resolveIntegration, type HoldedConfig } from "@/modules/booking/services/settings";
 import { RECEIVED_ADVANCE_LINE, DEPOSIT_LINE, bookingManagementSubject, stayDescription, quoteNotes } from "@/modules/booking/wording";
 import { billableHeadcount, countNights, VAT_PERCENT } from "@/modules/booking/services/pricing";
-import { enqueueGoogleCalendarBookingSync } from "@/modules/calendar/services/booking-sync";
+import { enqueueGoogleCalendarBookingSync, reserveGoogleCalendarBookingNow } from "@/modules/calendar/services/booking-sync";
 
 export const BANK_PAYMENT_JOB_KIND = "banking.payment";
 export const RESERVE_DEPOSIT_CENTS = 20_000;
 
-export async function recoverInterruptedBankPayments(now = new Date()): Promise<void> {
-  const jobs = await db.integrationJob.findMany({
-    where: { kind: BANK_PAYMENT_JOB_KIND, status: "CLAIMED", claimedAt: { lt: new Date(now.getTime() - 15 * 60_000) } },
-    select: { id: true, payload: true },
-  });
-  for (const job of jobs) {
-    const parsed = z.object({ operationId: z.string() }).safeParse(job.payload);
-    if (!parsed.success) {
-      await db.integrationJob.updateMany({
-        where: { id: job.id, status: "CLAIMED" },
-        data: { status: "DEAD", lastError: "invalid_bank_payment_payload" },
-      });
-      logger.error({ event: "bank_payment_invalid_job", jobId: job.id }, "Invalid bank payment job requires review");
-      continue;
-    }
-    await db.$transaction(async (tx) => {
-      const claimed = await tx.integrationJob.updateMany({
-        where: { id: job.id, status: "CLAIMED", claimedAt: { lt: new Date(now.getTime() - 15 * 60_000) } },
-        data: { status: "PENDING", runAfter: now, lastError: "interrupted_bank_payment" },
-      });
-      if (claimed.count !== 1) return;
-      await tx.bankPaymentOperation.updateMany({
-        where: { id: parsed.data.operationId, status: { in: ["IN_FLIGHT", "PENDING", "FAILED"] }, stage: { not: "SENT" } },
-        data: { status: "UNKNOWN", lastFailureCode: "interrupted_worker" },
-      });
-    });
-    logger.warn({ event: "bank_payment_interrupted", jobId: job.id }, "Interrupted bank payment requires review");
+export function bankPaymentJobKey(operationId: string): string {
+  return `${BANK_PAYMENT_JOB_KIND}:${operationId}`;
+}
+
+export type BankPaymentOutcome = "confirmed" | "calendar_failed" | "payment_failed" | "requires_review";
+
+/**
+ * Runs the whole reconciliation in the current request: Holded invoice,
+ * payment and bank reconciliation, then the calendar reservation that confirms
+ * the booking. Nothing is left for a background worker.
+ */
+export async function processBankPaymentNow(operationId: string): Promise<BankPaymentOutcome> {
+  try {
+    await runJobNow(bankPaymentJobKey(operationId), runBankPaymentJob);
+  } catch {
+    logger.warn({ event: "bank_payment_run_failed", operationId }, "Payment operation failed");
   }
+  const operation = await db.bankPaymentOperation.findUnique({
+    where: { id: operationId }, select: { status: true, bookingRequestId: true },
+  });
+  if (!operation) return "payment_failed";
+  if (operation.status !== "COMPLETED") {
+    return ["UNKNOWN", "BLOCKED"].includes(operation.status) ? "requires_review" : "payment_failed";
+  }
+  return await reserveGoogleCalendarBookingNow(operation.bookingRequestId) ? "confirmed" : "calendar_failed";
+}
+
+/** Continues a booking's unfinished reconciliation on the operator's request. */
+export async function resumeBankPayment(bookingRequestId: string): Promise<BankPaymentOutcome> {
+  const operation = await db.bankPaymentOperation.findUnique({
+    where: { bookingRequestId }, select: { id: true, status: true },
+  });
+  if (!operation) throw new ReconciliationError("not_found");
+  if (["UNKNOWN", "BLOCKED"].includes(operation.status)) return "requires_review";
+  await reopenJob(bankPaymentJobKey(operation.id));
+  return processBankPaymentNow(operation.id);
 }
 
 export function receivedInvoiceAmounts(amountCents: number) {
@@ -63,7 +71,7 @@ export function netPrice(grossCents: number): number {
 
 export async function beginBankPayment(command: {
   bookingRequestId: string; movementId: string; actorUserId: string; strict?: boolean;
-}): Promise<{ bookingRequestId: string }> {
+}): Promise<{ bookingRequestId: string; operationId: string }> {
   try {
     return await db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "BookingRequest" WHERE "id" = ${command.bookingRequestId} FOR UPDATE`;
@@ -120,10 +128,10 @@ export async function beginBankPayment(command: {
         },
       });
       await enqueueJob({
-        kind: BANK_PAYMENT_JOB_KIND, idempotencyKey: `${BANK_PAYMENT_JOB_KIND}:${operation.id}`,
+        kind: BANK_PAYMENT_JOB_KIND, idempotencyKey: bankPaymentJobKey(operation.id),
         payload: { operationId: operation.id },
       }, tx);
-      return { bookingRequestId: booking.id };
+      return { bookingRequestId: booking.id, operationId: operation.id };
     });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
@@ -138,6 +146,10 @@ export type BankPaymentClient = Pick<HoldedClient,
   "configureReserveInvoice" | "getInvoice" | "getInvoiceEvidence" | "approveInvoice" |
   "registerInvoicePayment" | "reconcileBankPayment" | "listBankMovements" |
   "listDelegateEmails" | "sendEstimate" | "sendInvoice">;
+
+const INVOICE_READ_RETRIES = 5;
+const INVOICE_READ_DELAY_MS = 1_000;
+const sleep = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
 
 class PaymentOperationBlocked extends Error {
   constructor(readonly code: string) { super(code); }
@@ -168,7 +180,7 @@ async function readMovement(client: BankPaymentClient, input: {
 
 export async function runBankPaymentJob(
   job: OutboxJob,
-  overrides: { client?: BankPaymentClient; config?: HoldedConfig } = {},
+  overrides: { client?: BankPaymentClient; config?: HoldedConfig; sleep?: (ms: number) => Promise<void> } = {},
 ): Promise<void> {
   const { operationId } = z.object({ operationId: z.string().min(1) }).strict().parse(job.payload);
   let operation = await db.bankPaymentOperation.findUniqueOrThrow({
@@ -335,7 +347,16 @@ export async function runBankPaymentJob(
       advance: { serviceId: config.advanceServiceId, accountId: advanceService.accountId, amountCents: advanceCents },
       deposit: { serviceId: config.depositServiceId, accountId: depositService.accountId, amountCents: depositCents },
     };
-    const evidence = await client.getInvoiceEvidence(invoiceId);
+    // A freshly converted invoice can take a few seconds to become readable in Holded.
+    let evidence: Awaited<ReturnType<BankPaymentClient["getInvoiceEvidence"]>> | undefined;
+    for (let attempt = 0; !evidence; attempt += 1) {
+      try {
+        evidence = await client.getInvoiceEvidence(invoiceId);
+      } catch (error) {
+        if (!(error instanceof HoldedError && error.code === "not_found") || attempt >= INVOICE_READ_RETRIES) throw error;
+        await (overrides.sleep ?? sleep)(INVOICE_READ_DELAY_MS * (attempt + 1));
+      }
+    }
     if (evidence.source?.id !== operation.estimateId || evidence.source.doc_type !== "estimate") {
       throw new PaymentOperationBlocked("invoice_source_mismatch");
     }

@@ -688,6 +688,7 @@ model BankSyncRun {
   resumedFromRunId        String?
   windowStartDate         DateTime              @db.Date
   nextCursor              String?               @db.Text
+  seenCursors             String[]              @default([])
   lastProcessedMovementId String?
   pageCount               Int                   @default(0)
   itemCount               Int                   @default(0)

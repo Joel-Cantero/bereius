@@ -73,6 +73,7 @@ vi.mock("@/modules/banking/services/queries", () => ({
 }));
 vi.mock("@/modules/banking/actions/reconciliation", () => ({
   confirmBookingPaymentCandidateAction: vi.fn(),
+  resumeBankPaymentAction: vi.fn(),
   dismissBookingPaymentCandidateAction: vi.fn(),
 }));
 vi.mock("@/modules/booking/actions/contact", () => ({
@@ -92,6 +93,8 @@ vi.mock("@/modules/booking/actions/decisions", () => ({
   updateBookingStayAction: vi.fn(),
 }));
 vi.mock("@/modules/booking/actions/quotes", () => ({ resendQuoteAction: vi.fn() }));
+vi.mock("@/modules/booking/actions/confirmation-mail", () => ({ resendConfirmationMailAction: vi.fn() }));
+vi.mock("@/modules/booking/services/mail", () => ({ getBookingConfirmationMailStatus: vi.fn(async () => "none") }));
 
 import BookingDetailPage from "@/app/[locale]/(console)/bookings/[id]/page";
 
@@ -404,6 +407,23 @@ describe("booking detail estimate delivery warning", () => {
       else expect(entry).not.toBeInTheDocument();
     },
   );
+
+  it("credits the calendar creation to the operator who confirmed the booking", async () => {
+    mocks.getTranslations.mockResolvedValue((key: string) => translate(key, caMessages));
+    mocks.getBookingDetail.mockResolvedValue({
+      ...bookingWithDelivery("ACCEPTED"),
+      state: "CONFIRMED",
+      googleCalendarEvent: { status: "CREATED" },
+      auditEvents: [{ id: "confirmation", fromState: "AWAITING_PAYMENT", toState: "CONFIRMED", reason: null,
+        actor: { name: "Operator One", email: "operator@example.test" }, createdAt: new Date("2026-10-01T10:00:00Z") }],
+    });
+    render(await BookingDetailPage({ params: Promise.resolve({ locale: "ca", id: "booking-1" }) }), "ca", caMessages);
+    const history = within(screen.getByRole("region", { name: caMessages.Bookings.detail.history }));
+    const entry = history.getByText(caMessages.Bookings.operations.events.GOOGLE_CALENDAR_EVENT_CREATED, { exact: false })
+      .closest("li");
+    expect(entry).toHaveTextContent("Operator One");
+    expect(entry).not.toHaveTextContent(caMessages.Bookings.detail.systemActor);
+  });
 
   it.each([
     ["once the request has been approved", { state: "AWAITING_PAYMENT" }],

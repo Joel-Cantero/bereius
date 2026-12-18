@@ -1,13 +1,10 @@
 import "server-only";
 
 import { Prisma } from "@/generated/prisma/client";
-import type { IntegrationJobStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
 
 export const MAX_ATTEMPTS = 6;
-export const BASE_BACKOFF_MS = 30_000;
-export const MAX_BACKOFF_MS = 3_600_000;
 
 export interface OutboxJob {
   id: string;
@@ -23,11 +20,6 @@ export interface EnqueueCommand {
   idempotencyKey: string;
   payload: object;
   runAfter?: Date;
-}
-
-/** Exponential with a ceiling, so a long outage does not push work past a day. */
-export function backoffFor(attempts: number): number {
-  return Math.min(BASE_BACKOFF_MS * 2 ** Math.max(attempts - 1, 0), MAX_BACKOFF_MS);
 }
 
 /**
@@ -62,8 +54,8 @@ export async function enqueueJob(
 /**
  * Claims one due job atomically.
  *
- * The update is conditioned on the row still being PENDING, so two workers, or
- * two overlapping runs of the same worker, cannot take the same job.
+ * The update is conditioned on the row still being PENDING, so two overlapping
+ * requests cannot take the same job.
  */
 export async function claimNextJob(
   now: Date = new Date(),
@@ -104,95 +96,64 @@ export async function completeJob(jobId: string): Promise<void> {
   });
 }
 
-/**
- * Schedules a retry, or parks the job once it has exhausted its attempts.
- * A dead job stays in the table and is visible; it is never dropped.
- */
-export async function failJob(
-  job: OutboxJob,
-  error: unknown,
-  now: Date = new Date(),
-): Promise<IntegrationJobStatus> {
-  const exhausted = job.attempts >= MAX_ATTEMPTS;
-  const message = error instanceof Error ? error.message : String(error);
-
-  await db.integrationJob.update({
-    where: { id: job.id },
-    data: {
-      status: exhausted ? "DEAD" : "PENDING",
-      // Truncated: a provider can return a very long body.
-      lastError: message.slice(0, 500),
-      runAfter: exhausted ? undefined : new Date(now.getTime() + backoffFor(job.attempts)),
-    },
-  });
-
-  return exhausted ? "DEAD" : "PENDING";
-}
-
 export type JobHandler = (job: OutboxJob) => Promise<void>;
 
-export interface DrainSummary {
-  processed: number;
-  succeeded: number;
-  retried: number;
-  dead: number;
-}
+/** A claim older than this belongs to a request that was cut off mid-run. */
+export const STALE_CLAIM_MS = 15 * 60_000;
 
 /**
- * Runs due jobs until none remain or the batch limit is reached. A handler that
- * throws is retried; an unknown kind is parked immediately, because retrying it
- * cannot help.
+ * Runs one recorded job inside the current request.
+ *
+ * The row is an execution record, not a queue: nothing processes it later. A
+ * failure marks it DEAD and is rethrown so the operator sees it and can retry.
+ * Returns false when the job does not exist or is not runnable.
  */
-export async function drainOutbox(
-  handlers: Readonly<Record<string, JobHandler>>,
-  options: { limit?: number; now?: Date } = {},
-): Promise<DrainSummary> {
-  const limit = options.limit ?? 25;
-  const summary: DrainSummary = { processed: 0, succeeded: 0, retried: 0, dead: 0 };
+export async function runJobNow(
+  idempotencyKey: string,
+  handler: JobHandler,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const candidate = await db.integrationJob.findUnique({
+    where: { idempotencyKey },
+    select: { id: true, kind: true, idempotencyKey: true, payload: true, attempts: true },
+  });
+  if (!candidate) return false;
 
-  while (summary.processed < limit) {
-    const job = await claimNextJob(options.now);
-    if (!job) break;
+  const claimed = await db.integrationJob.updateMany({
+    where: {
+      id: candidate.id,
+      OR: [
+        { status: "PENDING" },
+        { status: "CLAIMED", claimedAt: { lt: new Date(now.getTime() - STALE_CLAIM_MS) } },
+      ],
+    },
+    data: { status: "CLAIMED", claimedAt: now, runAfter: now, attempts: { increment: 1 } },
+  });
+  if (claimed.count !== 1) return false;
 
-    summary.processed += 1;
-    const handler = handlers[job.kind];
-
-    if (!handler) {
-      await db.integrationJob.update({
-        where: { id: job.id },
-        data: { status: "DEAD", lastError: `No handler for job kind ${job.kind}` },
-      });
-      summary.dead += 1;
-      logger.error(
-        { event: "booking_outbox_unknown_kind", jobId: job.id, kind: job.kind },
-        "outbox job has no handler",
-      );
-      continue;
-    }
-
-    try {
-      await handler(job);
-      await completeJob(job.id);
-      summary.succeeded += 1;
-    } catch (error) {
-      const outcome = await failJob(job, error, options.now);
-      if (outcome === "DEAD") {
-        summary.dead += 1;
-      } else {
-        summary.retried += 1;
-      }
-      logger.warn(
-        {
-          event: "booking_outbox_job_failed",
-          jobId: job.id,
-          kind: job.kind,
-          attempts: job.attempts,
-          outcome,
-        },
-        "outbox job failed",
-      );
-    }
+  const job = { ...candidate, attempts: candidate.attempts + 1 };
+  try {
+    await handler(job);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await db.integrationJob.update({
+      where: { id: job.id },
+      data: { status: "DEAD", lastError: message.slice(0, 500) },
+    });
+    logger.warn(
+      { event: "integration_job_failed", jobId: job.id, kind: job.kind, attempts: job.attempts },
+      "on-demand job failed",
+    );
+    throw error;
   }
+  await completeJob(job.id);
+  return true;
+}
 
-  return summary;
+/** Makes a failed job runnable again for an explicit operator retry. */
+export async function reopenJob(idempotencyKey: string): Promise<void> {
+  await db.integrationJob.updateMany({
+    where: { idempotencyKey, status: "DEAD" },
+    data: { status: "PENDING", runAfter: new Date(), lastError: null },
+  });
 }

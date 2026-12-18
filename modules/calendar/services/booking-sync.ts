@@ -5,8 +5,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { BookingTransitionError, transitionBooking, type BookingTransactionClient } from "@/modules/booking/services/lifecycle";
-import { BOOKING_MAIL_JOB_KIND } from "@/modules/booking/services/mail";
-import { enqueueJob, type OutboxJob } from "@/modules/booking/services/outbox";
+import { BOOKING_MAIL_JOB_KIND, bookingConfirmedMail, bookingConfirmedMailKey, sendRecordedBookingMail } from "@/modules/booking/services/mail";
+import { enqueueJob, reopenJob, runJobNow, type OutboxJob } from "@/modules/booking/services/outbox";
 import { resolveIntegration } from "@/modules/booking/services/settings";
 import { GOOGLE_CALENDAR_BOOKING_JOB_KIND } from "@/modules/calendar/constants";
 import type { GoogleCalendarBookingSyncView } from "@/modules/calendar/types";
@@ -69,8 +69,8 @@ async function finalizeConfirmation(bookingRequestId: string, eventId: string): 
     const booking = await tx.bookingRequest.findUnique({
       where: { id: bookingRequestId },
       include: {
-        payments: { orderBy: { createdAt: "asc" }, take: 1, select: { recordedById: true } },
-        customer: { select: { email: true } },
+        payments: { orderBy: { createdAt: "asc" }, take: 1, select: { recordedById: true, amountCents: true } },
+        customer: { select: { email: true, name: true } },
       },
     });
     if (!booking || booking.state !== "AWAITING_PAYMENT" || booking.payments.length === 0) {
@@ -101,11 +101,13 @@ async function finalizeConfirmation(bookingRequestId: string, eventId: string): 
     });
     await enqueueJob({
       kind: BOOKING_MAIL_JOB_KIND,
-      idempotencyKey: `${BOOKING_MAIL_JOB_KIND}:confirmed:${bookingRequestId}`,
+      idempotencyKey: bookingConfirmedMailKey(bookingRequestId),
       payload: {
         to: booking.customer.email,
-        subject: "Your booking is confirmed",
-        text: "We have received your payment and your booking is confirmed.",
+        ...bookingConfirmedMail({
+          customerName: booking.customer.name, startDate: booking.startDate, endDate: booking.endDate,
+          headcount: booking.headcount, boardType: booking.boardType, amountCents: booking.payments[0].amountCents,
+        }),
       },
     }, tx);
     return true;
@@ -293,7 +295,7 @@ export async function runGoogleCalendarBookingJob(job: OutboxJob): Promise<void>
   });
 }
 
-export async function retryGoogleCalendarBookingSync(bookingRequestId: string): Promise<void> {
+export async function retryGoogleCalendarBookingSync(bookingRequestId: string): Promise<boolean> {
   const booking = await db.bookingRequest.findUnique({
     where: { id: bookingRequestId },
     select: { state: true, payments: { select: { id: true }, take: 1 } },
@@ -302,19 +304,37 @@ export async function retryGoogleCalendarBookingSync(bookingRequestId: string): 
     throw new BookingTransitionError("state_changed", "This booking cannot be retried");
   }
 
-  const retried = await db.integrationJob.updateMany({
-    where: {
-      kind: GOOGLE_CALENDAR_BOOKING_JOB_KIND,
-      idempotencyKey: googleCalendarBookingJobKey(bookingRequestId),
-      status: "DEAD",
-    },
-    data: { status: "PENDING", runAfter: new Date(), lastError: null },
+  const job = await db.integrationJob.findUnique({
+    where: { idempotencyKey: googleCalendarBookingJobKey(bookingRequestId) },
+    select: { kind: true },
   });
-  if (retried.count !== 1) {
+  if (job?.kind !== GOOGLE_CALENDAR_BOOKING_JOB_KIND) {
     throw new BookingTransitionError("state_changed", "This calendar job is not ready to retry");
   }
+  await reopenJob(googleCalendarBookingJobKey(bookingRequestId));
   await db.googleCalendarBookingEvent.updateMany({
     where: { bookingRequestId, status: "PENDING" },
     data: { lastFailureCode: null },
   });
+  return reserveGoogleCalendarBookingNow(bookingRequestId);
+}
+
+/**
+ * Reserves the paid booking's dates in Google Calendar in this request, which
+ * confirms the booking, then sends the confirmation email. Returns whether the
+ * booking is confirmed; a failure stays visible on the booking for a retry.
+ */
+export async function reserveGoogleCalendarBookingNow(bookingRequestId: string): Promise<boolean> {
+  try {
+    await runJobNow(googleCalendarBookingJobKey(bookingRequestId), runGoogleCalendarBookingJob);
+  } catch {
+    logger.warn({ event: "google_calendar_booking_failed", bookingRequestId }, "calendar reservation failed");
+  }
+  const booking = await db.bookingRequest.findUnique({
+    where: { id: bookingRequestId },
+    select: { state: true },
+  });
+  if (booking?.state !== "CONFIRMED") return false;
+  await sendRecordedBookingMail(bookingConfirmedMailKey(bookingRequestId));
+  return true;
 }

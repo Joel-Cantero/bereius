@@ -15,8 +15,12 @@ import {
   dismissReconciliationProposalAction,
   movementBookingCandidatesAction,
   confirmBookingPaymentCandidateAction,
+  resumeBankPaymentAction,
 } from "@/modules/banking/actions/reconciliation";
-import { requestBankSyncAction } from "@/modules/banking/actions/synchronization";
+import {
+  advanceManualBankSyncPageAction,
+  requestBankSyncAction,
+} from "@/modules/banking/actions/synchronization";
 import { MovementFilters } from "@/modules/banking/components/movement-filters";
 import {
   formatMinorUnits,
@@ -169,6 +173,7 @@ export default async function BankMovementsPage({
         synchronization={projection.synchronization}
         locale={locale}
         action={requestBankSyncAction}
+        advanceAction={advanceManualBankSyncPageAction}
       />
 
       <MovementFilters
@@ -217,6 +222,7 @@ export default async function BankMovementsPage({
           dismissAction={dismissReconciliationProposalAction}
           loadCandidatesAction={movementBookingCandidatesAction}
           confirmCandidateAction={confirmBookingPaymentCandidateAction}
+          resumeAction={resumeBankPaymentAction}
         />
       ) : (
         <div className="flex items-center justify-between gap-4 border-y py-8">

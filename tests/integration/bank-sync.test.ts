@@ -41,6 +41,7 @@ import {
   enqueueBankSync,
   enqueueDueBankSyncRuns,
   processBankSync,
+  processManualBankSyncPage,
   requestManualBankSync,
   type BankMovementPage,
   type BankMovementProvider,
@@ -59,6 +60,11 @@ const bankingMigrationName = "20260916000000_holded_bank_movements";
 const bankingMigration = path.join(
   migrationRoot,
   bankingMigrationName,
+  "migration.sql",
+);
+const bankSyncCursorHistoryMigration = path.join(
+  migrationRoot,
+  "20261218170001_bank_sync_cursor_history",
   "migration.sql",
 );
 const openClients = new Set<Client>();
@@ -169,6 +175,7 @@ describe.skipIf(!runIntegrationTests || !databaseUrl)(
       `);
 
       await applyMigration(client, bankingMigration);
+      await applyMigration(client, bankSyncCursorHistoryMigration);
 
       const tables = await client.query<{ table_name: string }>(`
         SELECT table_name
@@ -199,6 +206,7 @@ describe.skipIf(!runIntegrationTests || !databaseUrl)(
           AND (table_name, column_name) IN (
             ('HoldedTreasuryAccount', 'retentionFloorDate'),
             ('BankSyncRun', 'exhaustedAt'),
+            ('BankSyncRun', 'seenCursors'),
             ('Payment', 'bankMovementId')
           )
         ORDER BY table_name, column_name
@@ -208,6 +216,11 @@ describe.skipIf(!runIntegrationTests || !databaseUrl)(
           table_name: "BankSyncRun",
           column_name: "exhaustedAt",
           is_nullable: "YES",
+        },
+        {
+          table_name: "BankSyncRun",
+          column_name: "seenCursors",
+          is_nullable: "NO",
         },
         {
           table_name: "HoldedTreasuryAccount",
@@ -749,6 +762,70 @@ describe.skipIf(!runIntegrationTests || !databaseUrl)(
         accountId: account.holdedAccountId,
         startDate: "2026-06-18",
         cursor: "synthetic-next",
+      });
+    });
+
+    it("resumes pages without spending retry attempts and rejects a repeated cursor", async () => {
+      const scope = bankingScope("bank-page-resume");
+      const accountData = scope.treasuryAccount();
+      const account = await db.holdedTreasuryAccount.create({ data: accountData });
+      const now = new Date("2026-09-16T12:00:00.000Z");
+      const enqueued = await enqueueBankSync({
+        accountId: account.id,
+        trigger: "MANUAL",
+        now,
+      });
+      const provider = syntheticProvider([
+        { items: [], hasMore: true, cursor: "cursor-a" },
+        { items: [], hasMore: true, cursor: "cursor-b" },
+        { items: [], hasMore: true, cursor: "cursor-a" },
+      ]);
+
+      await expect(
+        processManualBankSyncPage(enqueued.runId, {
+          provider,
+          now: () => now,
+        }),
+      ).resolves.toEqual({ status: "continue" });
+      await expect(
+        db.bankSyncRun.findUniqueOrThrow({ where: { id: enqueued.runId } }),
+      ).resolves.toMatchObject({
+        status: "QUEUED",
+        pageCount: 1,
+        attemptCount: 1,
+        nextCursor: "cursor-a",
+        seenCursors: ["cursor-a"],
+      });
+
+      await expect(
+        processManualBankSyncPage(enqueued.runId, {
+          provider,
+          now: () => now,
+        }),
+      ).resolves.toEqual({ status: "continue" });
+      await expect(
+        db.bankSyncRun.findUniqueOrThrow({ where: { id: enqueued.runId } }),
+      ).resolves.toMatchObject({
+        status: "QUEUED",
+        pageCount: 2,
+        attemptCount: 1,
+        nextCursor: "cursor-b",
+        seenCursors: ["cursor-a", "cursor-b"],
+      });
+
+      await expect(
+        processManualBankSyncPage(enqueued.runId, {
+          provider,
+          now: () => now,
+        }),
+      ).resolves.toEqual({ status: "finished" });
+      await expect(
+        db.bankSyncRun.findUniqueOrThrow({ where: { id: enqueued.runId } }),
+      ).resolves.toMatchObject({
+        status: "PARTIAL",
+        pageCount: 2,
+        attemptCount: 1,
+        failureCode: "REPEATED_CURSOR",
       });
     });
 

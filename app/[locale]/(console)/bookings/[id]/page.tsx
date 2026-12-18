@@ -8,6 +8,7 @@ import { noIndexMetadata } from "@/lib/seo";
 import { holdedEstimateUrl } from "@/lib/holded/links";
 import {
   confirmBookingPaymentCandidateAction,
+  resumeBankPaymentAction,
   dismissBookingPaymentCandidateAction,
 } from "@/modules/banking/actions/reconciliation";
 import { BookingPaymentCandidates } from "@/modules/banking/components/booking-payment-candidates";
@@ -44,6 +45,9 @@ import { getLoginPathForLocale, parseLoginLocale } from "@/modules/login/schema"
 import { BookingCalendarPanel } from "@/modules/calendar/components/booking-calendar-panel";
 import { getBookingCalendar } from "@/modules/calendar/services/links";
 import { getGoogleCalendarBookingSyncView } from "@/modules/calendar/services/booking-sync";
+import { resendConfirmationMailAction } from "@/modules/booking/actions/confirmation-mail";
+import { ConfirmationMailStatus } from "@/modules/booking/components/confirmation-mail-status";
+import { getBookingConfirmationMailStatus } from "@/modules/booking/services/mail";
 import { retryGoogleCalendarBookingAction } from "@/modules/calendar/actions/booking-sync";
 import { BookingCalendarSyncStatus } from "@/modules/calendar/components/booking-calendar-sync-status";
 import { ConsolePage } from "@/components/console-page";
@@ -96,12 +100,13 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
       ? booking.advanceCents + booking.depositCents
       : null;
 
-  const [contact, paymentCandidates, googleCalendarSync] = await Promise.all([
+  const [contact, paymentCandidates, googleCalendarSync, confirmationMail] = await Promise.all([
     inspectCustomerContact(booking.id),
     booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation
       ? listBookingPaymentCandidates(booking.id)
       : Promise.resolve([]),
     getGoogleCalendarBookingSyncView(booking.id),
+    getBookingConfirmationMailStatus(booking.id),
   ]);
   const linkedEstimate = booking.documents.find(
     (document) => document.type === "ESTIMATE",
@@ -297,6 +302,9 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
           action={retryGoogleCalendarBookingAction}
         />
       ) : null}
+      {booking.state === "CONFIRMED" && confirmationMail === "failed" ? (
+        <ConfirmationMailStatus bookingRequestId={booking.id} action={resendConfirmationMailAction} />
+      ) : null}
 
       <section aria-labelledby="customer-heading" className="flex flex-col gap-1">
         <h2 id="customer-heading" className="text-lg font-medium">
@@ -484,7 +492,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         )}
       </section>
 
-      {booking.bankPaymentOperation ? <PaymentOperationStatus operation={booking.bankPaymentOperation} /> : null}
+      {booking.bankPaymentOperation ? <PaymentOperationStatus operation={booking.bankPaymentOperation} resumeAction={resumeBankPaymentAction} /> : null}
       {booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation ? (
         <div id="payment-candidates">
           <BookingPaymentCandidates
@@ -663,7 +671,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
           ...(calendarCreation ? [{
             id: `google-calendar:${calendarCreation.id}`, type: "GOOGLE_CALENDAR_EVENT_CREATED",
             createdAt: calendarCreation.createdAt.toISOString(), timeLabel: dateTimeFormat.format(calendarCreation.createdAt),
-            actorLabel: t("detail.systemActor"), failureCode: null,
+            actorLabel: calendarCreation.actor?.name ?? calendarCreation.actor?.email ?? null, failureCode: null,
           }] : []),
         ]}
         lifecycle={booking.auditEvents.map((event) => ({

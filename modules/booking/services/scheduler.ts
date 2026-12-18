@@ -7,43 +7,17 @@ import {
   processBankSync,
 } from "@/modules/banking/services/synchronization";
 import { runBankRetention } from "@/modules/banking/services/retention";
-import { BANK_PAYMENT_JOB_KIND, runBankPaymentJob, recoverInterruptedBankPayments } from "@/modules/banking/services/payment-operation";
 import { runAutomaticCustomerSync, retainCustomerHistory } from "@/modules/customers/services/management";
 import { runIntake } from "@/modules/booking/services/intake";
-import { drainOutbox, type JobHandler } from "@/modules/booking/services/outbox";
-import {
-  BOOKING_MAIL_JOB_KIND,
-  runBookingMailJob,
-} from "@/modules/booking/services/mail";
-import { QUOTE_JOB_KIND, runQuoteJob } from "@/modules/booking/services/quoting";
-import {
-  RESERVE_INVOICE_JOB_KIND,
-  runReserveInvoiceJob,
-} from "@/modules/booking/services/reserve-invoice";
-import { GOOGLE_CALENDAR_BOOKING_JOB_KIND } from "@/modules/calendar/constants";
 
 const HOUR_MS = 3_600_000;
-
-const runGoogleCalendarBookingOutboxJob: JobHandler = async (job) => {
-  const { runGoogleCalendarBookingJob } = await import("@/modules/calendar/services/booking-sync");
-  await runGoogleCalendarBookingJob(job);
-};
 
 export const SCHEDULES = {
   banking: BANK_SYNC_SWEEP_INTERVAL_MS,
   intake: HOUR_MS,
-  outbox: 60_000,
   retention: 24 * HOUR_MS,
   customers: 24 * HOUR_MS,
 } as const;
-
-const JOB_HANDLERS: Readonly<Record<string, JobHandler>> = {
-  [BANK_PAYMENT_JOB_KIND]: runBankPaymentJob,
-  [QUOTE_JOB_KIND]: runQuoteJob,
-  [RESERVE_INVOICE_JOB_KIND]: runReserveInvoiceJob,
-  [GOOGLE_CALENDAR_BOOKING_JOB_KIND]: runGoogleCalendarBookingOutboxJob,
-  [BOOKING_MAIL_JOB_KIND]: runBookingMailJob,
-};
 
 type TaskName = keyof typeof SCHEDULES;
 
@@ -59,10 +33,6 @@ async function runBankingSweep() {
 const TASKS: Readonly<Record<TaskName, () => Promise<unknown>>> = {
   banking: runBankingSweep,
   intake: () => runIntake(),
-  outbox: async () => {
-    await recoverInterruptedBankPayments();
-    return drainOutbox(JOB_HANDLERS);
-  },
   retention: async () => { await runBankRetention(); await retainCustomerHistory(); },
   customers: () => runAutomaticCustomerSync(),
 };
@@ -97,8 +67,9 @@ async function runTask(name: TaskName): Promise<void> {
  *
  * Ticks never overlap: each task waits for its previous run before scheduling
  * the next, so a slow intake cannot pile up on itself. Running two instances is
- * safe by construction rather than by assumption — outbox jobs are claimed
- * atomically and intake is idempotent per entry id and creation time.
+ * safe by construction rather than by assumption — intake is idempotent per
+ * entry id and creation time. Integration jobs never run here: each one runs
+ * inside the request that records it.
  */
 export function startScheduler(): SchedulerHandle {
   let stopping = false;
@@ -131,14 +102,14 @@ export function startScheduler(): SchedulerHandle {
       stopping = true;
       for (const timer of timers) clearTimeout(timer);
       timers.clear();
-      // Lets a claimed job finish rather than abandoning it mid-flight.
+      // Lets a running task finish rather than abandoning it mid-flight.
       await Promise.allSettled([...inFlight]);
       logger.info({ event: "booking_scheduler_stopped" }, "booking scheduler stopped");
     },
   };
 }
 
-/** Registers shutdown handling once, so a claimed job is not abandoned. */
+/** Registers shutdown handling once, so a running task is not abandoned. */
 export function registerScheduler(): SchedulerHandle {
   const scheduler = startScheduler();
   let shuttingDown = false;

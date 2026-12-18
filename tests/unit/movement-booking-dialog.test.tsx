@@ -7,6 +7,7 @@ import es from "@/messages/es.json";
 import ca from "@/messages/ca.json";
 import { MovementBookingDialog, type MovementCandidateActions } from "@/modules/banking/components/movement-booking-dialog";
 import { PaymentOperationStatus } from "@/modules/banking/components/payment-operation-status";
+import type { ReconciliationActionState } from "@/modules/banking/types";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children }: React.ComponentProps<"a">) => <a href={String(href)}>{children}</a>,
@@ -21,7 +22,7 @@ const candidate = {
 function setup(messages = en, locale = "en", overrides: Partial<MovementCandidateActions> = {}) {
   const actions: MovementCandidateActions = {
     loadCandidatesAction: vi.fn<MovementCandidateActions["loadCandidatesAction"]>(async () => ({ status: "ready", total: 1, candidates: [candidate] })),
-    confirmCandidateAction: vi.fn<MovementCandidateActions["confirmCandidateAction"]>(async () => ({ status: "processing", bookingRequestId: "booking-1" })),
+    confirmCandidateAction: vi.fn<MovementCandidateActions["confirmCandidateAction"]>(async () => ({ status: "confirmed", bookingRequestId: "booking-1" })),
     ...overrides,
   };
   render(<NextIntlClientProvider messages={messages} locale={locale}>
@@ -41,7 +42,7 @@ describe("movement booking selection", () => {
       expect(within(dialog).getByRole("heading", { name: messages.BankMovements.payment.title })).toBeVisible();
       expect(await within(dialog).findByRole("link", { name: candidate.customerName })).toHaveAttribute("href", "/bookings/booking-1");
       await user.click(within(dialog).getByRole("button", { name: messages.BankMovements.payment.reconcile }));
-      expect(await within(dialog).findByRole("status")).toHaveTextContent(messages.BankMovements.payment.started);
+      expect(await within(dialog).findByRole("status")).toHaveTextContent(messages.BankMovements.proposals.confirmedAnnouncement);
       expect(actions.confirmCandidateAction).toHaveBeenCalledOnce();
       const data = vi.mocked(actions.confirmCandidateAction).mock.calls[0][1];
       expect(data.get("movementId")).toBe("movement-1");
@@ -80,5 +81,22 @@ describe("movement booking selection", () => {
       <PaymentOperationStatus operation={{ bookingRequestId: "booking-1", stage: "PAID", status: "UNKNOWN" }} />
     </NextIntlClientProvider>);
     expect(screen.getByRole("status")).toHaveTextContent(messages.BankMovements.payment.statuses.UNKNOWN);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("resumes an interrupted payment on demand behind a progress dialog", async () => {
+    let settle!: (state: ReconciliationActionState) => void;
+    const resumeAction = vi.fn<(previous: ReconciliationActionState, data: FormData) => Promise<ReconciliationActionState>>(
+      () => new Promise((done) => { settle = done; }),
+    );
+    render(<NextIntlClientProvider messages={en} locale="en">
+      <PaymentOperationStatus operation={{ bookingRequestId: "booking-1", stage: "PREPARED", status: "PENDING" }} resumeAction={resumeAction} />
+    </NextIntlClientProvider>);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: en.BankMovements.payment.resume }));
+    expect(await screen.findByRole("dialog", { name: en.BankMovements.payment.progressTitle })).toBeVisible();
+    expect(resumeAction.mock.calls[0]![1].get("bookingRequestId")).toBe("booking-1");
+    settle({ status: "confirmed", bookingRequestId: "booking-1" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });

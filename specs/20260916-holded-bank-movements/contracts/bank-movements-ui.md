@@ -89,8 +89,8 @@ page. No conversion or cross-currency grand total exists.
 |---|---|
 | Initial load | Existing console loading convention; stable table dimensions. |
 | Empty | Localized empty result for current filters, with clear-filter action when applicable. |
-| `QUEUED` | Refresh accepted and waiting; button disabled; polite live status. |
-| `RUNNING` | Pages/items and inserted/updated/incident counts; periodic route refresh. |
+| `QUEUED` | Refresh accepted or paused between pages; the operator can continue it; polite live status. |
+| `RUNNING` | Pages/items and inserted/updated/incident counts; periodic route refresh while a page is processed. |
 | `RETRYING` | Partial progress retained, sanitized reason, next retry indication. |
 | `SUCCEEDED` | Completion time, counts, updated latest-success time. |
 | `PARTIAL` | Committed progress remains visible, but exhaustion was not proven or item incidents occurred; show an incident summary and explicit retry control. |
@@ -106,9 +106,16 @@ or `FAILED`, or when no run is active and `lastSuccessfulAt` is absent or more t
 An initial `QUEUED`/`RUNNING` run is pending rather than stale. No configured account is a distinct
 setup state, not a provider outage.
 
-The client polls with `router.refresh()` while the latest run is nonterminal and stops at terminal
-state or component unmount. No provider credential, cursor, raw error, or hidden movement payload is
-sent to the client.
+The client polls with `router.refresh()` while observing a nonterminal run, but not while it is
+starting or advancing the run itself. Polling stops at terminal state or component unmount. No
+provider credential, cursor, raw error, or hidden movement payload is sent to the client.
+
+On Amplify, an operator starts or resumes the queued manual run from the control. The client then
+calls the authenticated page action sequentially, with route revalidation in the action response
+updating visible progress instead of a separate client refresh. Each committed page releases its
+lease and persists its next cursor and cursor history, so
+closing the page does not lose progress. Self-hosted deployments continue to use the process
+scheduler. Neither approach enables periodic imports on Amplify without an external worker.
 
 ## Manual Sync Action
 
@@ -143,9 +150,19 @@ Behavior:
 - Require an active operator/administrator from the database.
 - Apply a database-backed cooldown and return the existing nonterminal run when present.
 - Create durable work before returning `accepted`.
-- Never call Holded inside the action request.
+- The enqueue action does not call Holded; a separate authenticated action advances one page per request.
 - Revalidate the movement and settings routes after enqueue.
 - Log only action outcome, actor ID, run ID, and local account row ID.
+
+The browser advances work through a separate authenticated action:
+
+```text
+advanceManualBankSyncPageAction(runId)
+```
+
+It accepts only a local run ID, re-authorizes the operator, and processes at most one page under a
+database lease. Results indicate whether to continue, wait for an active lease/retry, finish, or
+display a sanitized error. Provider cursors remain server-side.
 
 ## Treasury Account Configuration Action
 

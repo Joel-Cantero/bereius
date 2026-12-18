@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({ actor: vi.fn(), save: vi.fn(), resolve: vi.fn(
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 vi.mock("@/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn() } }));
+vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("@/modules/booking/authorization", () => {
   class AuthorizationError extends Error {
     constructor(readonly code: "unauthenticated" | "forbidden") { super(code); }

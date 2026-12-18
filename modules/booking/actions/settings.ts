@@ -9,8 +9,10 @@ import { BookingSecretError } from "@/lib/booking/secrets";
 import { createGravityFormsClient, GravityFormsError } from "@/lib/gravity-forms/client";
 import { createHoldedClient, HoldedError } from "@/lib/holded/client";
 import { createSmtpSender, SmtpError } from "@/lib/mail/smtp";
+import { db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { bookingConfirmedMail } from "@/modules/booking/services/mail";
 import { revalidatePath } from "next/cache";
 import { calendarUrlSchema, fetchCalendarSource } from "@/modules/calendar/source";
 import { parseCalendar } from "@/modules/calendar/ical";
@@ -215,14 +217,14 @@ export async function saveBookingMailSettings(
 }
 
 /**
- * Sends a message to the configured sender address so a wrong credential is
- * discovered now rather than when the first confirmation fails to arrive.
+ * Checks the credential now rather than when the first confirmation fails to
+ * arrive. The mail test also sends the administrator a sample confirmation.
  */
 export async function testIntegration(
   provider: IntegrationProvider,
 ): Promise<SettingsActionState> {
   try {
-    await requireBookingActor("ADMINISTRATOR");
+    const actor = await requireBookingActor("ADMINISTRATOR");
     const validated = providerSchema.parse(provider);
 
     if (validated === "CALENDAR_ICS") {
@@ -239,7 +241,7 @@ export async function testIntegration(
       await verifyGoogleCalendarAccess(config, secret);
     } else if (validated === "BOOKING_MAIL") {
       const { config, secret } = await resolveIntegration("BOOKING_MAIL");
-      await createSmtpSender(
+      const sender = createSmtpSender(
         {
           host: config.host,
           port: config.port,
@@ -249,7 +251,16 @@ export async function testIntegration(
           fromEmail: config.fromEmail,
         },
         getEnv().PROJECT_NAME.trim(),
-      ).verify();
+      );
+      await sender.verify();
+      const { email } = await db.user.findUniqueOrThrow({ where: { id: actor.userId }, select: { email: true } });
+      await sender.send({
+        to: email,
+        ...bookingConfirmedMail({
+          customerName: "Grup d'exemple", startDate: new Date("2027-03-12T00:00:00Z"),
+          endDate: new Date("2027-03-14T00:00:00Z"), headcount: 40, boardType: "SELF_CATERING", amountCents: 54_920,
+        }, { test: true }),
+      });
     } else if (validated === "HOLDED") {
       const { secret } = await resolveIntegration("HOLDED");
       await createHoldedClient(secret, undefined, "booking.integration-test").ping();

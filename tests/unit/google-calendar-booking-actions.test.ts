@@ -30,9 +30,16 @@ describe("Google Calendar booking retry action", () => {
   });
 
   it("retries for the trusted operator and refreshes the booking detail", async () => {
+    mocks.retry.mockResolvedValue(true);
     expect(await retryGoogleCalendarBookingAction({ status: "idle" }, form())).toEqual({ status: "done" });
     expect(mocks.retry).toHaveBeenCalledWith("booking-1");
     expect(mocks.revalidate).toHaveBeenCalledWith("/[locale]/(console)/bookings/[id]", "page");
+  });
+
+  it("reports a reservation that still failed after running immediately", async () => {
+    mocks.retry.mockResolvedValue(false);
+    expect(await retryGoogleCalendarBookingAction({ status: "idle" }, form()))
+      .toEqual({ status: "error", reason: "sync_failed" });
   });
 
   it.each(["unauthenticated", "forbidden"] as const)("refuses %s callers", async (reason) => {

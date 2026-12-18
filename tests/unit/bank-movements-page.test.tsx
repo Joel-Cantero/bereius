@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   dismissProposal: vi.fn(),
   revalidatePath: vi.fn(),
   requestManualBankSync: vi.fn(),
+  processManualBankSyncPage: vi.fn(),
+  processBankPaymentNow: vi.fn(),
   setRequestLocale: vi.fn(),
 }));
 
@@ -80,11 +82,13 @@ const labels: Record<string, string> = {
   "synchronization.state.partial": "Some pages or movements need review.",
   "synchronization.state.failed": "The latest synchronization did not import a page.",
   "synchronization.refresh": "Refresh movements",
+  "synchronization.continue": "Continue synchronization",
   "synchronization.retry": "Retry synchronization",
-  "synchronization.refreshing": "Requesting refresh",
+  "synchronization.refreshing": "Updating movements…",
   "synchronization.cooldown": "Refresh will be available shortly.",
-  "synchronization.accepted": "Refresh accepted.",
-  "synchronization.alreadyRunning": "A synchronization is already active.",
+  "synchronization.accepted": "Refresh accepted; importing movements now.",
+  "synchronization.alreadyRunning": "Continuing the active synchronization.",
+  "synchronization.processingError": "Synchronization stopped unexpectedly. Refresh the page to resume it.",
   "synchronization.lastSuccess": "Last successful synchronization: {date}",
   "synchronization.finishedAt": "Latest attempt finished: {date}",
   "synchronization.nextAttempt": "Next retry: {date}",
@@ -147,10 +151,18 @@ vi.mock("@/modules/banking/services/reconciliation", async (importOriginal) => {
     dismissReconciliationProposal: mocks.dismissProposal,
   };
 });
+vi.mock("@/modules/banking/services/payment-operation", () => ({
+  processBankPaymentNow: mocks.processBankPaymentNow,
+  resumeBankPayment: vi.fn(),
+}));
 vi.mock("@/modules/banking/services/synchronization", async (importOriginal) => {
   const original =
     await importOriginal<typeof import("@/modules/banking/services/synchronization")>();
-  return { ...original, requestManualBankSync: mocks.requestManualBankSync };
+  return {
+    ...original,
+    requestManualBankSync: mocks.requestManualBankSync,
+    processManualBankSyncPage: mocks.processManualBankSyncPage,
+  };
 });
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
@@ -168,8 +180,10 @@ import {
   type ReconciliationActionState,
 } from "@/modules/banking/actions/reconciliation";
 import {
+  advanceManualBankSyncPageAction,
   requestBankSyncAction,
   type BankSyncActionState,
+  type BankSyncPageActionState,
 } from "@/modules/banking/actions/synchronization";
 import { ReconciliationActions } from "@/modules/banking/components/reconciliation-actions";
 import {
@@ -629,13 +643,13 @@ describe("reconciliation proposal controls", () => {
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Confirm payment" }));
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Confirm payment" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "Dismiss proposal" })).toBeDisabled();
-    });
+    expect(await screen.findByRole("dialog", { name: "payment.progressTitle" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Confirm payment", hidden: true })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Dismiss proposal", hidden: true })).toBeDisabled();
     expect(confirmAction).toHaveBeenCalledTimes(1);
 
     resolveAction({ status: "confirmed", bookingRequestId: proposal.bookingRequestId });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await screen.findByRole("status");
   });
 
@@ -678,8 +692,9 @@ describe("booking payment candidate actions", () => {
     });
   });
 
-  it("confirms an allowlisted local pair as the trusted actor", async () => {
-    mocks.confirmBookingCandidate.mockResolvedValue({ bookingRequestId });
+  it("confirms an allowlisted local pair as the trusted actor and runs the payment now", async () => {
+    mocks.confirmBookingCandidate.mockResolvedValue({ bookingRequestId, operationId: "operation-1" });
+    mocks.processBankPaymentNow.mockResolvedValue("confirmed");
     const formData = new FormData();
     formData.set("bookingRequestId", bookingRequestId);
     formData.set("movementId", movementId);
@@ -688,14 +703,31 @@ describe("booking payment candidate actions", () => {
 
     await expect(
       confirmBookingPaymentCandidateAction(idle, formData),
-    ).resolves.toEqual({ status: "processing", bookingRequestId });
+    ).resolves.toEqual({ status: "confirmed", bookingRequestId });
     expect(mocks.confirmBookingCandidate).toHaveBeenCalledWith({
       bookingRequestId,
       movementId,
       actorUserId: "trusted-operator-id",
     });
+    expect(mocks.processBankPaymentNow).toHaveBeenCalledWith("operation-1");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/bank-movements");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/[locale]/(console)/bookings", "page");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith(
+      "/[locale]/(console)/bookings/[id]",
+      "page",
+    );
+  });
+
+  it("reports a calendar failure after the payment was reconciled", async () => {
+    mocks.confirmBookingCandidate.mockResolvedValue({ bookingRequestId, operationId: "operation-1" });
+    mocks.processBankPaymentNow.mockResolvedValue("calendar_failed");
+    const formData = new FormData();
+    formData.set("bookingRequestId", bookingRequestId);
+    formData.set("movementId", movementId);
+
+    await expect(
+      confirmBookingPaymentCandidateAction(idle, formData),
+    ).resolves.toEqual({ status: "error", reason: "calendar_failed" });
     expect(mocks.revalidatePath).toHaveBeenCalledWith(
       "/[locale]/(console)/bookings/[id]",
       "page",
@@ -744,6 +776,58 @@ describe("manual bank synchronization action", () => {
     mocks.requireBankingActor.mockResolvedValue({
       userId: "trusted-operator-id",
       role: "OPERATOR",
+    });
+  });
+
+  describe("manual bank synchronization page action", () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      mocks.requireBankingActor.mockResolvedValue({
+        userId: "trusted-operator-id",
+        role: "OPERATOR",
+      });
+    });
+
+    it("authorizes a page and returns durable progress", async () => {
+      mocks.processManualBankSyncPage.mockResolvedValue({ status: "continue" });
+
+      await expect(
+        advanceManualBankSyncPageAction("clocalmanualrun000000001"),
+      ).resolves.toEqual({ status: "continue" });
+      expect(mocks.processManualBankSyncPage).toHaveBeenCalledWith(
+        "clocalmanualrun000000001",
+      );
+      expect(mocks.revalidatePath).toHaveBeenCalledWith("/bank-movements");
+    });
+
+    it("rejects malformed run ids before processing", async () => {
+      await expect(advanceManualBankSyncPageAction("invalid")).resolves.toEqual({
+        status: "error",
+        reason: "invalid",
+      });
+      expect(mocks.processManualBankSyncPage).not.toHaveBeenCalled();
+    });
+
+    it.each(["unauthenticated", "forbidden"] as const)(
+      "rejects a %s actor before processing a page",
+      async (reason) => {
+        mocks.requireBankingActor.mockRejectedValue(
+          new BankingAuthorizationError(reason),
+        );
+
+        await expect(
+          advanceManualBankSyncPageAction("clocalmanualrun000000001"),
+        ).resolves.toEqual({ status: "error", reason });
+        expect(mocks.processManualBankSyncPage).not.toHaveBeenCalled();
+      },
+    );
+
+    it("returns a sanitized error when page processing fails", async () => {
+      mocks.processManualBankSyncPage.mockRejectedValue(new Error("provider detail"));
+
+      await expect(
+        advanceManualBankSyncPageAction("clocalmanualrun000000001"),
+      ).resolves.toEqual({ status: "error", reason: "unknown" });
     });
   });
 
@@ -807,6 +891,9 @@ describe("bank synchronization status", () => {
   const idleAction = vi.fn(async (): Promise<BankSyncActionState> => ({
     status: "idle",
   }));
+  const idleAdvanceAction = vi.fn(
+    async (): Promise<BankSyncPageActionState> => ({ status: "finished" }),
+  );
   const boundary = new Date("2026-09-16T18:00:00.000Z");
 
   it.each([
@@ -875,6 +962,7 @@ describe("bank synchronization status", () => {
           pendingProposalCount: 2,
         })}
         action={idleAction}
+        advanceAction={idleAdvanceAction}
       />,
     );
 
@@ -898,6 +986,7 @@ describe("bank synchronization status", () => {
           manualRefreshAllowed: false,
         })}
         action={idleAction}
+        advanceAction={idleAdvanceAction}
       />,
     );
     expect(
@@ -913,6 +1002,7 @@ describe("bank synchronization status", () => {
           manualRefreshAllowed: false,
         })}
         action={idleAction}
+        advanceAction={idleAdvanceAction}
       />,
     );
     expect(screen.getByText("Initial synchronization is in progress.")).toBeVisible();
@@ -930,6 +1020,7 @@ describe("bank synchronization status", () => {
             ],
           })}
           action={idleAction}
+          advanceAction={idleAdvanceAction}
         />
         <MovementTable
           rows={[movement]}
@@ -953,6 +1044,7 @@ describe("bank synchronization status", () => {
       <SynchronizationControl
         synchronization={synchronization({ latestRun: syncRun("RUNNING") })}
         action={idleAction}
+        advanceAction={idleAdvanceAction}
       />,
     );
 
@@ -961,6 +1053,102 @@ describe("bank synchronization status", () => {
     unmount();
     await act(() => vi.advanceTimersByTimeAsync(BANK_SYNC_POLL_INTERVAL_MS * 2));
     expect(mocks.refresh).toHaveBeenCalledOnce();
+  });
+
+  it("resumes a queued run one page per action until it finishes", async () => {
+    const action = vi.fn().mockResolvedValue({
+      status: "already_running",
+      runId: "clocalsyncrun00000000001",
+    });
+    const advanceAction = vi
+      .fn<() => Promise<BankSyncPageActionState>>()
+      .mockResolvedValueOnce({ status: "continue" })
+      .mockResolvedValueOnce({ status: "finished" });
+    render(
+      <SynchronizationControl
+        synchronization={synchronization({
+          latestRun: syncRun("QUEUED", { pageCount: 1 }),
+          manualRefreshAllowed: false,
+        })}
+        action={action}
+        advanceAction={advanceAction}
+      />,
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Continue synchronization" }),
+    );
+
+    await waitFor(() => expect(advanceAction).toHaveBeenCalledTimes(2));
+    expect(advanceAction).toHaveBeenNthCalledWith(
+      1,
+      "clocalsyncrun00000000001",
+    );
+    expect(advanceAction).toHaveBeenNthCalledWith(
+      2,
+      "clocalsyncrun00000000001",
+    );
+  });
+
+  it("keeps one continuation across route updates and stops refreshing after completion", async () => {
+    vi.useFakeTimers();
+    mocks.refresh.mockClear();
+    const run = syncRun("QUEUED");
+    const action = vi.fn(async (): Promise<BankSyncActionState> => ({
+      status: "already_running",
+      runId: run.id,
+    }));
+    let finishPage!: (progress: BankSyncPageActionState) => void;
+    const firstAdvance = vi.fn(
+      () => new Promise<BankSyncPageActionState>((resolve) => {
+        finishPage = resolve;
+      }),
+    );
+    const nextAdvance = vi.fn(async (): Promise<BankSyncPageActionState> => ({
+      status: "finished",
+    }));
+    const { rerender } = render(
+      <SynchronizationControl
+        synchronization={synchronization({ latestRun: run })}
+        action={action}
+        advanceAction={firstAdvance}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Continue synchronization" }));
+    });
+    expect(firstAdvance).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button", { name: "Updating movements…" })).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent("Continuing the active synchronization.");
+
+    rerender(
+      <SynchronizationControl
+        synchronization={synchronization({ latestRun: syncRun("RUNNING") })}
+        action={action}
+        advanceAction={nextAdvance}
+      />,
+    );
+    await act(() => vi.advanceTimersByTimeAsync(BANK_SYNC_POLL_INTERVAL_MS));
+    expect(mocks.refresh).not.toHaveBeenCalled();
+    expect(nextAdvance).not.toHaveBeenCalled();
+
+    await act(() => finishPage({ status: "continue" }));
+    await act(() => vi.advanceTimersByTimeAsync(250));
+    expect(nextAdvance).toHaveBeenCalledExactlyOnceWith(run.id);
+
+    rerender(
+      <SynchronizationControl
+        synchronization={synchronization({ latestRun: syncRun("SUCCEEDED") })}
+        action={action}
+        advanceAction={nextAdvance}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Refresh movements" })).toBeEnabled();
+    expect(screen.queryByText("Continuing the active synchronization.")).not.toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(BANK_SYNC_POLL_INTERVAL_MS * 2));
+    expect(mocks.refresh).not.toHaveBeenCalled();
+    expect(nextAdvance).toHaveBeenCalledOnce();
   });
 
   it("submits a terminal retry with only its local run id", async () => {
@@ -975,6 +1163,7 @@ describe("bank synchronization status", () => {
           integrationState: "failed",
         })}
         action={action}
+        advanceAction={idleAdvanceAction}
       />,
     );
 
@@ -982,7 +1171,6 @@ describe("bank synchronization status", () => {
       screen.getByRole("button", { name: "Retry synchronization" }),
     );
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Refresh accepted.");
     const submitted = action.mock.calls[0]?.[1] as FormData;
     expect([...submitted.entries()]).toEqual([
       ["retryRunId", "clocalsyncrun00000000001"],
@@ -1001,6 +1189,7 @@ describe("bank synchronization status", () => {
           manualRefreshAvailableAt: "2026-09-16T12:01:00.000Z",
         })}
         action={action}
+        advanceAction={idleAdvanceAction}
       />,
     );
     expect(screen.getByRole("button", { name: "Refresh movements" })).toBeDisabled();
@@ -1010,6 +1199,7 @@ describe("bank synchronization status", () => {
       <SynchronizationControl
         synchronization={synchronization()}
         action={action}
+        advanceAction={idleAdvanceAction}
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: "Refresh movements" }));

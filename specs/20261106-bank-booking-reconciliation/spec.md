@@ -55,7 +55,9 @@ new provider credentials, WordPress delegate lifecycle changes or periodic bank 
 
 ## Operational Impact
 
-Additive migration; existing PostgreSQL outbox and worker, no extra service. Operations and
+Additive migration, no extra service. The Holded steps, the calendar reservation and the
+confirmation email run in the operator's request behind a progress dialog; an interrupted operation
+is resumed explicitly from the booking. Operations and
 partial results are visible from movements and reservation detail. Pages remain private,
 non-indexable and excluded from sitemaps in English, Spanish and Catalan.
 

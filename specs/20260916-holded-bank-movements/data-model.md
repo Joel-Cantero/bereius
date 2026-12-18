@@ -203,6 +203,7 @@ Durable request, queue item, lease, checkpoint, retry state, and user-visible pr
 | `resumedFromRunId` | String? | no | Prior terminal partial/failed run supplying a safe cursor. |
 | `windowStartDate` | Date | yes | Immutable `start_date` used for every page: the complete retained-window start, or for eligible routine scheduled runs the later 14-day overlap start. |
 | `nextCursor` | Text? | no | Opaque cursor for the next uncommitted page; never logged/exposed. |
+| `seenCursors` | Text[] | yes | Opaque cursors already committed in this run; prevents repeated pagination across resumable page requests. |
 | `lastProcessedMovementId` | String? | no | Last validated technical ID on the last committed page; not shown. |
 | `pageCount` | Integer | yes | Successfully committed pages, default 0. |
 | `itemCount` | Integer | yes | Provider items resolved, default 0. |
@@ -210,9 +211,9 @@ Durable request, queue item, lease, checkpoint, retry state, and user-visible pr
 | `updatedCount` | Integer | yes | Changed movements, default 0. |
 | `unchangedCount` | Integer | yes | Existing unchanged movements, default 0. |
 | `incidentCount` | Integer | yes | Sanitized incidents, default 0. |
-| `attemptCount` | Integer | yes | Lease attempts, default 0. |
+| `attemptCount` | Integer | yes | Failed/reclaimed lease attempts, default 0; successful page continuations do not consume an attempt. |
 | `nextAttemptAt` | DateTime | yes | Queue/retry availability time. |
-| `leaseToken` | String? | no | Random worker ownership token, cleared at terminal state. |
+| `leaseToken` | String? | no | Random page-processor ownership token, cleared between Amplify page requests and at terminal state. |
 | `leaseExpiresAt` | DateTime? | no | Reclaim boundary for a crashed worker. |
 | `heartbeatAt` | DateTime? | no | Updated after each committed page. |
 | `failureCode` | `BankSyncIncidentCode`? | no | Latest sanitized run-level failure. |
@@ -245,8 +246,9 @@ its audit window without deleting or blocking a newer run.
 ```mermaid
 stateDiagram-v2
     [*] --> QUEUED
-    QUEUED --> RUNNING: worker claims lease
+    QUEUED --> RUNNING: worker or authorized page action claims lease
     RUNNING --> RUNNING: page transaction + heartbeat
+    RUNNING --> QUEUED: nonterminal page committed; release lease
     RUNNING --> RETRYING: transient failure
     RETRYING --> RUNNING: due retry claims lease
     RUNNING --> SUCCEEDED: terminal page, no incidents
@@ -261,6 +263,8 @@ stateDiagram-v2
 
 A manual retry creates a new `QUEUED` row linked through `resumedFromRunId`. It copies a safe
 nonterminal cursor only when one exists; otherwise it starts the configured window from page one.
+On Amplify, the authorized browser advances one page per request and can resume an existing manual
+run; the self-hosted scheduler may continue the full run in its worker process.
 
 ### `BankSyncIncident`
 

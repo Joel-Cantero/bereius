@@ -21,6 +21,11 @@ import {
   dismissReconciliationProposal,
   ReconciliationError,
 } from "@/modules/banking/services/reconciliation";
+import {
+  processBankPaymentNow,
+  resumeBankPayment,
+  type BankPaymentOutcome,
+} from "@/modules/banking/services/payment-operation";
 import type { ReconciliationActionState } from "@/modules/banking/types";
 import type { MovementCandidatesResult } from "@/modules/banking/types";
 import { listMovementBookingCandidates } from "@/modules/banking/services/queries";
@@ -56,6 +61,15 @@ function errorState(error: unknown): ReconciliationActionState {
   return { status: "error", reason: "unknown" };
 }
 
+function paymentOutcomeState(bookingRequestId: string, outcome: BankPaymentOutcome): ReconciliationActionState {
+  revalidatePath("/bank-movements");
+  revalidatePath("/[locale]/(console)/bookings", "page");
+  revalidatePath("/[locale]/(console)/bookings/[id]", "page");
+  return outcome === "confirmed"
+    ? { status: "confirmed", bookingRequestId }
+    : { status: "error", reason: outcome };
+}
+
 function parseProposalId(formData: FormData) {
   return proposalActionInputSchema.safeParse({
     proposalId: formData.get("proposalId"),
@@ -83,10 +97,7 @@ export async function confirmBookingPaymentCandidateAction(
       ...parsed.data,
       actorUserId: actor.userId,
     });
-    revalidatePath("/bank-movements");
-    revalidatePath("/[locale]/(console)/bookings", "page");
-    revalidatePath("/[locale]/(console)/bookings/[id]", "page");
-    return { status: "processing", bookingRequestId: result.bookingRequestId };
+    return paymentOutcomeState(result.bookingRequestId, await processBankPaymentNow(result.operationId));
   } catch (error) {
     const state = errorState(error);
     logger.warn(
@@ -144,10 +155,7 @@ export async function confirmReconciliationProposalAction(
       proposalId: parsed.data.proposalId,
       actorUserId: actor.userId,
     });
-    revalidatePath("/bank-movements");
-    revalidatePath("/[locale]/(console)/bookings", "page");
-    revalidatePath("/[locale]/(console)/bookings/[id]", "page");
-    return { status: "processing", bookingRequestId: result.bookingRequestId };
+    return paymentOutcomeState(result.bookingRequestId, await processBankPaymentNow(result.operationId));
   } catch (error) {
     const state = errorState(error);
     logger.warn(
@@ -185,6 +193,31 @@ export async function dismissReconciliationProposalAction(
         reason: state.status === "error" ? state.reason : "unknown",
       },
       "bank reconciliation dismissal refused",
+    );
+    return state;
+  }
+}
+export async function resumeBankPaymentAction(
+  _previous: ReconciliationActionState,
+  formData: FormData,
+): Promise<ReconciliationActionState> {
+  void _previous;
+  try {
+    await requireBankingActor();
+    const parsed = z.object({ bookingRequestId: z.string().min(1).max(191) })
+      .safeParse({ bookingRequestId: formData.get("bookingRequestId") });
+    if (!parsed.success) return { status: "error", reason: "invalid" };
+
+    const outcome = await resumeBankPayment(parsed.data.bookingRequestId);
+    return paymentOutcomeState(parsed.data.bookingRequestId, outcome);
+  } catch (error) {
+    const state = errorState(error);
+    logger.warn(
+      {
+        event: "bank_payment_resume_action_failed",
+        reason: state.status === "error" ? state.reason : "unknown",
+      },
+      "bank payment resume refused",
     );
     return state;
   }

@@ -70,10 +70,12 @@ No sessions, verification codes, export grants or rate limits are copied.
 
 An initial copy is not a live cutover. Leave the original service authoritative,
 do not edit both stores, and reconcile changes after freezing source writes.
-The Amplify web runtime does **not** run the persistent scheduler. Before switching
-traffic, provision the integration encryption key and mail configuration through
-managed secrets, verify the providers and enable exactly one independent worker.
-Rolling back application code does not undo a database import.
+The Amplify web runtime does **not** run the persistent scheduler. No Holded,
+Google Calendar or booking-mail work depends on it: every such step runs inside the
+operator request that starts it. Bank movement imports are operator-triggered and
+continue one durable page at a time in the authenticated browser. Periodic intake,
+customer sync and retention remain unavailable on Amplify without an external worker. Rolling back application
+code does not undo a database import.
 
 ## Requirements
 
@@ -266,10 +268,13 @@ The booking module (`modules/booking`) replaces the retired n8n workflow. Reques
 the public Gravity Forms form, are reviewed on screen, and become a Holded contact and estimate
 on approval. A bank-backed payment selection creates the linked reserve invoice.
 
-- **No new service.** A scheduler starts from [`instrumentation.ts`](instrumentation.ts) in
-  every Node instance and runs the hourly Gravity Forms intake and the outbox drain. Unpaid bookings
-  remain awaiting payment after their deadline. Jobs are claimed atomically in PostgreSQL, so
-  running more than one instance is safe.
+- **No queues.** Holded, Google Calendar and booking-mail work runs on demand, inside the operator
+  request that triggers it, behind a progress dialog. Each step is recorded in `IntegrationJob` only
+  as an idempotency and audit record: it is claimed atomically, so a repeated click never runs it
+  twice, and a failure is marked failed and shown with an explicit retry. Nothing processes a record
+  later. On self-hosted runtimes, [`instrumentation.ts`](instrumentation.ts) still starts the
+  periodic Gravity Forms intake, customer sync and retention. Unpaid bookings remain awaiting
+  payment after their deadline.
 - **Edit before approval.** In **Stay**, operators can change the arrival, departure, or headcount
   for a request in review without a linked contract. Saving records the edit without sending email.
   The contract issued on approval uses the new stay; the minimum billable headcount still applies.
@@ -277,7 +282,7 @@ on approval. A bank-backed payment selection creates the linked reserve invoice.
   claims that booking's durable job and waits for Holded while showing a progress dialog.
   A failed immediate attempt is recorded for operator review; it does not undo the approval.
   Approved bookings with an untouched quote job can resume it from Documents without reapproving.
-  Other background jobs retain their existing outbox behavior.
+  Approval, rejection and confirmation emails are sent in the same request.
 - **Credentials are application settings, not environment variables.** An administrator configures
   the Holded API key, the Gravity Forms credentials and the booking SMTP mailbox under
   `/[locale]/bookings/settings`. They are stored AES-256-GCM encrypted, are write-only in the UI,
@@ -304,20 +309,21 @@ accepts EUR only. No banking-specific environment variable, secret, container, p
 introduced.
 
 - **Manual read-only synchronization.** Saving an account does not enqueue an import. Only an
-  authorized manual refresh requests a full retained-window scan. The minute worker processes
-  those requests, pagination and bounded retries; it never schedules a new scan. Legacy scheduled
-  and expiry-triggered runs remain in history but are not executed.
+  authorized manual refresh requests a full retained-window scan, and the authenticated browser
+  advances the durable run one page per request. Nothing schedules a new scan. Legacy scheduled and expiry-triggered runs remain in history but are not executed.
   Account-scoped provider identifiers and exact signed minor units make repeated pages idempotent.
 - **Human reconciliation.** Exact estimate-number and amount matches create proposals only. A person
   must confirm or dismiss every proposal; synchronization never records a payment automatically.
   Opening an unclaimed EUR income offers awaiting-payment bookings within an inclusive **5%** of
-  their agreed total to confirm, even without a reference. Selection queues durable Holded work:
-  convert the associated estimate to an invoice, replace its lines with a fixed **EUR 200
+  their agreed total to confirm, even without a reference. Selection runs the Holded work
+  immediately, behind a progress dialog: convert the associated estimate to an invoice, replace its lines with a fixed **EUR 200
   non-VAT-subject deposit** and the **received remainder as advance, including 10% VAT**, approve,
   register the actual receipt and reconcile the movement against that collection. Holded then sends
-  the invoice to the fiscal customer with active delegates in CC. The booking stays unconfirmed until
-  every step, including accepted invoice submission, succeeds. No automatic replay follows an unknown
-  mutation outcome.
+  the invoice to the fiscal customer with active delegates in CC. The same request then reserves the
+  dates in Google Calendar and sends the confirmation email. The booking stays unconfirmed until
+  every step, including accepted invoice submission and the calendar event, succeeds. An interrupted
+  or failed operation shows **Continue reconciliation** on the booking; it resumes from the last
+  completed step. No automatic replay follows an unknown mutation outcome.
 - **Bounded retention.** Unmatched, unprotected bank movements age out after 90 days once a complete
   exhausted scan has advanced the account's retention floor. Payment-linked movements and pending or
   confirmed reconciliation evidence and payment-operation claims remain protected, while old operational runs and incidents are

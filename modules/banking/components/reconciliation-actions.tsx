@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 
+import { ProgressDialog } from "@/components/progress-dialog";
 import { Badge } from "@/components/ui/badge";
 import type {
   ReconciliationActionState,
@@ -47,8 +48,6 @@ export function ReconciliationActions({
   const resultMessage =
     result?.status === "confirmed"
       ? t("proposals.confirmedAnnouncement")
-      : result?.status === "processing"
-        ? t("proposals.processingAnnouncement")
       : result?.status === "dismissed"
         ? t("proposals.dismissedAnnouncement")
         : result?.status === "error"
@@ -86,6 +85,7 @@ export function ReconciliationActions({
             >
               {t("proposals.confirm")}
             </button>
+            <ProgressDialog open={confirmPending} title={t("payment.progressTitle")} description={t("payment.progressDescription")} />
           </form>
           <form action={dismissFormAction}>
             <input type="hidden" name="proposalId" value={proposal.id} />

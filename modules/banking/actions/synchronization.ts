@@ -9,14 +9,24 @@ import {
   BankingAuthorizationError,
   requireBankingActor,
 } from "@/modules/banking/authorization";
-import { requestBankSyncInputSchema } from "@/modules/banking/schema";
+import {
+  bankSyncRunIdSchema,
+  requestBankSyncInputSchema,
+} from "@/modules/banking/schema";
 import {
   BankSyncRequestError,
+  processManualBankSyncPage,
   requestManualBankSync,
 } from "@/modules/banking/services/synchronization";
-import type { BankSyncActionState } from "@/modules/banking/types";
+import type {
+  BankSyncActionState,
+  BankSyncPageActionState,
+} from "@/modules/banking/types";
 
-export type { BankSyncActionState } from "@/modules/banking/types";
+export type {
+  BankSyncActionState,
+  BankSyncPageActionState,
+} from "@/modules/banking/types";
 
 export async function requestBankSyncAction(
   _previous: BankSyncActionState,
@@ -59,6 +69,35 @@ export async function requestBankSyncAction(
     logger.warn(
       { event: "bank_sync_request_failed", reason },
       "bank synchronization request refused",
+    );
+    return { status: "error", reason };
+  }
+}
+
+export async function advanceManualBankSyncPageAction(
+  runId: string,
+): Promise<BankSyncPageActionState> {
+  try {
+    await requireBankingActor();
+    const parsed = bankSyncRunIdSchema.safeParse(runId);
+    if (!parsed.success) return { status: "error", reason: "invalid" };
+
+    const progress = await processManualBankSyncPage(parsed.data);
+    if (progress.status === "not_found") {
+      return { status: "error", reason: "invalid" };
+    }
+
+    revalidatePath("/bank-movements");
+    revalidatePath("/bookings/settings");
+    return progress;
+  } catch (error) {
+    let reason: Extract<BankSyncPageActionState, { status: "error" }>["reason"] =
+      "unknown";
+    if (error instanceof BankingAuthorizationError) reason = error.code;
+
+    logger.error(
+      { event: "bank_sync_page_processing_failed", reason },
+      "bank synchronization page processing failed",
     );
     return { status: "error", reason };
   }

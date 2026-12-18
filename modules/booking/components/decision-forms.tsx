@@ -4,8 +4,8 @@ import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, LoaderCircle, Pencil, Send, X } from "lucide-react";
 
+import { ProgressDialog } from "@/components/progress-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { DecisionActionState } from "@/modules/booking/actions/decisions";
 
@@ -19,17 +19,7 @@ const IDLE: DecisionActionState = { status: "idle" };
 function QuoteProgress({ open }: { open: boolean }) {
   const t = useTranslations("Bookings.actions");
 
-  return (
-    <Dialog open={open}>
-      <DialogContent closeLabel={t("quoteProgressTitle")} showCloseButton={false}>
-        <DialogTitle>{t("quoteProgressTitle")}</DialogTitle>
-        <DialogDescription role="status" className="mt-2 flex items-center gap-2">
-          <LoaderCircle className="size-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
-          {t("quoteProgressDescription")}
-        </DialogDescription>
-      </DialogContent>
-    </Dialog>
-  );
+  return <ProgressDialog open={open} title={t("quoteProgressTitle")} description={t("quoteProgressDescription")} />;
 }
 
 function ErrorMessage({ state }: { state: DecisionActionState }) {

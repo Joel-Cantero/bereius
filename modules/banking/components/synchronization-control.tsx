@@ -1,7 +1,7 @@
 "use client";
 
 import { RefreshCw, RotateCcw } from "lucide-react";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useEffectEvent, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import type {
   BankIntegrationState,
   BankSynchronizationSummary,
   BankSyncActionState,
+  BankSyncPageActionState,
   BankSyncRunSummary,
 } from "@/modules/banking/types";
 import type { BankSyncIncidentCode } from "@/modules/banking/schema";
@@ -22,6 +23,7 @@ export interface SynchronizationControlProps {
     previous: BankSyncActionState,
     formData: FormData,
   ) => Promise<BankSyncActionState>;
+  advanceAction: (runId: string) => Promise<BankSyncPageActionState>;
 }
 
 export const BANK_SYNC_POLL_INTERVAL_MS = 5_000;
@@ -84,14 +86,23 @@ export function SynchronizationControl({
   synchronization,
   locale = "en",
   action,
+  advanceAction,
 }: SynchronizationControlProps) {
   const t = useTranslations("BankMovements");
   const router = useRouter();
+  const refresh = useEffectEvent(() => router.refresh());
+  const advance = useEffectEvent((runId: string) => advanceAction(runId));
   const [state, formAction, pending] = useActionState(action, IDLE);
+  const [settled, setSettled] = useState<{
+    request: BankSyncActionState;
+    failed: boolean;
+  } | null>(null);
+  const processing =
+    (state.status === "accepted" || state.status === "already_running") &&
+    settled?.request !== state;
+  const processingFailed = !pending && settled?.request === state && settled.failed;
   const latestRun = synchronization.latestRun;
   const active = isActive(latestRun?.status);
-  const requestAccepted =
-    state.status === "accepted" || state.status === "already_running";
   const retry = Boolean(latestRun?.retryEligible && !active);
   const degraded = ["stale", "retrying", "partial", "failed"].includes(
     synchronization.integrationState,
@@ -104,26 +115,89 @@ export function SynchronizationControl({
   );
   const disabled =
     pending ||
-    active ||
-    requestAccepted ||
-    !synchronization.manualRefreshAllowed;
+    processing ||
+    (!active && !synchronization.manualRefreshAllowed);
 
   useEffect(() => {
-    if (!active && !requestAccepted) return;
+    if (state.status !== "accepted" && state.status !== "already_running") return;
+    const runId = state.runId;
+    let cancelled = false;
+    let failed = false;
+    let waitTimer: number | undefined;
+    let cancelWait: (() => void) | undefined;
+
+    const wait = (milliseconds: number) =>
+      new Promise<void>((resolve) => {
+        waitTimer = window.setTimeout(() => {
+          waitTimer = undefined;
+          cancelWait = undefined;
+          resolve();
+        }, milliseconds);
+        cancelWait = resolve;
+      });
+
+    async function advanceUntilSettled() {
+      try {
+        while (!cancelled) {
+          const progress = await advance(runId);
+          if (cancelled) return;
+
+          if (progress.status === "continue") {
+            await wait(250);
+            continue;
+          }
+          if (progress.status === "busy") {
+            await wait(BANK_SYNC_POLL_INTERVAL_MS);
+            continue;
+          }
+          if (progress.status === "retrying") {
+            await wait(
+              Math.max(1_000, Date.parse(progress.nextAttemptAt) - Date.now()),
+            );
+            continue;
+          }
+          if (progress.status === "error") {
+            failed = true;
+            refresh();
+          }
+          return;
+        }
+      } catch {
+        if (!cancelled) {
+          failed = true;
+          refresh();
+        }
+      } finally {
+        if (!cancelled) setSettled({ request: state, failed });
+      }
+    }
+
+    void advanceUntilSettled();
+    return () => {
+      cancelled = true;
+      if (waitTimer !== undefined) {
+        window.clearTimeout(waitTimer);
+        cancelWait?.();
+      }
+    };
+  }, [state]);
+
+  useEffect(() => {
+    if (!active || pending || processing) return;
     const interval = window.setInterval(
-      () => router.refresh(),
+      () => refresh(),
       BANK_SYNC_POLL_INTERVAL_MS,
     );
     return () => window.clearInterval(interval);
-  }, [active, requestAccepted, router]);
+  }, [active, pending, processing]);
 
   const resultMessage =
-    state.status === "accepted"
-      ? t("synchronization.accepted")
-      : state.status === "already_running"
-        ? t("synchronization.alreadyRunning")
-        : state.status === "error"
-          ? t(`synchronization.errors.${state.reason}`)
+    state.status === "error"
+      ? t(`synchronization.errors.${state.reason}`)
+      : processing && state.status === "accepted"
+        ? t("synchronization.accepted")
+        : processing && state.status === "already_running"
+          ? t("synchronization.alreadyRunning")
           : null;
 
   return (
@@ -234,14 +308,16 @@ export function SynchronizationControl({
           {retry && latestRun ? (
             <input type="hidden" name="retryRunId" value={latestRun.id} />
           ) : null}
-          <Button type="submit" disabled={disabled} aria-busy={pending}>
+          <Button type="submit" disabled={disabled} aria-busy={pending || processing}>
             {retry ? <RotateCcw aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
             {t(
-              pending
+              pending || processing
                 ? "synchronization.refreshing"
-                : retry
-                  ? "synchronization.retry"
-                  : "synchronization.refresh",
+                : active
+                  ? "synchronization.continue"
+                  : retry
+                    ? "synchronization.retry"
+                    : "synchronization.refresh",
             )}
           </Button>
         </form>
@@ -265,6 +341,11 @@ export function SynchronizationControl({
           }
         >
           {resultMessage}
+        </p>
+      ) : null}
+      {processingFailed ? (
+        <p role="alert" aria-live="assertive" className="text-sm text-destructive">
+          {t("synchronization.processingError")}
         </p>
       ) : null}
     </section>

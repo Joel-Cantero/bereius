@@ -5,24 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const getEnvMock = vi.hoisted(() => vi.fn());
 const schedulerMocks = vi.hoisted(() => ({
   claimNextBankSync: vi.fn(),
-  drainOutbox: vi.fn(),
   enqueueDueBankSyncRuns: vi.fn(),
   loggerError: vi.fn(),
   loggerInfo: vi.fn(),
   processBankSync: vi.fn(),
   runBankRetention: vi.fn(),
-  runBookingMailJob: vi.fn(),
   runIntake: vi.fn(),
-  runQuoteJob: vi.fn(),
-  runReserveInvoiceJob: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/modules/banking/services/payment-operation", () => ({
-  BANK_PAYMENT_JOB_KIND: "banking.payment",
-  runBankPaymentJob: vi.fn(),
-  recoverInterruptedBankPayments: vi.fn(async () => {}),
-}));
 vi.mock("@/modules/customers/services/management", () => ({
   runAutomaticCustomerSync: vi.fn(async () => ({ processed: false })),
   retainCustomerHistory: vi.fn(async () => undefined),
@@ -41,21 +32,6 @@ vi.mock("@/modules/banking/services/retention", () => ({
 }));
 vi.mock("@/modules/booking/services/intake", () => ({
   runIntake: schedulerMocks.runIntake,
-}));
-vi.mock("@/modules/booking/services/outbox", () => ({
-  drainOutbox: schedulerMocks.drainOutbox,
-}));
-vi.mock("@/modules/booking/services/mail", () => ({
-  BOOKING_MAIL_JOB_KIND: "booking-mail",
-  runBookingMailJob: schedulerMocks.runBookingMailJob,
-}));
-vi.mock("@/modules/booking/services/quoting", () => ({
-  QUOTE_JOB_KIND: "quote",
-  runQuoteJob: schedulerMocks.runQuoteJob,
-}));
-vi.mock("@/modules/booking/services/reserve-invoice", () => ({
-  RESERVE_INVOICE_JOB_KIND: "reserve-invoice",
-  runReserveInvoiceJob: schedulerMocks.runReserveInvoiceJob,
 }));
 
 import { register } from "@/instrumentation";
@@ -84,7 +60,6 @@ describe("Next.js startup registration", () => {
     schedulerMocks.claimNextBankSync.mockResolvedValue(null);
     schedulerMocks.processBankSync.mockResolvedValue(undefined);
     schedulerMocks.runIntake.mockResolvedValue({ created: 0 });
-    schedulerMocks.drainOutbox.mockResolvedValue({ processed: 0 });
     schedulerMocks.runBankRetention.mockResolvedValue({
       accountsAdvanced: 0,
       movementsDeleted: 0,
@@ -134,7 +109,6 @@ describe("booking worker scheduler", () => {
     schedulerMocks.claimNextBankSync.mockResolvedValue(null);
     schedulerMocks.processBankSync.mockResolvedValue(undefined);
     schedulerMocks.runIntake.mockResolvedValue({ created: 0 });
-    schedulerMocks.drainOutbox.mockResolvedValue({ processed: 0 });
     schedulerMocks.runBankRetention.mockResolvedValue({
       accountsAdvanced: 0,
       movementsDeleted: 0,
@@ -148,12 +122,11 @@ describe("booking worker scheduler", () => {
     vi.restoreAllMocks();
   });
 
-  it("registers banking sweeps and retention without a booking expiry task", () => {
+  it("registers periodic tasks without draining integration jobs", () => {
     expect(SCHEDULES).toEqual({
       customers: 86_400_000,
       banking: 60_000,
       intake: 3_600_000,
-      outbox: 60_000,
       retention: 86_400_000,
     });
   });
@@ -197,7 +170,6 @@ describe("booking worker scheduler", () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(schedulerMocks.enqueueDueBankSyncRuns).not.toHaveBeenCalled();
-    expect(schedulerMocks.drainOutbox).toHaveBeenCalledOnce();
     expect(schedulerMocks.runBankRetention).toHaveBeenCalledOnce();
     expect(schedulerMocks.loggerError).toHaveBeenCalledWith(
       expect.objectContaining({ event: "worker_task_failed", task: "intake" }),

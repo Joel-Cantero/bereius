@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { ProgressDialog } from "@/components/progress-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Link } from "@/i18n/navigation";
@@ -18,6 +19,7 @@ function Candidate({ candidate, movementId, receivedCents, confirmCandidateActio
 } & Pick<MovementCandidateActions, "confirmCandidateAction">) {
   const t = useTranslations("BankMovements.payment");
   const errors = useTranslations("BankMovements.proposals.errors");
+  const proposals = useTranslations("BankMovements.proposals");
   const locale = useLocale();
   const [state, action, pending] = useActionState<ReconciliationActionState, FormData>(
     confirmCandidateAction, { status: "idle" },
@@ -40,11 +42,12 @@ function Candidate({ candidate, movementId, receivedCents, confirmCandidateActio
       <form action={action}>
         <input type="hidden" name="bookingRequestId" value={candidate.bookingRequestId} />
         <input type="hidden" name="movementId" value={movementId} />
-        <Button type="submit" disabled={pending || claimed || state.status === "processing" || receivedCents <= 20_000 || receivedCents > 2_147_483_647}>
+        <Button type="submit" disabled={pending || claimed || state.status === "confirmed" || receivedCents <= 20_000 || receivedCents > 2_147_483_647}>
           {pending ? t("starting") : t("reconcile")}
         </Button>
+        <ProgressDialog open={pending} title={t("progressTitle")} description={t("progressDescription")} />
       </form>
-      {state.status === "processing" ? <p role="status" className="text-sm">{t("started")}</p> : null}
+      {state.status === "confirmed" ? <p role="status" className="text-sm">{proposals("confirmedAnnouncement")}</p> : null}
       {state.status === "error" ? <p role="alert" className="text-sm text-destructive">{errors(state.reason)}</p> : null}
     </li>
   );
@@ -75,7 +78,9 @@ export function MovementBookingDialog({ movementId, amountMinor, concept, loadCa
   }
   async function confirm(previous: ReconciliationActionState, data: FormData) {
     const state = await confirmCandidateAction(previous, data);
-    if (state.status === "processing") setClaimed(true);
+    // Once an operation exists, the movement is used even if it did not finish.
+    if (state.status === "confirmed" || (state.status === "error" &&
+      ["calendar_failed", "requires_review", "payment_failed"].includes(state.reason))) setClaimed(true);
     return state;
   }
   return (

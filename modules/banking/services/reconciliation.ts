@@ -115,7 +115,7 @@ export async function reconcileBankMovements(
 
 export async function confirmReconciliationProposal(command: {
   proposalId: string; actorUserId: string; now?: Date;
-}): Promise<{ bookingRequestId: string }> {
+}): Promise<{ bookingRequestId: string; operationId: string }> {
   const proposal = await db.bankReconciliationProposal.findUnique({ where: { id: command.proposalId } });
   if (!proposal) throw new ReconciliationError("not_found");
   if (proposal.status !== "PENDING") throw new ReconciliationError("proposal_changed");
@@ -127,7 +127,7 @@ export async function confirmReconciliationProposal(command: {
 
 export async function confirmBookingPaymentCandidate(command: {
   bookingRequestId: string; movementId: string; actorUserId: string; now?: Date;
-}): Promise<{ bookingRequestId: string }> {
+}): Promise<{ bookingRequestId: string; operationId: string }> {
   return beginBankPayment(command);
 }
 

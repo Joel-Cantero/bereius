@@ -12,7 +12,7 @@
 
 The [bank booking reconciliation feature](../20261106-bank-booking-reconciliation/spec.md)
 supersedes immediate bank-backed confirmation and agreed-amount reserve invoices. Selection within
-an inclusive 5% queues Holded work; invoice exactly the received amount as EUR 200 non-subject deposit
+an inclusive 5% runs the Holded work immediately, behind a progress dialog; invoice exactly the received amount as EUR 200 non-subject deposit
 plus the remaining advance with 10% VAT included. Link the invoice to its original estimate, register
 the receipt, reconcile the original movement and submit the invoice to fiscal customer/active
 delegates before confirming locally. Historical invoices/payments are unchanged.
@@ -122,7 +122,7 @@ routing and isolation are out of scope for this version.
 | `AuditEvent` | Append-only record of every transition: actor, timestamp, previous and new state, reason. |
 | `BookingMailSettings` | SMTP configuration for the booking mail channel, with the password encrypted at rest. |
 | `IntegrationSettings` | Administrator-managed credentials for Holded, Gravity Forms and the bank connection, encrypted at rest. |
-| `IntegrationJob` | Outbox entry for an outbound Holded or calendar call, with attempt count and status. |
+| `IntegrationJob` | Idempotency and audit record for an outbound Holded, calendar or mail call, run in the request that creates it, with attempt count and status. |
 
 Board type is an enumeration: full board (*pensio completa*, `pc`) or self-catering (*dret a cuina*,
 `dc`), matching the `Cuina` field of the current form.
@@ -156,7 +156,7 @@ Board type is an enumeration: full board (*pensio completa*, `pc`) or self-cater
 
 There is no separate `approved` state. Approving *is* asking for the deposit: the request moves
 straight to `awaiting_payment`, the payment deadline is set, and the estimate is issued in Holded
-through the outbox. The reserve invoice is deferred until an operator links an imported bank
+in the same request, behind a progress dialog. The reserve invoice is deferred until an operator links an imported bank
 movement and the booking becomes `confirmed`. A state whose only exit is automatic would be a state
 a booking could only be observed in by accident.
 
@@ -311,8 +311,9 @@ in the environment, never returned to the browser once saved, never written to a
 and only replaceable, never readable. The settings screen shows whether a password is set, not what
 it is.
 
-Sending goes through the outbox rather than inline with the request that triggers it, because SMTP
-holds a connection and is slower than an HTTPS call.
+Sending runs inline, after the decision commits, in the request that triggers it. There is no
+background worker on the hosted runtime, so a deferred send would never leave. A failed send is
+recorded and logged; it does not undo the decision.
 
 That address belongs to the mail server at `berea.cat`, which is already covered by its SPF and DKIM
 records, so no DNS change is needed. The trade-offs are accepted deliberately:
@@ -673,7 +674,7 @@ credentials.
 | Enumeration of the iCalendar feed URL | Occupancy calendar disclosed | Feed carries no personal data; occupancy is already public on the website |
 | Leak of the SMTP password from the database | Mail sent impersonating the organisation | Encrypted at rest with an environment-held key; never rendered back to the browser |
 | Database dump containing every integration credential | Full access to invoicing, form submissions and the bank | Credentials are encrypted with an envelope key held only in the environment, so a dump alone is not enough |
-| Holded call storm from retry loops | API quota exhausted, documents duplicated | Outbox with bounded attempts and backoff; known identifiers permit reconciliation, while uncertain creates or sends are parked and never repeated automatically |
+| Holded call storm from retry loops | API quota exhausted, documents duplicated | No automatic retries: each call runs once per operator action and is claimed atomically; known identifiers permit reconciliation, while uncertain creates or sends are parked and never repeated automatically |
 | Consent expiry unnoticed (former bank provider) | Payments silently stop being detected | Expiry tracked, administrators warned in advance, connection state visible in settings |
 | Personal data retained indefinitely | Regulatory exposure, larger breach impact | Scheduled anonymisation on the retention schedule |
 

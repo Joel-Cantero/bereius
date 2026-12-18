@@ -8,24 +8,13 @@ const runIntegrationTests = process.env.RUN_INTEGRATION_TESTS === "true";
 
 import { db } from "@/lib/db";
 import {
-  BASE_BACKOFF_MS,
-  MAX_ATTEMPTS,
-  MAX_BACKOFF_MS,
-  backoffFor,
+  STALE_CLAIM_MS,
   claimNextJob,
-  drainOutbox,
   enqueueJob,
+  reopenJob,
+  runJobNow,
   type OutboxJob,
 } from "@/modules/booking/services/outbox";
-
-describe("outbox backoff", () => {
-  it("grows exponentially and then stops growing", () => {
-    expect(backoffFor(1)).toBe(BASE_BACKOFF_MS);
-    expect(backoffFor(2)).toBe(BASE_BACKOFF_MS * 2);
-    expect(backoffFor(3)).toBe(BASE_BACKOFF_MS * 4);
-    expect(backoffFor(50)).toBe(MAX_BACKOFF_MS);
-  });
-});
 
 describe.skipIf(!runIntegrationTests)("booking outbox integration", () => {
   const keys: string[] = [];
@@ -91,13 +80,13 @@ describe.skipIf(!runIntegrationTests)("booking outbox integration", () => {
     expect(claimed?.idempotencyKey).not.toBe(idempotencyKey);
   });
 
-  it("runs a successful job exactly once", async () => {
+  it("runs a recorded job immediately and exactly once", async () => {
     const idempotencyKey = key("success");
     await enqueueJob({ kind: "test.count", idempotencyKey, payload: {} });
     const handler = vi.fn(async () => {});
 
-    await drainOutbox({ "test.count": handler }, { limit: 5 });
-    await drainOutbox({ "test.count": handler }, { limit: 5 });
+    await expect(runJobNow(idempotencyKey, handler)).resolves.toBe(true);
+    await expect(runJobNow(idempotencyKey, handler)).resolves.toBe(false);
 
     expect(handler).toHaveBeenCalledTimes(1);
     await expect(
@@ -105,78 +94,41 @@ describe.skipIf(!runIntegrationTests)("booking outbox integration", () => {
     ).resolves.toMatchObject({ status: "SUCCEEDED", attempts: 1 });
   });
 
-  it("reschedules a failing job with backoff instead of losing it", async () => {
-    const idempotencyKey = key("retry");
+  it("marks a failed job dead, visible, and runnable again only after an explicit retry", async () => {
+    const idempotencyKey = key("fail");
     await enqueueJob({ kind: "test.fail", idempotencyKey, payload: {} });
-    const now = new Date();
 
-    const summary = await drainOutbox(
-      {
-        "test.fail": async () => {
-          throw new Error("provider unavailable");
-        },
-      },
-      { limit: 5, now },
-    );
+    await expect(runJobNow(idempotencyKey, async () => {
+      throw new Error("provider unavailable");
+    })).rejects.toThrow("provider unavailable");
 
-    expect(summary).toMatchObject({ processed: 1, retried: 1, dead: 0 });
+    await expect(
+      db.integrationJob.findFirstOrThrow({ where: { idempotencyKey } }),
+    ).resolves.toMatchObject({ status: "DEAD", attempts: 1, lastError: "provider unavailable" });
+    const handler = vi.fn(async () => {});
+    await expect(runJobNow(idempotencyKey, handler)).resolves.toBe(false);
 
-    const job = await db.integrationJob.findFirstOrThrow({ where: { idempotencyKey } });
-    expect(job.status).toBe("PENDING");
-    expect(job.attempts).toBe(1);
-    expect(job.lastError).toContain("provider unavailable");
-    expect(job.runAfter.getTime()).toBe(now.getTime() + BASE_BACKOFF_MS);
+    await reopenJob(idempotencyKey);
+    await expect(runJobNow(idempotencyKey, handler)).resolves.toBe(true);
+    await expect(
+      db.integrationJob.findFirstOrThrow({ where: { idempotencyKey } }),
+    ).resolves.toMatchObject({ status: "SUCCEEDED", attempts: 2, lastError: null });
   });
 
-  it("parks a job once its attempts are exhausted, and keeps it visible", async () => {
-    const idempotencyKey = key("dead");
-    await enqueueJob({ kind: "test.fail", idempotencyKey, payload: {} });
+  it("takes over a claim abandoned by an interrupted request but not a live one", async () => {
+    const idempotencyKey = key("stale");
+    await enqueueJob({ kind: "test.count", idempotencyKey, payload: {} });
+    const now = new Date();
     await db.integrationJob.updateMany({
       where: { idempotencyKey },
-      data: { attempts: MAX_ATTEMPTS - 1 },
+      data: { status: "CLAIMED", claimedAt: new Date(now.getTime() - 60_000) },
     });
+    const handler = vi.fn(async () => {});
 
-    const summary = await drainOutbox(
-      {
-        "test.fail": async () => {
-          throw new Error("still failing");
-        },
-      },
-      { limit: 5 },
-    );
-
-    expect(summary).toMatchObject({ dead: 1, retried: 0 });
+    await expect(runJobNow(idempotencyKey, handler, now)).resolves.toBe(false);
     await expect(
-      db.integrationJob.findFirstOrThrow({ where: { idempotencyKey } }),
-    ).resolves.toMatchObject({ status: "DEAD", attempts: MAX_ATTEMPTS });
-  });
-
-  it("parks a job whose kind has no handler rather than retrying forever", async () => {
-    const idempotencyKey = key("orphan");
-    await enqueueJob({ kind: "test.unregistered", idempotencyKey, payload: {} });
-
-    const summary = await drainOutbox({}, { limit: 5 });
-
-    expect(summary.dead).toBeGreaterThanOrEqual(1);
-    await expect(
-      db.integrationJob.findFirstOrThrow({ where: { idempotencyKey } }),
-    ).resolves.toMatchObject({ status: "DEAD" });
-  });
-
-  it("truncates a very long provider error", async () => {
-    const idempotencyKey = key("long-error");
-    await enqueueJob({ kind: "test.fail", idempotencyKey, payload: {} });
-
-    await drainOutbox(
-      {
-        "test.fail": async () => {
-          throw new Error("x".repeat(5_000));
-        },
-      },
-      { limit: 5 },
-    );
-
-    const job = await db.integrationJob.findFirstOrThrow({ where: { idempotencyKey } });
-    expect(job.lastError).toHaveLength(500);
+      runJobNow(idempotencyKey, handler, new Date(now.getTime() + STALE_CLAIM_MS)),
+    ).resolves.toBe(true);
+    expect(handler).toHaveBeenCalledOnce();
   });
 });

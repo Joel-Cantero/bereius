@@ -514,6 +514,7 @@ export function BookingMailSettingsForm({
         </button>
       </form>
 
+      <p className="text-sm text-muted-foreground">{t("mail.testHint")}</p>
       <TestButton provider="BOOKING_MAIL" onTest={onTest} />
     </section>
   );

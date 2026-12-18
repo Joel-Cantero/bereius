@@ -3,8 +3,8 @@ import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { db } from "@/lib/db";
-import { HoldedDeliveryError, HoldedMutationError, type HoldedInvoiceSummary } from "@/lib/holded/client";
-import { beginBankPayment, runBankPaymentJob, netPrice, BANK_PAYMENT_JOB_KIND, recoverInterruptedBankPayments, type BankPaymentClient } from "@/modules/banking/services/payment-operation";
+import { HoldedDeliveryError, HoldedError, HoldedMutationError, type HoldedInvoiceSummary } from "@/lib/holded/client";
+import { beginBankPayment, runBankPaymentJob, netPrice, BANK_PAYMENT_JOB_KIND, type BankPaymentClient } from "@/modules/banking/services/payment-operation";
 import { listMovementBookingCandidates } from "@/modules/banking/services/queries";
 import { reconcileBankMovements } from "@/modules/banking/services/reconciliation";
 import { recordPayment, cancelBooking, updateAdvance } from "@/modules/booking/services/decisions";
@@ -147,6 +147,23 @@ describe.skipIf(process.env.RUN_INTEGRATION_TESTS !== "true")("durable bank paym
       .resolves.toMatchObject({ incidentCount: 1 });
   });
 
+  it("waits for a freshly converted invoice to become readable", async () => {
+    const context = await fixture();
+    const { job, op } = await started(context);
+    const client = provider(context);
+    const read = client.getInvoiceEvidence;
+    client.getInvoiceEvidence = vi.fn(read)
+      .mockRejectedValueOnce(new HoldedError("not_found", "Holded resource not found"))
+      .mockRejectedValueOnce(new HoldedError("not_found", "Holded resource not found"));
+    const sleep = vi.fn(async () => {});
+
+    await runBankPaymentJob(job, { client, config, sleep });
+
+    expect(sleep).toHaveBeenCalledTimes(2);
+    expect(client.convertEstimateToInvoice).toHaveBeenCalledOnce();
+    expect(await db.bankPaymentOperation.findUnique({ where: { id: op.id } })).toMatchObject({ status: "COMPLETED" });
+  });
+
   it("finds a movement with an earlier value date without changing the registered receipt date", async () => {
     const context = await fixture(30_100, new Date("2026-09-15T00:00:00Z"));
     const { job, op } = await started(context);
@@ -230,13 +247,14 @@ describe.skipIf(process.env.RUN_INTEGRATION_TESTS !== "true")("durable bank paym
     expect(await db.payment.count({ where: { bookingRequestId: context.booking.id } })).toBe(0);
   });
 
-  it("parks a stale claimed worker instead of replaying an unknown write", async () => {
+  it("parks an interrupted write instead of replaying it", async () => {
     const context = await fixture();
     const { job, op } = await started(context);
-    await db.integrationJob.update({ where: { id: job.id }, data: { status: "CLAIMED", claimedAt: new Date(0) } });
+    const client = provider(context);
     await db.bankPaymentOperation.update({ where: { id: op.id }, data: { status: "IN_FLIGHT" } });
-    await recoverInterruptedBankPayments();
+    await runBankPaymentJob(job, { client, config });
     expect(await db.bankPaymentOperation.findUnique({ where: { id: op.id } })).toMatchObject({ status: "UNKNOWN" });
+    expect(client.convertEstimateToInvoice).not.toHaveBeenCalled();
   });
 
   it("retries final local commit without any provider reads or sending twice", async () => {
