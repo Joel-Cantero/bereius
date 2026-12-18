@@ -272,7 +272,7 @@ describe("booking detail estimate delivery warning", () => {
 
     render(await BookingDetailPage({ params: Promise.resolve({ locale, id: "booking-1" }) }), locale, messages);
 
-    const { customer, payments, progress: progressLabels } = messages.Bookings.detail;
+    const { customer, lifecycle, payments, progress: progressLabels } = messages.Bookings.detail;
     const progressCard = screen.getByRole("region", { name: progressLabels.title });
     const customerCard = screen.getByRole("region", { name: customer });
     const paymentsCard = screen.getByRole("region", { name: payments });
@@ -280,6 +280,19 @@ describe("booking detail estimate delivery warning", () => {
     expect(customerCard.compareDocumentPosition(paymentsCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(progressCard).getByText(messages.Bookings.states.AWAITING_PAYMENT)).toBeVisible();
     expect(screen.getAllByText(messages.Bookings.states.AWAITING_PAYMENT)).toHaveLength(1);
+
+    const states = within(progressCard).getByRole("list", { name: lifecycle.title });
+    expect(within(states).getAllByRole("listitem")).toHaveLength(7);
+    const current = within(states).getByText(messages.Bookings.states.AWAITING_PAYMENT);
+    expect(current).toHaveAttribute("aria-current", "step");
+    expect(current).toHaveTextContent(lifecycle.current);
+    const rejected = within(states).getByText(messages.Bookings.states.REJECTED);
+    expect(rejected).not.toHaveAttribute("aria-current");
+    const explanation = within(states).getByText(lifecycle.descriptions.REJECTED);
+    expect(explanation).not.toBeVisible();
+    await userEvent.click(rejected);
+    expect(explanation).toBeVisible();
+    expect(current).toHaveAttribute("aria-current", "step");
 
     const progress = within(within(progressCard).getByRole("list", { name: progressLabels.title }));
     expect(progress.getAllByRole("listitem")).toHaveLength(5);

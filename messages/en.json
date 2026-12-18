@@ -1171,6 +1171,19 @@
         "needsAttention": "Needs review"
       },
       "openPayments": "Go to payments",
+      "lifecycle": {
+        "title": "Booking states",
+        "current": "· Current state",
+        "descriptions": {
+          "IN_REVIEW": "Review the dates, group size, and customer details. If the request can go ahead, approve it to prepare and send the quote; otherwise, reject it.",
+          "AWAITING_PAYMENT": "The quote is ready, but the advance payment is still needed to confirm the booking. When it arrives, match it to the booking so it can be reconciled with the invoice and the dates can be confirmed.",
+          "CONFIRMED": "The booking is confirmed. Check the checklist to verify that the dates are reserved in the calendar and that the confirmation email was sent.",
+          "INVOICED": "The booking has been invoiced. Check Documents for what was issued and whether it was sent. Issuing an invoice does not mean the customer received the email.",
+          "COMPLETED": "The booking has been closed. Payments, documents, and history remain available for reference; no further steps are needed in this workflow.",
+          "REJECTED": "The request was not accepted. The booking is not confirmed and payment is not requested. If a reason was recorded, it appears in the history.",
+          "CANCELLED": "A booking that was awaiting payment or was already confirmed has been cancelled. Check the history, calendar, and amounts if any changes or refunds need to be handled."
+        }
+      },
       "historyOlder": "Show {count, plural, one {# older event} other {# older events}}",
       "sectionNavigation": { "label": "Booking sections", "summary": "Summary", "calendar": "Calendar", "documents": "Documents", "payments": "Payments", "history": "History" },
       "workflow": { "title": "Booking progress" },

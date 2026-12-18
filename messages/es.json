@@ -1171,6 +1171,19 @@
         "needsAttention": "Revisar"
       },
       "openPayments": "Ir a los pagos",
+      "lifecycle": {
+        "title": "Estados de la reserva",
+        "current": "· Estado actual",
+        "descriptions": {
+          "IN_REVIEW": "Revisa las fechas, el número de personas y los datos del cliente. Si la solicitud encaja, apruébala para preparar y enviar el presupuesto; si no, recházala.",
+          "AWAITING_PAYMENT": "El presupuesto está preparado y falta el anticipo para confirmar la reserva. Cuando llegue el ingreso, vincúlalo con la reserva para conciliarlo con la factura y confirmar las fechas.",
+          "CONFIRMED": "La reserva ya está confirmada. Comprueba en el seguimiento que las fechas estén reservadas en el calendario y que figure el envío del correo de confirmación.",
+          "INVOICED": "La reserva ya está facturada. Consulta los documentos para comprobar qué se ha emitido y si consta el envío: facturar no significa que el cliente haya recibido el correo.",
+          "COMPLETED": "La gestión de la reserva se ha cerrado. Puedes consultar los pagos, los documentos y el historial; no quedan pasos por hacer en este seguimiento.",
+          "REJECTED": "La solicitud no se ha aceptado. No se confirma la reserva ni se solicita el pago. Si se ha anotado el motivo, lo encontrarás en el historial.",
+          "CANCELLED": "Se ha cancelado una reserva que esperaba el anticipo o ya estaba confirmada. Consulta el historial y revisa el calendario y los importes si hay que gestionar algún cambio o devolución."
+        }
+      },
       "historyOlder": "Mostrar {count, plural, one {# evento anterior} other {# eventos anteriores}}",
       "sectionNavigation": { "label": "Secciones de la reserva", "summary": "Resumen", "calendar": "Calendario", "documents": "Documentos", "payments": "Pagos", "history": "Historial" },
       "workflow": { "title": "Estado del proceso" },

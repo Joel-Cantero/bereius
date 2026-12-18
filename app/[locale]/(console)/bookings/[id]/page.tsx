@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Check, Circle, ExternalLink, TriangleAlert } from "lucide-react";
 
+import { BookingState } from "@/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
 import { noIndexMetadata } from "@/lib/seo";
 import { holdedEstimateUrl } from "@/lib/holded/links";
@@ -35,7 +36,6 @@ import { ContactSyncButton } from "@/modules/booking/components/contact-sync";
 import { CustomerChange } from "@/modules/booking/components/customer-change";
 import { resendQuoteAction } from "@/modules/booking/actions/quotes";
 import { AdvanceEditor, DecisionForm, PaymentForm, QuoteResendForm } from "@/modules/booking/components/decision-forms";
-import { BookingStateBadge } from "@/modules/booking/components/state-badge";
 import { StayEditor } from "@/modules/booking/components/stay-editor";
 import { BookingHistory } from "@/modules/booking/components/history";
 import { inspectCustomerContact } from "@/modules/booking/services/contact-sync";
@@ -469,12 +469,32 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <section aria-labelledby="progress-heading" className="min-w-0">
           <Card>
-            <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+            <CardHeader>
               <CardTitle id="progress-heading">{t("detail.progress.title")}</CardTitle>
-              <BookingStateBadge state={booking.state} label={t(`states.${booking.state}`)} />
             </CardHeader>
+            <CardContent>
+              <ul aria-label={t("detail.lifecycle.title")} className="flex flex-col gap-1">
+                {Object.values(BookingState).map((state) => {
+                  const current = state === booking.state;
+                  return (
+                    <li key={state}>
+                      <details name="booking-lifecycle" className="rounded-md border">
+                        <summary
+                          aria-current={current ? "step" : undefined}
+                          className="min-h-9 cursor-pointer rounded-md px-3 py-2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=step]:bg-accent aria-[current=step]:font-semibold aria-[current=step]:text-accent-foreground"
+                        >
+                          {" "}{t(`states.${state}`)}
+                          {current ? <span className="ml-2 text-xs">{t("detail.lifecycle.current")}</span> : null}
+                        </summary>
+                        <p className="px-3 py-2 text-muted-foreground">{t(`detail.lifecycle.descriptions.${state}`)}</p>
+                      </details>
+                    </li>
+                  );
+                })}
+              </ul>
+            </CardContent>
             {showProgressChecklist ? (
-              <CardContent>
+              <CardContent className="border-t pt-4">
                 <ol aria-label={t("detail.progress.title")} className="flex flex-col gap-3">
                   {progressSteps.map((step) => (
                     <li key={step.id} className="flex items-center justify-between gap-3 text-sm">

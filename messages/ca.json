@@ -1170,6 +1170,19 @@
         "pending": "Pendent",
         "needsAttention": "Cal revisar"
       },
+      "lifecycle": {
+        "title": "Estats de la reserva",
+        "current": "· Estat actual",
+        "descriptions": {
+          "IN_REVIEW": "Revisa les dates, el nombre de persones i les dades del client. Si la sol·licitud encaixa, aprova-la per preparar i enviar el pressupost; si no, rebutja-la.",
+          "AWAITING_PAYMENT": "El pressupost està preparat i falta la bestreta per confirmar la reserva. Quan arribi l'ingrés, vincula'l amb la reserva perquè es conciliï amb la factura i es puguin confirmar les dates.",
+          "CONFIRMED": "La reserva ja està confirmada. Comprova al seguiment que les dates estiguin reservades al calendari i que l'enviament del correu de confirmació consti com a fet.",
+          "INVOICED": "La reserva ja està facturada. Consulta els documents per comprovar què s'ha emès i si consta l'enviament: facturar no vol dir que el client hagi rebut el correu.",
+          "COMPLETED": "La gestió de la reserva s'ha tancat. Pots consultar els pagaments, els documents i l'historial; no cal fer cap pas més en aquest seguiment.",
+          "REJECTED": "La sol·licitud no s'ha acceptat. No es confirma la reserva ni se'n demana el pagament. Si s'ha anotat el motiu, el trobaràs a l'historial.",
+          "CANCELLED": "Una reserva que esperava la bestreta o ja estava confirmada s'ha cancel·lat. Consulta l'historial i revisa el calendari i els imports si cal gestionar algun canvi o devolució."
+        }
+      },
       "openPayments": "Ves als pagaments",
       "historyOlder": "Mostra {count, plural, one {# esdeveniment anterior} other {# esdeveniments anteriors}}",
       "sectionNavigation": { "label": "Seccions de la reserva", "summary": "Resum", "calendar": "Calendari", "documents": "Documents", "payments": "Pagaments", "history": "Historial" },
