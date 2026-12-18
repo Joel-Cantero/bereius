@@ -169,6 +169,8 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     ? booking.auditEvents.find((event) => event.toState === "CONFIRMED")
     : undefined;
   const calendarComplete = Boolean(calendar?.link || googleCalendarSync.status === "created");
+  // An event this app created in Google Calendar already reserves the dates, so a manual link is redundant.
+  const showCalendarLink = Boolean(calendar && (calendar.link || googleCalendarSync.status !== "created"));
   const invoiceComplete = reserveInvoiceIssuance?.status === "ISSUED";
   const nextAction =
     booking.state === "IN_REVIEW" ? "review"
@@ -258,7 +260,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
       >
         {[
           ["summary", "#stay-heading"],
-          ["calendar", "#booking-calendar-heading"],
+          ...(showCalendarLink ? [["calendar", "#booking-calendar-heading"]] : []),
           ["documents", "#documents-heading"],
           ["payments", "#payments-heading"],
           ["history", "#history-heading"],
@@ -294,7 +296,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         ) : null}
       </section>
 
-      {calendar ? <BookingCalendarPanel bookingRequestId={booking.id} locale={locale} canLink={booking.state === "CONFIRMED"} view={calendar} /> : null}
+      {calendar && showCalendarLink ? <BookingCalendarPanel bookingRequestId={booking.id} locale={locale} canLink={booking.state === "CONFIRMED"} view={calendar} /> : null}
       {googleCalendarSync.status !== "none" ? (
         <BookingCalendarSyncStatus
           bookingRequestId={booking.id}

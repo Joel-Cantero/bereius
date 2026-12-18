@@ -299,6 +299,20 @@ describe("booking detail estimate delivery warning", () => {
     expect(mocks.listBookingPaymentCandidates).not.toHaveBeenCalled();
   });
 
+  it("hides the manual calendar link once the app created the Google Calendar event", async () => {
+    const { getBookingCalendar } = await import("@/modules/calendar/services/links");
+    const { getGoogleCalendarBookingSyncView } = await import("@/modules/calendar/services/booking-sync");
+    vi.mocked(getBookingCalendar).mockResolvedValueOnce({ status: "ok", link: null, candidates: [], history: [] });
+    vi.mocked(getGoogleCalendarBookingSyncView).mockResolvedValueOnce({ status: "created", lastFailureCode: null, eventId: "event-1" });
+    mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), state: "CONFIRMED" });
+
+    render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
+
+    expect(screen.getByText(enMessages.Calendar.googleBookingSync.created)).toBeInTheDocument();
+    expect(document.querySelector("#booking-calendar-heading")).toBeNull();
+    expect(document.querySelector('a[href="#booking-calendar-heading"]')).toBeNull();
+  });
+
   it("does not offer quote resend after a completed booking", async () => {
     mocks.getBookingDetail.mockResolvedValue(bookingWithDelivery("ACCEPTED"));
 
