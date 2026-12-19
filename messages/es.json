@@ -447,7 +447,6 @@
   },
   "HomePage": {
     "title": "Hola, ¿qué tal? Ya sabes quién soy, ¿verdad?",
-    "login": "Acceder",
     "navigation": {
       "ariaLabel": "Navegación de cuenta",
       "skipToContent": "Saltar al contenido",

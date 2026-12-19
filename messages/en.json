@@ -436,7 +436,6 @@
   },
   "HomePage": {
     "title": "Hi, how's it going? You know who I am, right?",
-    "login": "Sign in",
     "navigation": {
       "ariaLabel": "Account navigation",
       "skipToContent": "Skip to content",
