@@ -17,10 +17,16 @@ import {
   recordPayment,
   rejectBooking,
   updateAdvance,
-  updateBookingStay,
 } from "@/modules/booking/services/decisions";
 import { BookingTransitionError } from "@/modules/booking/services/lifecycle";
 import { processQuoteNow, QuoteProcessingError, QuoteResendError } from "@/modules/booking/services/quoting";
+import {
+  processStayChangeNow,
+  retryStayChangeSync,
+  StayChangeError,
+  updateBookingStay,
+  type StaySyncResult,
+} from "@/modules/booking/services/stay-change";
 import { GoogleCalendarError } from "@/modules/calendar/services/google-calendar";
 
 export type DecisionActionState =
@@ -39,12 +45,22 @@ export type DecisionActionState =
         | "quote_delivery_unknown"
         | "quote_processing_failed"
         | "calendar_sync"
+        | "stay_busy"
+        | "stay_calendar_failed"
         | "unknown";
     };
 
 export type StayActionState = DecisionActionState | {
   status: "invalid_stay";
   fields: ("startDate" | "endDate" | "headcount")[];
+} | {
+  /** Saving needs confirmation: these bookings already hold some of the nights. */
+  status: "overlap";
+  overlaps: { customerName: string; startDate: string; endDate: string }[];
+} | {
+  /** The stay was saved, but Holded or Google Calendar did not follow. */
+  status: "saved_with_warning";
+  warning: Exclude<StaySyncResult, "synced">;
 };
 
 const decisionSchema = z.object({
@@ -104,6 +120,9 @@ function toErrorState(error: unknown): Extract<DecisionActionState, { status: "e
     return { status: "error", reason: error.code === "delivery_unknown" ? "quote_delivery_unknown"
       : error.code === "busy" ? "quote_busy" : "state_changed" };
   }
+  if (error instanceof StayChangeError) {
+    return { status: "error", reason: "stay_busy" };
+  }
   if (error instanceof z.ZodError) {
     return { status: "error", reason: "invalid" };
   }
@@ -136,19 +155,62 @@ export async function updateBookingStayAction(
       return { status: "invalid_stay", fields };
     }
 
-    await updateBookingStay({
+    const outcome = await updateBookingStay({
       ...context,
       actorUserId: actor.userId,
       startDate: new Date(`${stay.data.startDate}T00:00:00.000Z`),
       endDate: new Date(`${stay.data.endDate}T00:00:00.000Z`),
       headcount: stay.data.headcount,
+      acknowledgeOverlap: formData.get("acknowledgeOverlap") === "true",
     });
-    refresh();
-    return { status: "done" };
+    let sync: StaySyncResult = "synced";
+    try {
+      sync = await processStayChangeNow(context.bookingRequestId, outcome.jobKeys);
+    } finally {
+      refresh();
+    }
+    return sync === "synced" ? { status: "done" } : { status: "saved_with_warning", warning: sync };
   } catch (error) {
+    if (error instanceof StayChangeError && error.code === "overlap") {
+      return {
+        status: "overlap",
+        overlaps: error.overlaps.map((other) => ({
+          customerName: other.customerName,
+          startDate: other.startDate.toISOString().slice(0, 10),
+          endDate: other.endDate.toISOString().slice(0, 10),
+        })),
+      };
+    }
     const result = toErrorState(error);
     logger.warn({ event: "booking_stay_update_failed", reason: result.reason }, "booking stay update refused");
     return result;
+  }
+}
+
+const SYNC_FAILURES: Record<Exclude<StaySyncResult, "synced">, "quote_processing_failed" | "quote_delivery_unknown" | "stay_calendar_failed"> = {
+  estimate_failed: "quote_processing_failed",
+  delivery_unknown: "quote_delivery_unknown",
+  calendar_failed: "stay_calendar_failed",
+};
+
+export async function retryStaySyncAction(
+  _previous: DecisionActionState,
+  formData: FormData,
+): Promise<DecisionActionState> {
+  try {
+    await requireBookingActor();
+    const { bookingRequestId } = z.object({ bookingRequestId: z.string().trim().min(1).max(120) })
+      .parse({ bookingRequestId: formData.get("bookingRequestId") });
+    let sync: StaySyncResult | null = null;
+    try {
+      sync = await retryStayChangeSync(bookingRequestId);
+    } finally {
+      refresh();
+    }
+    if (sync === null) return { status: "error", reason: "state_changed" };
+    return sync === "synced" ? { status: "done" } : { status: "error", reason: SYNC_FAILURES[sync] };
+  } catch (error) {
+    return toErrorState(error);
   }
 }
 

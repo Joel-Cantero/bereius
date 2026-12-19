@@ -207,18 +207,29 @@ acted, which left people uncertain for days.
 Operators see a queue of pending requests. The detail view shows the stay (dates, nights, headcount,
 board type), the customer data as submitted, and whether a matching Holded contact already exists.
 
-Operators can correct the arrival date, departure date, or headcount from **Stay** while the
-request is in review and has no linked estimate. Saving records the operator in the booking
-history, preserves the board type and state, and does not issue a document, send email, or write
-to Gravity Forms. The existing approval actions use the saved stay for contract wording and pricing.
-The contract describes the actual headcount even when the minimum billable headcount applies.
-Dates must be real calendar days, departure must be after arrival, and headcount must be a positive
-whole number within the same supported range as manual booking creation. A stale form must not
-overwrite another operator's edit; a request that leaves review or acquires a contract is no longer
-editable through this flow. Amending an already-issued contract is outside this workflow.
+Operators can correct the arrival date, departure date, or headcount from **Other actions → Edit
+stay** while the booking is in review, awaiting payment, confirmed or invoiced. Saving records the
+operator and the before/after stay in the booking history, preserves the board type and state, and
+never writes to Gravity Forms. Dates must be real calendar days, departure must be after arrival,
+and headcount must be a positive whole number within the same supported range as manual booking
+creation. A stale form must not overwrite another operator's edit.
 
-Deployment adds the `STAY_CHANGED` history event to PostgreSQL without rewriting booking data. Once
-operators have saved edits, a rollback must retain support for reading that event.
+When the booking already has a Holded estimate, the change enqueues a durable job that reprices the
+stay, updates the same estimate in place (`ESTIMATE_UPDATED`) and resends it if it had been sent.
+An awaiting-payment booking gets a new payment deadline and its open bank-match proposals are
+invalidated; confirmed and invoiced bookings keep the advance already paid. When a Google Calendar
+event exists, a separate job moves it. Without an estimate, the approval actions use the saved stay
+for contract wording and pricing; the contract describes the actual headcount even when the
+minimum billable headcount applies.
+
+Changed dates that overlap another awaiting-payment, confirmed or invoiced booking produce a
+warning listing the conflicts; the operator may save anyway. Edits are refused while an
+awaiting-payment booking has a recorded payment or a bank operation is still in progress. A failed
+estimate or calendar sync is shown under **Needs attention** with an explicit retry.
+
+Deployment adds the `STAY_CHANGED` and `ESTIMATE_UPDATED` history events and an optional `details`
+column to PostgreSQL without rewriting booking data. Once operators have saved edits, a rollback
+must retain support for reading those events.
 
 Approving or rejecting is a single action from that screen. Rejection requires a reason, which is
 recorded and sent to the requester. In the n8n flow the rejection branch was never wired up, so a

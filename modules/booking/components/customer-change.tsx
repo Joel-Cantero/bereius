@@ -45,11 +45,8 @@ export function CustomerChange({
   const inputId = `customer-tax-id-${bookingRequestId}`;
 
   return (
-    <details className="rounded-md border p-3 text-sm">
-      <summary className="cursor-pointer font-medium">{t("title")}</summary>
-      <div className="mt-2 flex flex-col gap-3">
-        <p className="text-muted-foreground">{t("hint")}</p>
-
+    <div className="text-sm">
+      <div className="flex flex-col gap-3">
         <form action={lookupFormAction} className="flex flex-col gap-1">
           <input type="hidden" name="bookingRequestId" value={bookingRequestId} />
           <label htmlFor={inputId} className="font-medium">
@@ -120,6 +117,6 @@ export function CustomerChange({
           </div>
         ) : null}
       </div>
-    </details>
+    </div>
   );
 }

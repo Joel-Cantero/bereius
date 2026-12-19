@@ -269,9 +269,15 @@ on approval. A bank-backed payment selection creates the linked reserve invoice.
   later. On self-hosted runtimes, [`instrumentation.ts`](instrumentation.ts) still starts the
   periodic Gravity Forms intake, customer sync and retention. Unpaid bookings remain awaiting
   payment after their deadline.
-- **Edit before approval.** In **Stay**, operators can change the arrival, departure, or headcount
-  for a request in review without a linked contract. Saving records the edit without sending email.
-  The contract issued on approval uses the new stay; the minimum billable headcount still applies.
+- **Edit the stay at any time.** From **Other actions → Edit stay**, operators can change the
+  arrival, departure, or headcount of a booking in review, awaiting payment, confirmed or invoiced.
+  The history records the before and after values. If a Holded estimate exists, a durable job
+  reprices it, updates it in place and resends it when it had been sent; awaiting-payment bookings
+  get a fresh payment deadline and their open bank proposals are invalidated, while confirmed
+  bookings keep the advance already paid. A created Google Calendar event is moved by a separate
+  job. Overlaps with other occupying bookings are shown as a warning that the operator can
+  acknowledge. Edits are refused while a payment is recorded on an awaiting-payment booking or a bank
+  operation is in flight; failed syncs appear in **Needs attention** with a retry.
 - **Quote generation starts immediately on approval.** The app first saves the approval, then
   claims that booking's durable job and waits for Holded while showing a progress dialog.
   A failed immediate attempt is recorded for operator review; it does not undo the approval.

@@ -508,6 +508,7 @@ enum BookingOperationEventType {
   QUOTE_FAILED
   CUSTOMER_CHANGED
   STAY_CHANGED
+  ESTIMATE_UPDATED
 }
 
 model BookingOperationEvent {
@@ -516,6 +517,8 @@ model BookingOperationEvent {
   actorUserId      String?
   type             BookingOperationEventType
   failureCode      String?
+  /// Before/after values for STAY_CHANGED; null for other events.
+  details          Json?
   createdAt        DateTime                  @default(now())
 
   bookingRequest BookingRequest @relation(fields: [bookingRequestId], references: [id], onDelete: Cascade)

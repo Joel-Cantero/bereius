@@ -14,8 +14,8 @@ import {
   recordPayment,
   rejectBooking,
   updateAdvance,
-  updateBookingStay,
 } from "@/modules/booking/services/decisions";
+import { updateBookingStay } from "@/modules/booking/services/stay-change";
 import {
   confirmBookingPaymentCandidate,
   confirmReconciliationProposal,
@@ -164,15 +164,72 @@ describe.skipIf(!runIntegrationTests)("booking decisions integration", () => {
     })).resolves.toMatchObject([{ type: "STAY_CHANGED", actorUserId: actor.id }]);
   });
 
-  it("refuses to edit an approved stay even with a current revision", async () => {
-    const request = await booking("AWAITING_PAYMENT");
+  it("refuses to edit a stay that is no longer editable", async () => {
+    const request = await booking();
+    await db.bookingRequest.update({ where: { id: request.id }, data: { state: "REJECTED" } });
+    const current = await db.bookingRequest.findUniqueOrThrow({ where: { id: request.id } });
     const actor = await operator();
     await expect(updateBookingStay({
-      bookingRequestId: request.id, actorUserId: actor.id, expectedUpdatedAt: request.updatedAt,
+      bookingRequestId: request.id, actorUserId: actor.id, expectedUpdatedAt: current.updatedAt,
       startDate: request.startDate, endDate: request.endDate, headcount: 45,
     })).rejects.toMatchObject({ code: "state_changed" });
     await expect(db.bookingRequest.findUniqueOrThrow({ where: { id: request.id } }))
       .resolves.toMatchObject({ headcount: request.headcount });
+  });
+
+  it("edits an approved stay, recording the change and discarding stale payment proposals", async () => {
+    const request = await booking("AWAITING_PAYMENT");
+    const { proposal } = await pendingProposal(request);
+    const actor = await operator();
+    const outcome = await updateBookingStay({
+      bookingRequestId: request.id, actorUserId: actor.id, expectedUpdatedAt: request.updatedAt,
+      startDate: request.startDate, endDate: new Date("2027-06-04T00:00:00.000Z"), headcount: 45,
+    });
+
+    expect(outcome.changed).toBe(true);
+    await expect(db.bookingRequest.findUniqueOrThrow({ where: { id: request.id } }))
+      .resolves.toMatchObject({ state: "AWAITING_PAYMENT", headcount: 45, endDate: new Date("2027-06-04T00:00:00.000Z") });
+    await expect(db.bookingOperationEvent.findFirstOrThrow({ where: { bookingRequestId: request.id, type: "STAY_CHANGED" } }))
+      .resolves.toMatchObject({
+        details: {
+          before: { startDate: "2027-06-01", endDate: "2027-06-03", headcount: 40 },
+          after: { startDate: "2027-06-01", endDate: "2027-06-04", headcount: 45 },
+        },
+      });
+    await expect(db.bankReconciliationProposal.findUniqueOrThrow({ where: { id: proposal.id } }))
+      .resolves.toMatchObject({ status: "INVALIDATED", invalidationCode: "STAY_CHANGED" });
+    await db.integrationJob.deleteMany({ where: { idempotencyKey: { in: outcome.jobKeys } } });
+  });
+
+  it("asks for confirmation before overlapping another occupying booking", async () => {
+    const other = await booking("AWAITING_PAYMENT");
+    const request = await booking();
+    const actor = await operator();
+    const command = {
+      bookingRequestId: request.id, actorUserId: actor.id, expectedUpdatedAt: request.updatedAt,
+      startDate: new Date("2027-06-02T00:00:00.000Z"), endDate: new Date("2027-06-05T00:00:00.000Z"), headcount: 40,
+    };
+
+    await expect(updateBookingStay(command)).rejects.toMatchObject({
+      code: "overlap",
+      overlaps: [expect.objectContaining({ id: other.id })],
+    });
+    await expect(updateBookingStay({ ...command, acknowledgeOverlap: true }))
+      .resolves.toMatchObject({ changed: true });
+  });
+
+  it("refuses to edit while an awaiting-payment booking already has payments", async () => {
+    const request = await booking("AWAITING_PAYMENT");
+    const actor = await operator();
+    await db.bookingRequest.update({ where: { id: request.id }, data: { payments: { create: {
+      amountCents: 43_200, receivedAt: new Date(), recordedById: actor.id,
+    } } } });
+    const current = await db.bookingRequest.findUniqueOrThrow({ where: { id: request.id } });
+
+    await expect(updateBookingStay({
+      bookingRequestId: request.id, actorUserId: actor.id, expectedUpdatedAt: current.updatedAt,
+      startDate: request.startDate, endDate: request.endDate, headcount: 41,
+    })).rejects.toMatchObject({ code: "busy" });
   });
 
   it("approving reserves the Holded work and moves the booking to awaiting payment", async () => {

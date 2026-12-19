@@ -8,13 +8,14 @@ import { BookingTransitionError, transitionBooking, type BookingTransactionClien
 import { BOOKING_MAIL_JOB_KIND, bookingConfirmedMail, bookingConfirmedMailKey, sendRecordedBookingMail } from "@/modules/booking/services/mail";
 import { enqueueJob, reopenJob, runJobNow, type OutboxJob } from "@/modules/booking/services/outbox";
 import { resolveIntegration } from "@/modules/booking/services/settings";
-import { GOOGLE_CALENDAR_BOOKING_JOB_KIND } from "@/modules/calendar/constants";
+import { GOOGLE_CALENDAR_BOOKING_JOB_KIND, GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND } from "@/modules/calendar/constants";
 import type { GoogleCalendarBookingSyncView } from "@/modules/calendar/types";
 import {
   deleteGoogleCalendarEvent,
   ensureGoogleCalendarEvent,
   GoogleCalendarError,
   googleCalendarEventId,
+  updateGoogleCalendarEvent,
 } from "@/modules/calendar/services/google-calendar";
 
 const payloadSchema = z.object({ bookingRequestId: z.string().min(1).max(191) }).strict();
@@ -337,4 +338,47 @@ export async function reserveGoogleCalendarBookingNow(bookingRequestId: string):
   if (booking?.state !== "CONFIRMED") return false;
   await sendRecordedBookingMail(bookingConfirmedMailKey(bookingRequestId));
   return true;
+}
+/** One key per stay change, so each change leaves its own execution record. */
+export function googleCalendarBookingUpdateJobKey(bookingRequestId: string, changeId: string): string {
+  return `${GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND}:${bookingRequestId}:${changeId}`;
+}
+
+/** Moves a created event to the booking's current stay. */
+export async function runGoogleCalendarBookingUpdateJob(job: OutboxJob): Promise<void> {
+  const { bookingRequestId } = payloadSchema.parse(job.payload);
+  const booking = await db.bookingRequest.findUnique({
+    where: { id: bookingRequestId },
+    select: {
+      startDate: true, endDate: true, headcount: true, boardType: true,
+      customer: { select: { name: true } },
+      googleCalendarEvent: { select: { calendarId: true, eventId: true, status: true } },
+    },
+  });
+  const event = booking?.googleCalendarEvent;
+  if (!booking || event?.status !== "CREATED") return;
+
+  try {
+    const integration = await resolveIntegration("GOOGLE_CALENDAR");
+    await updateGoogleCalendarEvent({ calendarId: event.calendarId }, integration.secret, {
+      id: bookingRequestId,
+      customerName: booking.customer.name,
+      headcount: booking.headcount,
+      boardType: booking.boardType,
+      startDate: booking.startDate,
+      endDate: booking.endDate,
+    });
+  } catch (error) {
+    const failureCode = error instanceof GoogleCalendarError ? error.code : "calendar_sync_failed";
+    await db.googleCalendarBookingEvent.updateMany({
+      where: { bookingRequestId, eventId: event.eventId },
+      data: { lastFailureCode: failureCode },
+    });
+    throw error instanceof GoogleCalendarError ? error : new GoogleCalendarError("unavailable");
+  }
+  await db.googleCalendarBookingEvent.updateMany({
+    where: { bookingRequestId, eventId: event.eventId, status: "CREATED" },
+    data: { syncedAt: new Date(), lastFailureCode: null },
+  });
+  logger.info({ event: "google_calendar_booking_updated", bookingRequestId }, "booking event updated");
 }

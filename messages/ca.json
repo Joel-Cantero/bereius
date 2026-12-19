@@ -1081,6 +1081,8 @@
   "Bookings": {
     "confirmationMail": {"title": "Correu de confirmació", "failed": "El client encara no ha rebut el correu de confirmació de la reserva.", "send": "Envia el correu de confirmació", "sent": "Correu de confirmació enviat al client.", "progressTitle": "Enviant el correu", "progressDescription": "Enviant la confirmació de la reserva al client.", "errors": {"unauthenticated": "Torna a iniciar sessió per enviar-lo.", "forbidden": "No tens permís per enviar aquest correu.", "invalid": "L'identificador de la reserva no és vàlid.", "state_changed": "Aquest correu ja no es pot enviar. Recarrega la pàgina.", "send_failed": "No s'ha pogut enviar el correu. Revisa la integració de correu i torna-ho a provar.", "unknown": "No s'ha pogut enviar el correu. Torna-ho a provar."}},
     "operations": {
+      "stayDetail": "{start} – {end}, {headcount, plural, one {# persona} other {# persones}}",
+      "stayChange": "{before} → {after}",
       "empty": "Encara no hi ha historial registrat.",
       "reasons": {
         "unauthorized": "Holded ha rebutjat les credencials de la integració.",
@@ -1114,7 +1116,8 @@
         "DELIVERY_UNKNOWN": "Resultat de l'enviament desconegut; reenvio bloquejat",
         "QUOTE_FAILED": "Processament del pressupost interromput per un error",
         "CUSTOMER_CHANGED": "Client de la sol·licitud canviat",
-        "STAY_CHANGED": "Dades de l’estada modificades"
+        "STAY_CHANGED": "Dades de l’estada modificades",
+        "ESTIMATE_UPDATED": "Pressupost actualitzat a Holded"
       }
     },
     "queue": {
@@ -1146,18 +1149,20 @@
       "description": "Detall complet d'una sol·licitud de reserva.",
       "notFound": "Aquesta sol·licitud de reserva no existeix.",
       "back": "Torna a la llista",
-      "stay": "Estada",
       "customer": "Client",
       "amounts": "Imports",
       "documents": "Documents",
       "payments": "Pagaments",
       "history": "Historial",
       "moreActions": "Altres accions",
-      "moreActionsDescription": "Canvis i gestions menys habituals d'aquesta reserva.",
+      "menu": {
+        "calendar": "Calendari"
+      },
+      "staySyncFailed": "L’estada s’ha modificat, però no s’ha pogut sincronitzar amb Holded o Google Calendar.",
+      "retryStaySync": "Torna a sincronitzar",
       "closeActions": "Tanca les altres accions",
       "attention": "Requereix atenció",
       "openCustomer": "Revisa el client",
-      "reviewActions": "Decisió de la sol·licitud",
       "recordedPayments": "Pagaments registrats",
       "progress": {
         "title": "Seguiment",
@@ -1224,13 +1229,34 @@
       "expiryRetired": "Caducitat automàtica eliminada"
     },
     "stayEditor": {
-      "title": "Edita l’estada",
-      "description": "Desa les dades de l’estada. Es faran servir al contracte quan aprovis la reserva. Desar no envia cap correu.",
+      "title": "Modifica l’estada",
+      "description": "Canvia les dates o el nombre de persones de la reserva.",
       "startDate": "Data d’arribada",
       "endDate": "Data de sortida",
       "headcount": "Nombre de persones",
       "saving": "Desant l’estada…",
-      "saved": "Estada actualitzada. No s’ha enviat cap correu.",
+      "saved": "Estada actualitzada.",
+      "savedWithWarning": "L’estada s’ha desat, però no tot s’ha sincronitzat",
+      "warnings": {
+        "estimate_failed": "No s’ha pogut actualitzar el pressupost a Holded. Torna-ho a provar des de l’avís de la reserva.",
+        "delivery_unknown": "No sabem si el correu amb el pressupost actualitzat s’ha enviat. Comprova-ho abans de tornar-lo a enviar.",
+        "calendar_failed": "No s’ha pogut actualitzar l’esdeveniment de Google Calendar. Torna-ho a provar des de l’avís de la reserva."
+      },
+      "notices": {
+        "noEstimate": "Encara no hi ha pressupost: només es desaran les dades de l’estada.",
+        "estimate": "Es recalcularà l’import i s’actualitzarà el pressupost a Holded.",
+        "resend": "El client ja ha rebut el pressupost: se li enviarà l’actualitzat per correu.",
+        "noResend": "No s’enviarà cap correu al client.",
+        "paymentWindow": "Les propostes de pagament bancari pendents es descartaran i el termini de pagament es reiniciarà quan s’enviï el nou pressupost.",
+        "advanceKept": "La bestreta i la fiança no canvien perquè ja s’han cobrat.",
+        "calendar": "També s’actualitzarà l’esdeveniment de Google Calendar.",
+        "calendarLink": "Si canvies les dates, es desvincularà l’esdeveniment del calendari enllaçat manualment."
+      },
+      "overlap": {
+        "title": "Aquestes dates coincideixen amb altres reserves",
+        "hint": "Revisa-ho. Si és correcte, pots desar igualment.",
+        "confirm": "Desa igualment"
+      },
       "invalid": {
         "startDate": "Introdueix una data d’arribada vàlida.",
         "endDate": "Introdueix una data de sortida vàlida i posterior a l’arribada.",
@@ -1371,6 +1397,8 @@
       "quote_processing_failed": "No s’ha pogut completar el pressupost. Consulta l’historial abans de tornar-ho a provar.",
       "quote_delivery_unknown": "No es pot reenviar perquè l'enviament anterior està en curs o té un resultat desconegut. Comprova-ho a Holded.",
       "calendar_sync": "Google Calendar no ha pogut esborrar l'esdeveniment d'aquesta reserva. No s'ha cancel·lat; restableix l'accés al calendari i torna-ho a provar.",
+      "stay_busy": "Hi ha una operació en curs en aquesta reserva (pressupost, pagament o sincronització). Espera que acabi i torna-ho a provar.",
+      "stay_calendar_failed": "No s’ha pogut actualitzar l’esdeveniment de Google Calendar. Torna-ho a provar més tard.",
       "customer_not_found": "No hi ha cap client ni contacte de Holded amb aquest NIF.",
       "customer_without_email": "El contacte de Holded no té correu electrònic. Afegeix-lo a Holded i torna-ho a provar.",
       "contract_linked": "Aquest contracte ja està vinculat a una sol·licitud. Recarrega la pàgina.",

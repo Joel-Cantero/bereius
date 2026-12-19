@@ -14,7 +14,8 @@ import type { HoldedConfig } from "@/modules/booking/services/settings";
 import type { OutboxJob } from "@/modules/booking/services/outbox";
 import { paymentDeadlineFrom } from "@/modules/booking/services/payment-deadline";
 import { processQuoteNow, quoteJobKey, requestQuoteResend, runQuoteJob } from "@/modules/booking/services/quoting";
-import { approveBooking, updateBookingStay } from "@/modules/booking/services/decisions";
+import { approveBooking } from "@/modules/booking/services/decisions";
+import { runStayChangeJob, STAY_CHANGE_JOB_KIND, updateBookingStay } from "@/modules/booking/services/stay-change";
 
 const config: HoldedConfig = {
   advanceServiceId: "svc-advance",
@@ -123,6 +124,9 @@ function stubClient(options: StubOptions = {}) {
       track("createInvoice", () => ({ id: `inv-${calls.length}`, number: "FAC-1" })),
     ),
     removeEstimateDeductions: vi.fn(async () => track("removeEstimateDeductions", () => false)),
+    updateEstimate: vi.fn(async () => {
+      track("updateEstimate", () => undefined);
+    }),
     replaceEstimateLines: vi.fn(async () => {
       track("replaceEstimateLines", () => undefined);
     }),
@@ -204,7 +208,10 @@ describe.skipIf(!runIntegrationTests)("booking quoting integration", () => {
 
   afterEach(async () => {
     const bookings = await db.bookingRequest.findMany({ where: { customerId: { in: customerIds } }, select: { id: true } });
-    await db.integrationJob.deleteMany({ where: { idempotencyKey: { in: bookings.map(({ id }) => quoteJobKey(id)) } } });
+    await db.integrationJob.deleteMany({ where: { OR: bookings.flatMap(({ id }) => [
+      { idempotencyKey: quoteJobKey(id) },
+      { idempotencyKey: { startsWith: `${STAY_CHANGE_JOB_KIND}:${id}:` } },
+    ]) } });
     await db.bookingRequest.deleteMany({ where: { customerId: { in: customerIds } } });
     await db.customer.deleteMany({ where: { id: { in: customerIds } } });
     await db.user.deleteMany({ where: { id: { in: actorIds } } });
@@ -783,6 +790,55 @@ describe.skipIf(!runIntegrationTests)("booking quoting integration", () => {
       items: [expect.objectContaining({ serviceId: "svc-dc30", units: 90 })],
     }));
     expect(client.sendEstimate).toHaveBeenCalledOnce();
+  });
+
+  async function changeStay(bookingRequestId: string, endDate: Date) {
+    const current = await db.bookingRequest.findUniqueOrThrow({ where: { id: bookingRequestId } });
+    const outcome = await updateBookingStay({
+      bookingRequestId, actorUserId: await actor(), expectedUpdatedAt: current.updatedAt,
+      startDate: current.startDate, endDate, headcount: current.headcount,
+    });
+    const [key] = outcome.jobKeys;
+    return db.integrationJob.findUniqueOrThrow({ where: { idempotencyKey: key } });
+  }
+
+  it("updates and resends the estimate of a changed stay, restarting the payment window", async () => {
+    const { booking, document, client } = await issuedBooking();
+    const staleDeadline = new Date("2026-01-01T00:00:00.000Z");
+    await db.bookingRequest.update({ where: { id: booking.id }, data: { paymentDueAt: staleDeadline } });
+
+    const stayJob = await changeStay(booking.id, new Date("2027-06-04T00:00:00.000Z"));
+    expect(stayJob.payload).toEqual({ bookingRequestId: booking.id, send: true });
+    await runStayChangeJob(stayJob, { client, config });
+
+    expect(client.updateEstimate).toHaveBeenCalledExactlyOnceWith(document.holdedId, expect.objectContaining({
+      description: "01/06/27 - 04/06/27 - 40 persones DC",
+      items: [expect.objectContaining({ serviceId: "svc-dc40", units: 120 })],
+    }));
+    expect(client.createEstimate).not.toHaveBeenCalled();
+    expect(client.sendEstimate).toHaveBeenCalledOnce();
+    const updated = await db.bookingRequest.findUniqueOrThrow({ where: { id: booking.id } });
+    expect(updated).toMatchObject({ billableUnits: 120, state: "AWAITING_PAYMENT" });
+    expect(updated.paymentDueAt!.getTime()).toBeGreaterThan(staleDeadline.getTime());
+    const total = await db.holdedDocument.findUniqueOrThrow({ where: { id: document.id } });
+    expect(total.totalCents).toBeGreaterThan(document.totalCents!);
+    const events = await db.bookingOperationEvent.findMany({ where: { bookingRequestId: booking.id }, orderBy: { createdAt: "asc" } });
+    expect(events.map((event) => event.type)).toEqual(expect.arrayContaining(["STAY_CHANGED", "ESTIMATE_UPDATED", "DELIVERY_ACCEPTED"]));
+  });
+
+  it("keeps the collected advance of a confirmed booking when its stay changes", async () => {
+    const { booking, client } = await issuedBooking();
+    await db.bookingRequest.update({ where: { id: booking.id }, data: { state: "CONFIRMED" } });
+    const before = await db.bookingRequest.findUniqueOrThrow({ where: { id: booking.id } });
+
+    await runStayChangeJob(await changeStay(booking.id, new Date("2027-06-04T00:00:00.000Z")), { client, config });
+
+    expect(client.updateEstimate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      notes: expect.stringContaining(`Reserva bestreta: ${before.advanceCents! / 100}`),
+    }));
+    await expect(db.bookingRequest.findUniqueOrThrow({ where: { id: booking.id } })).resolves.toMatchObject({
+      state: "CONFIRMED", billableUnits: 120, advanceCents: before.advanceCents, depositCents: before.depositCents,
+    });
   });
 
   it("refuses to quote while the deposit service is still unconfigured", async () => {

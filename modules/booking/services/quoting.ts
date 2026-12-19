@@ -21,6 +21,7 @@ import {
   quoteStay,
   resolveHeadcountBand,
   VAT_PERCENT,
+  type StayQuote,
 } from "@/modules/booking/services/pricing";
 import {
   normalizeTaxId,
@@ -213,7 +214,7 @@ export class QuotingError extends Error {
   }
 }
 
-class QuoteDeliveryPreparationError extends Error {
+export class QuoteDeliveryPreparationError extends Error {
   constructor(readonly code: string) {
     super("Document delivery could not be prepared");
     this.name = "QuoteDeliveryPreparationError";
@@ -224,7 +225,7 @@ function centsToAmount(cents: number): number {
   return cents / 100;
 }
 
-async function prepareAndDeliverEstimate(
+export async function prepareAndDeliverEstimate(
   bookingRequestId: string,
   estimateDocumentId: string,
   client: HoldedClient,
@@ -273,6 +274,93 @@ function accountOf(service: HoldedService, label: string): string {
     );
   }
   return service.accountId;
+}
+
+function requireDocumentServices(config: HoldedConfig): { advanceServiceId: string; depositServiceId: string } {
+  if (!config.advanceServiceId || !config.depositServiceId) {
+    throw new QuotingError(
+      "incomplete_configuration",
+      "Holded settings are missing the advance or the deposit service",
+    );
+  }
+  return { advanceServiceId: config.advanceServiceId, depositServiceId: config.depositServiceId };
+}
+
+interface PricedBooking {
+  boardType: "SELF_CATERING" | "FULL_BOARD";
+  headcount: number;
+  startDate: Date;
+  endDate: Date;
+  customer: { taxId: string; negotiatedServiceId: string | null };
+}
+
+/**
+ * Prices the booking's stay against the current Holded catalogue.
+ *
+ * A negotiated customer is billed against one service whatever the group size:
+ * the per-customer override wins, then the tax identifiers on the settings.
+ */
+export async function priceStay(
+  booking: PricedBooking,
+  client: HoldedClient,
+  config: HoldedConfig,
+): Promise<{ quote: StayQuote; stayLine: HoldedDocumentLine; description: string }> {
+  const { advanceServiceId, depositServiceId } = requireDocumentServices(config);
+  const negotiatedByList = config.negotiatedTaxIds
+    .map(normalizeTaxId)
+    .includes(normalizeTaxId(booking.customer.taxId))
+    ? config.negotiatedServiceId
+    : undefined;
+
+  const serviceId =
+    booking.customer.negotiatedServiceId ??
+    negotiatedByList ??
+    config.serviceIdsBySku[
+      `${booking.boardType === "FULL_BOARD" ? "pc" : "dc"}${resolveHeadcountBand(
+        booking.headcount,
+      )}`
+    ];
+
+  if (!serviceId) {
+    throw new QuotingError(
+      "no_service",
+      "No Holded service is configured for this board type and headcount",
+    );
+  }
+
+  const [stayService, advanceService, depositService] = await Promise.all([
+    client.readService(serviceId, { fresh: true }),
+    client.readService(advanceServiceId, { fresh: true }),
+    client.readService(depositServiceId, { fresh: true }),
+  ]);
+  const stayAccountId = accountOf(stayService, "stay");
+  accountOf(advanceService, "advance");
+  accountOf(depositService, "deposit");
+
+  const quote = quoteStay({
+    boardType: booking.boardType,
+    headcount: booking.headcount,
+    startDate: booking.startDate,
+    endDate: booking.endDate,
+    unitPriceCents: stayService.priceCents,
+    depositCents: depositService.priceCents,
+  });
+
+  const description = stayDescription(
+    booking.startDate,
+    booking.endDate,
+    booking.headcount,
+    booking.boardType === "FULL_BOARD" ? "PC" : "DC",
+  );
+  const stayLine: HoldedDocumentLine = {
+    serviceId,
+    accountId: stayAccountId,
+    units: quote.units,
+    price: centsToAmount(quote.unitPriceCents),
+    taxes: [VAT_TAX_KEY],
+    description: quoteStayPhrase(booking.startDate, booking.endDate, booking.headcount, quote.nights),
+  };
+  return { quote, stayLine, description };
 }
 
 /** Without a series the document is created unnumbered and stays a draft. */
@@ -391,14 +479,7 @@ async function generateQuote(
 
   // The settings screen allows saving the API key before the identifiers are
   // chosen, so completeness is enforced here rather than blocking that step.
-  if (!config.advanceServiceId || !config.depositServiceId) {
-    throw new QuotingError(
-      "incomplete_configuration",
-      "Holded settings are missing the advance or the deposit service",
-    );
-  }
-  const advanceServiceId = config.advanceServiceId;
-  const depositServiceId = config.depositServiceId;
+  requireDocumentServices(config);
 
   // Step 1 — contact. Skipped once the Holded identifier is known.
   let holdedContactId = booking.customer.holdedContactId;
@@ -432,60 +513,7 @@ async function generateQuote(
   }
 
   // Step 2 — price. Read from Holded so a rate change needs no deploy.
-  // A negotiated customer is billed against one service whatever the group size:
-  // the per-customer override wins, then the tax identifiers on the settings.
-  const negotiatedByList = config.negotiatedTaxIds
-    .map(normalizeTaxId)
-    .includes(normalizeTaxId(booking.customer.taxId))
-    ? config.negotiatedServiceId
-    : undefined;
-
-  const serviceId =
-    booking.customer.negotiatedServiceId ??
-    negotiatedByList ??
-    config.serviceIdsBySku[
-      `${booking.boardType === "FULL_BOARD" ? "pc" : "dc"}${resolveHeadcountBand(
-        booking.headcount,
-      )}`
-    ];
-
-  if (!serviceId) {
-    throw new QuotingError(
-      "no_service",
-      "No Holded service is configured for this board type and headcount",
-    );
-  }
-
-  const [stayService, advanceService, depositService] = await Promise.all([
-    client.readService(serviceId, { fresh: true }),
-    client.readService(advanceServiceId, { fresh: true }),
-    client.readService(depositServiceId, { fresh: true }),
-  ]);
-  const stayAccountId = accountOf(stayService, "stay");
-  accountOf(advanceService, "advance");
-  accountOf(depositService, "deposit");
-
-  const quote = quoteStay({
-    boardType: booking.boardType,
-    headcount: booking.headcount,
-    startDate: booking.startDate,
-    endDate: booking.endDate,
-    unitPriceCents: stayService.priceCents,
-    depositCents: depositService.priceCents,
-  });
-
-  const description = stayDescription(
-    booking.startDate,
-    booking.endDate,
-    booking.headcount,
-    booking.boardType === "FULL_BOARD" ? "PC" : "DC",
-  );
-  const stayPhrase = quoteStayPhrase(
-    booking.startDate,
-    booking.endDate,
-    booking.headcount,
-    quote.nights,
-  );
+  const { quote, stayLine, description } = await priceStay(booking, client, config);
   const notes = quoteNotes({
     startDate: booking.startDate,
     endDate: booking.endDate,
@@ -495,15 +523,6 @@ async function generateQuote(
     depositCents: quote.depositCents,
     amountToConfirmCents: quote.amountToConfirmCents,
   });
-
-  const stayLine: HoldedDocumentLine = {
-    serviceId,
-    accountId: stayAccountId,
-    units: quote.units,
-    price: centsToAmount(quote.unitPriceCents),
-    taxes: [VAT_TAX_KEY],
-    description: stayPhrase,
-  };
 
   const existingEstimate = booking.documents.find((doc) => doc.type === "ESTIMATE");
   let estimateId = existingEstimate?.holdedId ?? null;

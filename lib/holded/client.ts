@@ -624,6 +624,12 @@ export interface HoldedClient {
     accountId: string; movementId: string; collectionId: string;
   }): Promise<void>;
   replaceEstimateLines(estimateId: string, items: HoldedDocumentLine[]): Promise<void>;
+  /** Rewrites the stay a booking's estimate describes, replacing all its lines. */
+  updateEstimate(estimateId: string, input: {
+    description: string;
+    notes: string;
+    items: HoldedDocumentLine[];
+  }): Promise<void>;
   removeEstimateDeductions(estimateId: string, input: {
     contactId: string;
     names: readonly string[];
@@ -1703,6 +1709,19 @@ export function createHoldedClient(
         await request("PUT", `/estimates/${estimateId}`, {
           tax_included: TAX_INCLUDED,
           items: items.map(toLine),
+        });
+      } finally {
+        invalidateCachedHoldedReads(`${credentialScope}:estimate:`);
+      }
+    },
+
+    async updateEstimate(estimateId, input) {
+      try {
+        await request("PUT", `/estimates/${estimateId}`, {
+          description: input.description,
+          notes: input.notes,
+          tax_included: TAX_INCLUDED,
+          items: input.items.map(toLine),
         });
       } finally {
         invalidateCachedHoldedReads(`${credentialScope}:estimate:`);

@@ -66,6 +66,7 @@ describe("completed HTTP email migration", () => {
       "20261216094500_retire_booking_expiry",
       "20261218135151_booking_stay_changed",
       "20261218170001_bank_sync_cursor_history",
+      "20261219100001_booking_stay_edit_anytime",
     ]);
 
     const migrationSource = await combinedContents(

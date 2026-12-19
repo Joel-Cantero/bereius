@@ -219,15 +219,18 @@ test("approves a request without sending the quote email", async ({ page, contex
   }
 });
 
-test("@mobile edits the stay without issuing the contract while the booking is in review", async ({ page, context, baseURL }) => {
+test("@mobile changes the stay from the more actions menu without issuing the contract while the booking is in review", async ({ page, context, baseURL }) => {
   const seeded = await seedAuthenticatedUser({ name: "Operator" });
   await installAuthSessionCookie(context, seeded.sessionToken, baseURL ?? "http://127.0.0.1:3100");
   const booking = await seedBookingRequest();
   const { actions, detail, stayEditor, operations } = caMessages.Bookings;
 
   await page.goto(`/ca/bookings/${booking.id}`);
-  const stay = page.getByRole("region", { name: detail.stay });
-  await stay.getByRole("button", { name: stayEditor.title }).click();
+  const openEditor = async () => {
+    await page.getByRole("button", { name: detail.moreActions }).click();
+    await page.getByRole("menuitem", { name: stayEditor.title }).click();
+  };
+  await openEditor();
   const dialog = page.getByRole("dialog", { name: stayEditor.title });
   const arrival = dialog.getByLabel(stayEditor.startDate);
   const departure = dialog.getByLabel(stayEditor.endDate);
@@ -236,21 +239,20 @@ test("@mobile edits the stay without issuing the contract while the booking is i
   await dialog.getByLabel(stayEditor.headcount).fill("25");
   const save = dialog.getByRole("button", { name: actions.submit });
   await save.click();
-  await expect(dialog.getByRole("alert")).toHaveText(stayEditor.invalid.endDate);
+  await expect(dialog.getByRole("alert")).toContainText(stayEditor.invalid.endDate);
   await expect(departure).toBeFocused();
   await expect(arrival).toHaveValue("2027-10-30");
 
   await departure.fill("2027-11-02");
   await save.click();
   await expect(dialog).toBeHidden();
-  await expect(stay.getByRole("status")).toHaveText(stayEditor.saved);
+  await expect(page.getByRole("status").filter({ hasText: stayEditor.saved })).toBeVisible();
   await expect(page.getByRole("region", { name: detail.history })).toContainText(operations.events.STAY_CHANGED);
   expect(await readBookingState(booking.id)).toBe("IN_REVIEW");
   expect(await readQuoteJobs(booking.id)).toEqual([]);
 
   await page.reload();
-  await expect(stay).toContainText("25 persones");
-  await stay.getByRole("button", { name: stayEditor.title }).click();
+  await openEditor();
   await expect(arrival).toHaveValue("2027-10-30");
   await expect(departure).toHaveValue("2027-11-02");
   await expect(dialog.getByLabel(stayEditor.headcount)).toHaveValue("25");

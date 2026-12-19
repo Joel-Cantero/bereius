@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const mocks = vi.hoisted(() => ({ requireBookingActor: vi.fn(), approveBooking: vi.fn(), cancelBooking: vi.fn(), updateAdvance: vi.fn(), updateBookingStay: vi.fn(), revalidatePath: vi.fn(), warn: vi.fn() }));
+const mocks = vi.hoisted(() => ({ requireBookingActor: vi.fn(), approveBooking: vi.fn(), cancelBooking: vi.fn(), updateAdvance: vi.fn(), updateBookingStay: vi.fn(), processStayChangeNow: vi.fn(), retryStayChangeSync: vi.fn(), revalidatePath: vi.fn(), warn: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/lib/logger", () => ({ logger: { warn: mocks.warn } }));
 vi.mock("@/modules/booking/authorization", () => ({
@@ -17,8 +17,15 @@ vi.mock("@/modules/booking/services/decisions", () => ({
   recordPayment: vi.fn(),
   rejectBooking: vi.fn(),
   updateAdvance: mocks.updateAdvance,
-  updateBookingStay: mocks.updateBookingStay,
   PaymentError: class extends Error {},
+}));
+vi.mock("@/modules/booking/services/stay-change", () => ({
+  updateBookingStay: mocks.updateBookingStay,
+  processStayChangeNow: mocks.processStayChangeNow,
+  retryStayChangeSync: mocks.retryStayChangeSync,
+  StayChangeError: class extends Error {
+    constructor(readonly code: "busy" | "overlap", readonly overlaps: unknown[] = []) { super(code); }
+  },
 }));
 vi.mock("@/modules/booking/services/lifecycle", () => ({
   BookingTransitionError: class extends Error {
@@ -35,10 +42,12 @@ import { AuthorizationError } from "@/modules/booking/authorization";
 import { BookingTransitionError } from "@/modules/booking/services/lifecycle";
 import { GoogleCalendarError } from "@/modules/calendar/services/google-calendar";
 import { processQuoteNow, QuoteProcessingError } from "@/modules/booking/services/quoting";
+import { StayChangeError } from "@/modules/booking/services/stay-change";
 import {
   approveBookingAction,
   approveBookingWithoutEmailAction,
   cancelBookingAction,
+  retryStaySyncAction,
   updateAdvanceAction,
   updateBookingStayAction,
 } from "@/modules/booking/actions/decisions";
@@ -66,9 +75,11 @@ describe("edit stay action", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     mocks.requireBookingActor.mockResolvedValue({ userId: "operator-1", role: "OPERATOR" });
+    mocks.updateBookingStay.mockResolvedValue({ changed: true, jobKeys: ["stay-job"] });
+    mocks.processStayChangeNow.mockResolvedValue("synced");
   });
 
-  it("saves UTC calendar dates as the trusted operator without approving or sending", async () => {
+  it("saves UTC calendar dates as the trusted operator and synchronizes the change", async () => {
     await expect(updateBookingStayAction("booking-1", updatedAt, { status: "idle" }, stayForm())).resolves.toEqual({ status: "done" });
     expect(mocks.updateBookingStay).toHaveBeenCalledExactlyOnceWith({
       bookingRequestId: "booking-1",
@@ -77,7 +88,9 @@ describe("edit stay action", () => {
       startDate: new Date("2027-03-27T00:00:00.000Z"),
       endDate: new Date("2027-03-30T00:00:00.000Z"),
       headcount: 25,
+      acknowledgeOverlap: false,
     });
+    expect(mocks.processStayChangeNow).toHaveBeenCalledExactlyOnceWith("booking-1", ["stay-job"]);
     expect(mocks.approveBooking).not.toHaveBeenCalled();
     expect(processQuoteNow).not.toHaveBeenCalled();
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/[locale]/(console)/bookings/[id]", "page");
@@ -92,6 +105,46 @@ describe("edit stay action", () => {
     await expect(updateBookingStayAction("booking-1", updatedAt, { status: "idle" }, stayForm({ [field]: value })))
       .resolves.toEqual({ status: "invalid_stay", fields: [field] });
     expect(mocks.updateBookingStay).not.toHaveBeenCalled();
+  });
+
+  it("returns overlapping bookings and saves once the operator acknowledges them", async () => {
+    mocks.updateBookingStay.mockRejectedValueOnce(new StayChangeError("overlap", [{
+      id: "other", customerName: "Other group",
+      startDate: new Date("2027-03-28T00:00:00.000Z"), endDate: new Date("2027-03-31T00:00:00.000Z"),
+    }]));
+    await expect(updateBookingStayAction("booking-1", updatedAt, { status: "idle" }, stayForm())).resolves.toEqual({
+      status: "overlap",
+      overlaps: [{ customerName: "Other group", startDate: "2027-03-28", endDate: "2027-03-31" }],
+    });
+    expect(mocks.processStayChangeNow).not.toHaveBeenCalled();
+
+    await updateBookingStayAction("booking-1", updatedAt, { status: "idle" }, stayForm({ acknowledgeOverlap: "true" }));
+    expect(mocks.updateBookingStay).toHaveBeenLastCalledWith(expect.objectContaining({ acknowledgeOverlap: true }));
+  });
+
+  it("keeps the saved stay but warns when synchronization fails", async () => {
+    mocks.processStayChangeNow.mockResolvedValueOnce("estimate_failed");
+    await expect(updateBookingStayAction("booking-1", updatedAt, { status: "idle" }, stayForm()))
+      .resolves.toEqual({ status: "saved_with_warning", warning: "estimate_failed" });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/[locale]/(console)/bookings/[id]", "page");
+  });
+
+  it("reports a booking busy with another operation", async () => {
+    mocks.updateBookingStay.mockRejectedValueOnce(new StayChangeError("busy"));
+    await expect(updateBookingStayAction("booking-1", updatedAt, { status: "idle" }, stayForm()))
+      .resolves.toEqual({ status: "error", reason: "stay_busy" });
+  });
+
+  it.each([
+    ["synced", { status: "done" }],
+    ["calendar_failed", { status: "error", reason: "stay_calendar_failed" }],
+    [null, { status: "error", reason: "state_changed" }],
+  ] as const)("retries failed stay synchronization (%s)", async (result, state) => {
+    mocks.retryStayChangeSync.mockResolvedValueOnce(result);
+    const data = new FormData();
+    data.set("bookingRequestId", "booking-1");
+    await expect(retryStaySyncAction({ status: "idle" }, data)).resolves.toEqual(state);
+    expect(mocks.retryStayChangeSync).toHaveBeenCalledExactlyOnceWith("booking-1");
   });
 
   it.each(["unauthenticated", "forbidden"] as const)("refuses %s callers", async (reason) => {

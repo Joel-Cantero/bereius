@@ -35,7 +35,6 @@ describe.each(Object.entries(catalogs))("customer change in %s", (locale, messag
   }
 
   async function search(taxId: string) {
-    await userEvent.click(screen.getByText(copy.title));
     await userEvent.type(screen.getByLabelText(copy.taxId), taxId);
     await userEvent.click(screen.getByRole("button", { name: copy.search }));
   }

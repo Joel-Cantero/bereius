@@ -1081,6 +1081,8 @@
   "Bookings": {
     "confirmationMail": {"title": "Correo de confirmación", "failed": "El cliente todavía no ha recibido el correo de confirmación de la reserva.", "send": "Enviar el correo de confirmación", "sent": "Correo de confirmación enviado al cliente.", "progressTitle": "Enviando el correo", "progressDescription": "Enviando la confirmación de la reserva al cliente.", "errors": {"unauthenticated": "Vuelve a iniciar sesión para enviarlo.", "forbidden": "No tienes permiso para enviar este correo.", "invalid": "El identificador de la reserva no es válido.", "state_changed": "Este correo ya no se puede enviar. Recarga la página.", "send_failed": "No se ha podido enviar el correo. Revisa la integración de correo y vuelve a intentarlo.", "unknown": "No se ha podido enviar el correo. Vuelve a intentarlo."}},
     "operations": {
+      "stayDetail": "{start} – {end}, {headcount, plural, one {# persona} other {# personas}}",
+      "stayChange": "{before} → {after}",
       "empty": "Todavía no hay historial registrado.",
       "reasons": {
         "unauthorized": "Holded ha rechazado las credenciales de la integración.",
@@ -1114,7 +1116,8 @@
         "DELIVERY_UNKNOWN": "Resultado del envío desconocido; reenvío bloqueado",
         "QUOTE_FAILED": "Procesamiento del presupuesto interrumpido por un error",
         "CUSTOMER_CHANGED": "Cliente de la solicitud cambiado",
-        "STAY_CHANGED": "Datos de la estancia modificados"
+        "STAY_CHANGED": "Datos de la estancia modificados",
+        "ESTIMATE_UPDATED": "Presupuesto actualizado en Holded"
       }
     },
     "queue": {
@@ -1146,18 +1149,20 @@
       "description": "Detalle completo de una solicitud de reserva.",
       "notFound": "Esta solicitud de reserva no existe.",
       "back": "Volver a la lista",
-      "stay": "Estancia",
       "customer": "Cliente",
       "amounts": "Importes",
       "documents": "Documentos",
       "payments": "Pagos",
       "history": "Historial",
       "moreActions": "Otras acciones",
-      "moreActionsDescription": "Cambios y gestiones menos habituales de esta reserva.",
+      "menu": {
+        "calendar": "Calendario"
+      },
+      "staySyncFailed": "La estancia se ha modificado, pero no se ha podido sincronizar con Holded o Google Calendar.",
+      "retryStaySync": "Volver a sincronizar",
       "closeActions": "Cerrar otras acciones",
       "attention": "Requiere atención",
       "openCustomer": "Revisar cliente",
-      "reviewActions": "Decisión de la solicitud",
       "recordedPayments": "Pagos registrados",
       "progress": {
         "title": "Seguimiento",
@@ -1224,13 +1229,34 @@
       "expiryRetired": "Caducidad automática eliminada"
     },
     "stayEditor": {
-      "title": "Editar estancia",
-      "description": "Guarda los datos de la estancia. Se usarán en el contrato al aprobar la reserva. Guardar no envía ningún correo.",
+      "title": "Modificar estancia",
+      "description": "Cambia las fechas o el número de personas de la reserva.",
       "startDate": "Fecha de llegada",
       "endDate": "Fecha de salida",
       "headcount": "Número de personas",
       "saving": "Guardando estancia…",
-      "saved": "Estancia actualizada. No se ha enviado ningún correo.",
+      "saved": "Estancia actualizada.",
+      "savedWithWarning": "La estancia se ha guardado, pero no todo se ha sincronizado",
+      "warnings": {
+        "estimate_failed": "No se ha podido actualizar el presupuesto en Holded. Vuelve a intentarlo desde el aviso de la reserva.",
+        "delivery_unknown": "No sabemos si el correo con el presupuesto actualizado se ha enviado. Compruébalo antes de reenviarlo.",
+        "calendar_failed": "No se ha podido actualizar el evento de Google Calendar. Vuelve a intentarlo desde el aviso de la reserva."
+      },
+      "notices": {
+        "noEstimate": "Todavía no hay presupuesto: solo se guardarán los datos de la estancia.",
+        "estimate": "Se recalculará el importe y se actualizará el presupuesto en Holded.",
+        "resend": "El cliente ya ha recibido el presupuesto: se le enviará el actualizado por correo.",
+        "noResend": "No se enviará ningún correo al cliente.",
+        "paymentWindow": "Las propuestas de pago bancario pendientes se descartarán y el plazo de pago se reiniciará cuando se envíe el nuevo presupuesto.",
+        "advanceKept": "El anticipo y la fianza no cambian porque ya se han cobrado.",
+        "calendar": "También se actualizará el evento de Google Calendar.",
+        "calendarLink": "Si cambias las fechas, se desvinculará el evento del calendario enlazado manualmente."
+      },
+      "overlap": {
+        "title": "Estas fechas coinciden con otras reservas",
+        "hint": "Revísalo. Si es correcto, puedes guardar igualmente.",
+        "confirm": "Guardar igualmente"
+      },
       "invalid": {
         "startDate": "Introduce una fecha de llegada válida.",
         "endDate": "Introduce una fecha de salida válida y posterior a la llegada.",
@@ -1371,6 +1397,8 @@
       "quote_processing_failed": "No se ha podido completar el presupuesto. Consulta el historial antes de volver a intentarlo.",
       "quote_delivery_unknown": "No se puede reenviar porque el envío anterior está en curso o tiene un resultado desconocido. Compruébalo en Holded.",
       "calendar_sync": "Google Calendar no ha podido borrar el evento de esta reserva. No se ha cancelado; restablece el acceso al calendario e inténtalo de nuevo.",
+      "stay_busy": "Hay una operación en curso en esta reserva (presupuesto, pago o sincronización). Espera a que termine y vuelve a intentarlo.",
+      "stay_calendar_failed": "No se ha podido actualizar el evento de Google Calendar. Vuelve a intentarlo más tarde.",
       "customer_not_found": "No hay ningún cliente ni contacto de Holded con este NIF.",
       "customer_without_email": "El contacto de Holded no tiene correo electrónico. Añádelo en Holded y vuelve a intentarlo.",
       "contract_linked": "Este contrato ya está vinculado a una solicitud. Recarga la página.",

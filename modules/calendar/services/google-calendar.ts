@@ -181,3 +181,28 @@ export async function deleteGoogleCalendarEvent(
     throw mapGoogleError(error);
   }
 }
+/** Rewrites the booking's event after a stay change, recreating it if it is gone. */
+export async function updateGoogleCalendarEvent(
+  config: unknown,
+  secret: string,
+  booking: GoogleCalendarReservation,
+): Promise<void> {
+  const { api, calendarId } = createCalendarClient(config, secret);
+  await verifyGoogleCalendarAccess(config, secret);
+  const expected = toGoogleCalendarEvent(booking);
+  const { id: eventId, ...changes } = expected;
+  try {
+    // A deleted event lingers as cancelled under its ID; patching restores it.
+    await api.events.patch({
+      calendarId, eventId: eventId!, requestBody: { ...changes, status: "confirmed" },
+    }, { timeout: 10_000 });
+  } catch (error) {
+    const status = providerStatus(error);
+    if (status !== 404 && status !== 410) throw mapGoogleError(error);
+    try {
+      await api.events.insert({ calendarId, requestBody: expected }, { timeout: 10_000 });
+    } catch (insertError) {
+      throw mapGoogleError(insertError);
+    }
+  }
+}

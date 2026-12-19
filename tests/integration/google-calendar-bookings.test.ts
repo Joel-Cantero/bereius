@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 vi.mock("server-only", () => ({}));
 
 const runIntegrationTests = process.env.RUN_INTEGRATION_TESTS === "true";
-const mocks = vi.hoisted(() => ({ ensure: vi.fn(), remove: vi.fn(), send: vi.fn() }));
+const mocks = vi.hoisted(() => ({ ensure: vi.fn(), remove: vi.fn(), update: vi.fn(), send: vi.fn() }));
 vi.mock("@/lib/mail/smtp", async (original) => ({
   ...await original<typeof import("@/lib/mail/smtp")>(),
   createSmtpSender: () => ({ send: mocks.send, verify: vi.fn() }),
@@ -13,6 +13,7 @@ vi.mock("@/modules/calendar/services/google-calendar", async (original) => ({
   ...await original<typeof import("@/modules/calendar/services/google-calendar")>(),
   ensureGoogleCalendarEvent: mocks.ensure,
   deleteGoogleCalendarEvent: mocks.remove,
+  updateGoogleCalendarEvent: mocks.update,
 }));
 
 import { db } from "@/lib/db";
@@ -22,10 +23,13 @@ import {
   googleCalendarBookingJobKey,
   retryGoogleCalendarBookingSync,
   runGoogleCalendarBookingJob,
+  runGoogleCalendarBookingUpdateJob,
 } from "@/modules/calendar/services/booking-sync";
 import { saveIntegrationSettings } from "@/modules/booking/services/settings";
 import { cancelBooking } from "@/modules/booking/services/decisions";
 import { BOOKING_MAIL_JOB_KIND, resendBookingConfirmationMail } from "@/modules/booking/services/mail";
+import { updateBookingStay } from "@/modules/booking/services/stay-change";
+import { GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND } from "@/modules/calendar/constants";
 
 describe.skipIf(!runIntegrationTests)("Google Calendar booking synchronization", () => {
   let originalIntegration: Awaited<ReturnType<typeof db.integrationSettings.findUnique>> = null;
@@ -96,9 +100,10 @@ describe.skipIf(!runIntegrationTests)("Google Calendar booking synchronization",
   });
 
   afterEach(async () => {
-    await db.integrationJob.deleteMany({ where: { idempotencyKey: { in: bookingIds.flatMap((id) => [
-      googleCalendarBookingJobKey(id), `${BOOKING_MAIL_JOB_KIND}:confirmed:${id}`,
-    ]) } } });
+    await db.integrationJob.deleteMany({ where: { OR: [
+      { idempotencyKey: { in: bookingIds.flatMap((id) => [googleCalendarBookingJobKey(id), `${BOOKING_MAIL_JOB_KIND}:confirmed:${id}`]) } },
+      ...bookingIds.map((id) => ({ idempotencyKey: { startsWith: `${GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND}:${id}:` } })),
+    ] } });
     await db.bookingRequest.deleteMany({ where: { id: { in: bookingIds } } });
     await db.customer.deleteMany({ where: { id: { in: customerIds } } });
     await db.user.deleteMany({ where: { id: { in: actorIds } } });
@@ -192,6 +197,48 @@ describe.skipIf(!runIntegrationTests)("Google Calendar booking synchronization",
       .resolves.toMatchObject({ state: "CANCELLED" });
     await expect(db.googleCalendarBookingEvent.findUniqueOrThrow({ where: { bookingRequestId: booking.id } }))
       .resolves.toMatchObject({ status: "DELETED", lastFailureCode: null });
+  });
+
+  async function changedConfirmedStay() {
+    const { booking, actor } = await fixture();
+    await db.bookingRequest.update({ where: { id: booking.id }, data: { state: "CONFIRMED" } });
+    await db.googleCalendarBookingEvent.create({
+      data: { bookingRequestId: booking.id, calendarId: "fixture-calendar@example.test", eventId: googleCalendarEventId(booking.id), status: "CREATED" },
+    });
+    const current = await db.bookingRequest.findUniqueOrThrow({ where: { id: booking.id } });
+    const { jobKeys } = await updateBookingStay({
+      bookingRequestId: booking.id, actorUserId: actor.id, expectedUpdatedAt: current.updatedAt,
+      startDate: current.startDate, endDate: new Date("2026-12-09T00:00:00.000Z"), headcount: 32,
+    });
+    const job = await db.integrationJob.findFirstOrThrow({
+      where: { idempotencyKey: { in: jobKeys }, kind: GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND },
+    });
+    return { booking, job };
+  }
+
+  it("moves the Google event when a confirmed stay changes", async () => {
+    const { booking, job } = await changedConfirmedStay();
+    mocks.update.mockResolvedValue(undefined);
+
+    await runGoogleCalendarBookingUpdateJob(job);
+
+    expect(mocks.update).toHaveBeenCalledExactlyOnceWith(
+      { calendarId: "fixture-calendar@example.test" },
+      "synthetic-service-account-secret",
+      expect.objectContaining({ id: booking.id, headcount: 32, endDate: new Date("2026-12-09T00:00:00.000Z") }),
+    );
+    await expect(db.googleCalendarBookingEvent.findUniqueOrThrow({ where: { bookingRequestId: booking.id } }))
+      .resolves.toMatchObject({ status: "CREATED", lastFailureCode: null, syncedAt: expect.any(Date) });
+  });
+
+  it("records a failed Google event update for a retry", async () => {
+    const { booking, job } = await changedConfirmedStay();
+    mocks.update.mockRejectedValue(new GoogleCalendarError("unavailable"));
+
+    await expect(runGoogleCalendarBookingUpdateJob(job)).rejects.toMatchObject({ code: "unavailable" });
+
+    await expect(db.googleCalendarBookingEvent.findUniqueOrThrow({ where: { bookingRequestId: booking.id } }))
+      .resolves.toMatchObject({ status: "CREATED", lastFailureCode: "unavailable" });
   });
 
   it("preserves a confirmed booking when Google refuses event deletion", async () => {

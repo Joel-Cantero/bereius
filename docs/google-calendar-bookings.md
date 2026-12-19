@@ -21,7 +21,8 @@ The ICS feed remains an independent read-only source. Google writes never modify
 - Event create, booking confirmation/audit, and confirmation-email enqueue are separated by an outbox boundary. No database transaction stays open during a Google request.
 - The booking history shows the creation of the event at the confirmation time, even if the event is later deleted by cancellation.
 - Cancellation deletes the linked event before the local booking transitions to CANCELLED. If Google is unreachable or access was revoked, the cancellation is refused and can be retried after access is restored.
-- Confirmed reservations are not backfilled. This feature does not edit confirmed reservation details or issued Holded documents.
+- Confirmed reservations are not backfilled.
+- Changing a booking's stay enqueues a `calendar.booking-event-update` job that patches the existing event's dates, title and description. It only runs when the event is `CREATED`; a failure records `lastFailureCode` and the booking detail offers a retry.
 
 ## Failure recovery
 

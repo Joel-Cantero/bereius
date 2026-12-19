@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { z } from "zod";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ExternalLink, TriangleAlert } from "lucide-react";
+import { CalendarDays, ExternalLink, TriangleAlert } from "lucide-react";
 
 import type { BookingState } from "@/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
@@ -28,6 +29,7 @@ import {
   cancelBookingAction,
   recordPaymentAction,
   rejectBookingAction,
+  retryStaySyncAction,
   updateAdvanceAction,
   updateBookingStayAction,
 } from "@/modules/booking/actions/decisions";
@@ -36,7 +38,7 @@ import { ContactSyncButton } from "@/modules/booking/components/contact-sync";
 import { CustomerChange } from "@/modules/booking/components/customer-change";
 import { resendQuoteAction } from "@/modules/booking/actions/quotes";
 import { AdvanceEditor, DecisionForm, PaymentForm, QuoteResendForm } from "@/modules/booking/components/decision-forms";
-import { StayEditor } from "@/modules/booking/components/stay-editor";
+import { StayEditor, type StayEditorNotice } from "@/modules/booking/components/stay-editor";
 import { BookingHistory } from "@/modules/booking/components/history";
 import { BookingLifecycleStates } from "@/modules/booking/components/lifecycle-states";
 import { inspectCustomerContact } from "@/modules/booking/services/contact-sync";
@@ -53,7 +55,8 @@ import { retryGoogleCalendarBookingAction } from "@/modules/calendar/actions/boo
 import { BookingCalendarSyncStatus } from "@/modules/calendar/components/booking-calendar-sync-status";
 import { ConsolePage } from "@/components/console-page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BookingMoreActions } from "@/modules/booking/components/booking-more-actions";
+import { BookingMoreActions, type BookingMoreActionsItem } from "@/modules/booking/components/booking-more-actions";
+import { hasFailedStaySync, STAY_EDITABLE_STATES } from "@/modules/booking/services/stay-change";
 
 const LIFECYCLE_PATH = [
   "IN_REVIEW",
@@ -71,6 +74,11 @@ const STEP_STATE = {
   calendar: "CONFIRMED",
   confirmationMail: "CONFIRMED",
 } as const satisfies Record<string, BookingState>;
+
+const stayDetails = z.object({
+  before: z.object({ startDate: z.iso.date(), endDate: z.iso.date(), headcount: z.number().int() }),
+  after: z.object({ startDate: z.iso.date(), endDate: z.iso.date(), headcount: z.number().int() }),
+});
 
 interface BookingDetailPageProps {
   params: Promise<{ locale: string; id: string }>;
@@ -116,13 +124,14 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
       ? booking.advanceCents + booking.depositCents
       : null;
 
-  const [contact, paymentCandidates, googleCalendarSync, confirmationMail] = await Promise.all([
+  const [contact, paymentCandidates, googleCalendarSync, confirmationMail, staySyncFailed] = await Promise.all([
     inspectCustomerContact(booking.id),
     booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation
       ? listBookingPaymentCandidates(booking.id)
       : Promise.resolve([]),
     getGoogleCalendarBookingSyncView(booking.id),
     getBookingConfirmationMailStatus(booking.id),
+    hasFailedStaySync(booking.id),
   ]);
   const linkedEstimate = booking.documents.find(
     (document) => document.type === "ESTIMATE",
@@ -191,6 +200,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
   // An event this app created in Google Calendar already reserves the dates, so a manual link is redundant.
   const showCalendarLink = Boolean(calendar && (calendar.link || googleCalendarSync.status !== "created"));
   const needsAttention =
+    staySyncFailed ||
     hasUnknownEstimateDelivery ||
     quoteProcessingFailed ||
     reserveInvoiceNeedsAttention ||
@@ -252,11 +262,171 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
   const canCancel =
     ["AWAITING_PAYMENT", "CONFIRMED"].includes(booking.state) &&
     (!booking.bankPaymentOperation || booking.bankPaymentOperation.status === "COMPLETED");
-  const hasMoreActions =
-    booking.state === "IN_REVIEW" ||
-    canResendQuote ||
-    showCalendarLink ||
-    canCancel;
+  const formatStay = (stay: z.infer<typeof stayDetails>["before"]) => t("operations.stayDetail", {
+    start: dateFormat.format(new Date(stay.startDate)),
+    end: dateFormat.format(new Date(stay.endDate)),
+    headcount: stay.headcount,
+  });
+  const stayChangeDetail = (details: unknown) => {
+    const parsed = stayDetails.safeParse(details);
+    return parsed.success
+      ? t("operations.stayChange", { before: formatStay(parsed.data.before), after: formatStay(parsed.data.after) })
+      : null;
+  };
+  const estimateSent = Boolean(linkedEstimate?.sentAt || linkedEstimate?.delivery?.status === "ACCEPTED");
+  const canEditStay = STAY_EDITABLE_STATES.includes(booking.state) &&
+    (!booking.bankPaymentOperation || booking.bankPaymentOperation.status === "COMPLETED") &&
+    !(booking.state === "AWAITING_PAYMENT" && booking.payments.length > 0);
+  const stayNotices: StayEditorNotice[] = !linkedEstimate ? ["noEstimate"] : [
+    "estimate",
+    estimateSent ? "resend" : "noResend",
+    ...(booking.state === "AWAITING_PAYMENT" ? ["paymentWindow" as const] : []),
+    ...(["CONFIRMED", "INVOICED"].includes(booking.state) ? ["advanceKept" as const] : []),
+  ];
+  if (googleCalendarSync.status === "created") stayNotices.push("calendar");
+  if (calendar?.link) stayNotices.push("calendarLink");
+  const quoteActionLabel = t(!linkedEstimate ? "actions.generateQuote" : linkedEstimateUnsent ? "actions.sendQuote" : "actions.resendQuote");
+  const moreActions: BookingMoreActionsItem[] = [
+    ...(canEditStay ? [{
+      id: "stay",
+      label: t("stayEditor.title"),
+      title: t("stayEditor.title"),
+      description: t("stayEditor.description"),
+      icon: <CalendarDays aria-hidden="true" />,
+      content: (
+        <StayEditor
+          action={updateBookingStayAction.bind(null, booking.id, booking.updatedAt.toISOString())}
+          locale={locale}
+          notices={stayNotices}
+          stay={{
+            startDate: booking.startDate.toISOString().slice(0, 10),
+            endDate: booking.endDate.toISOString().slice(0, 10),
+            headcount: String(booking.headcount),
+          }}
+        />
+      ),
+    }] : []),
+    ...(canChangeCustomer ? [{
+      id: "customer",
+      label: t("customerChange.title"),
+      title: t("customerChange.title"),
+      description: t("customerChange.hint"),
+      content: (
+        <CustomerChange
+          key={booking.customer.taxId}
+          bookingRequestId={booking.id}
+          lookupAction={findCustomerAction}
+          changeAction={changeCustomerAction}
+        />
+      ),
+    }] : []),
+    ...(estimates !== null ? [{
+      id: "estimates",
+      label: t("holdedEstimates.title"),
+      title: t("holdedEstimates.title"),
+      description: t("holdedEstimates.hint"),
+      content: estimates.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("holdedEstimates.none")}</p>
+      ) : (
+        <ul className="flex flex-col gap-2 text-sm">
+          {estimates.map((estimate) => (
+            <li
+              key={estimate.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"
+            >
+              <span className="min-w-0">
+                <span className="font-medium">
+                  {estimate.number ?? t("holdedEstimates.unnumbered")}
+                </span>
+                {estimate.description ? ` · ${estimate.description}` : ""}
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  {[estimate.date, cents(estimate.totalCents)].filter(Boolean).join(" · ")}
+                </span>
+              </span>
+              <ContactSyncButton
+                action={linkEstimateAction}
+                bookingRequestId={booking.id}
+                holdedId={estimate.id}
+                label={t("holdedEstimates.link")}
+                variant="secondary"
+              />
+            </li>
+          ))}
+        </ul>
+      ),
+    }] : []),
+    ...(canResendQuote && !quoteProcessingFailed ? [{
+      id: "quote",
+      label: quoteActionLabel,
+      title: quoteActionLabel,
+      content: (
+        <QuoteResendForm
+          action={resendQuoteAction}
+          bookingRequestId={booking.id}
+          disabled={hasUnknownEstimateDelivery || linkedEstimate?.delivery?.status === "IN_FLIGHT"}
+          label={quoteActionLabel}
+        />
+      ),
+    }] : []),
+    ...(showCalendarLink && calendar ? [{
+      id: "calendar",
+      label: t("detail.menu.calendar"),
+      title: t("detail.menu.calendar"),
+      content: (
+        <BookingCalendarPanel
+          bookingRequestId={booking.id}
+          locale={locale}
+          canLink={booking.state === "CONFIRMED"}
+          view={calendar}
+        />
+      ),
+    }] : []),
+    ...(booking.state === "IN_REVIEW" ? [{
+      id: "approveWithoutEmail",
+      label: t("actions.approveWithoutEmail"),
+      title: t("actions.approveWithoutEmail"),
+      content: (
+        <DecisionForm
+          action={approveBookingWithoutEmailAction}
+          showQuoteProgress
+          bookingRequestId={booking.id}
+          expectedFrom="IN_REVIEW"
+          label={t("actions.approveWithoutEmail")}
+          variant="secondary"
+        />
+      ),
+    }, {
+      id: "reject",
+      label: t("actions.reject"),
+      title: t("actions.reject"),
+      destructive: true,
+      content: (
+        <DecisionForm
+          action={rejectBookingAction}
+          bookingRequestId={booking.id}
+          expectedFrom="IN_REVIEW"
+          label={t("actions.reject")}
+          requiresReason
+          variant="danger"
+        />
+      ),
+    }] : []),
+    ...(canCancel ? [{
+      id: "cancel",
+      label: t("actions.cancel"),
+      title: t("actions.cancel"),
+      destructive: true,
+      content: (
+        <DecisionForm
+          action={cancelBookingAction}
+          bookingRequestId={booking.id}
+          label={t("actions.cancel")}
+          requiresReason
+          variant="danger"
+        />
+      ),
+    }] : []),
+  ];
 
   return (
     <ConsolePage className="gap-6">
@@ -291,127 +461,12 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                 {t("detail.openPayments")}
               </Link>
             ) : null}
-            {hasMoreActions ? (
+            {moreActions.length > 0 ? (
               <BookingMoreActions
                 label={t("detail.moreActions")}
-                title={t("detail.moreActions")}
-                description={t("detail.moreActionsDescription")}
                 closeLabel={t("detail.closeActions")}
-              >
-                {booking.state === "IN_REVIEW" && booking.documents.length === 0 ? (
-                  <section className="flex flex-col gap-3">
-                    <h3 className="text-sm font-semibold">{t("detail.stay")}</h3>
-                    <StayEditor
-                      action={updateBookingStayAction.bind(null, booking.id, booking.updatedAt.toISOString())}
-                      stay={{
-                        startDate: booking.startDate.toISOString().slice(0, 10),
-                        endDate: booking.endDate.toISOString().slice(0, 10),
-                        headcount: String(booking.headcount),
-                      }}
-                    />
-                  </section>
-                ) : null}
-                {canChangeCustomer ? (
-                  <section className="flex flex-col gap-3">
-                    <h3 className="text-sm font-semibold">{t("detail.customer")}</h3>
-                    <CustomerChange
-                      key={booking.customer.taxId}
-                      bookingRequestId={booking.id}
-                      lookupAction={findCustomerAction}
-                      changeAction={changeCustomerAction}
-                    />
-                  </section>
-                ) : null}
-                {estimates !== null ? (
-                  <section aria-labelledby="estimates-heading" className="flex flex-col gap-3">
-                    <h3 id="estimates-heading" className="text-sm font-semibold">
-                      {t("holdedEstimates.title")}
-                    </h3>
-                    <p className="text-sm text-muted-foreground">{t("holdedEstimates.hint")}</p>
-                    {estimates.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">{t("holdedEstimates.none")}</p>
-                    ) : (
-                      <ul className="flex flex-col gap-2 text-sm">
-                        {estimates.map((estimate) => (
-                          <li
-                            key={estimate.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"
-                          >
-                            <span className="min-w-0">
-                              <span className="font-medium">
-                                {estimate.number ?? t("holdedEstimates.unnumbered")}
-                              </span>
-                              {estimate.description ? ` · ${estimate.description}` : ""}
-                              <span className="mt-1 block text-xs text-muted-foreground">
-                                {[estimate.date, cents(estimate.totalCents)].filter(Boolean).join(" · ")}
-                              </span>
-                            </span>
-                            <ContactSyncButton
-                              action={linkEstimateAction}
-                              bookingRequestId={booking.id}
-                              holdedId={estimate.id}
-                              label={t("holdedEstimates.link")}
-                              variant="secondary"
-                            />
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
-                ) : null}
-                {canResendQuote && !quoteProcessingFailed ? (
-                  <section className="flex flex-col gap-3">
-                    <h3 className="text-sm font-semibold">{t("detail.documents")}</h3>
-                    <QuoteResendForm
-                      action={resendQuoteAction}
-                      bookingRequestId={booking.id}
-                      disabled={hasUnknownEstimateDelivery || linkedEstimate?.delivery?.status === "IN_FLIGHT"}
-                      label={t(!linkedEstimate ? "actions.generateQuote" : linkedEstimateUnsent ? "actions.sendQuote" : "actions.resendQuote")}
-                    />
-                  </section>
-                ) : null}
-                {showCalendarLink && calendar ? (
-                  <BookingCalendarPanel
-                    bookingRequestId={booking.id}
-                    locale={locale}
-                    canLink={booking.state === "CONFIRMED"}
-                    view={calendar}
-                  />
-                ) : null}
-                {booking.state === "IN_REVIEW" ? (
-                  <section className="flex flex-col gap-3 border-t pt-5">
-                    <h3 className="text-sm font-semibold">{t("detail.reviewActions")}</h3>
-                    <DecisionForm
-                      action={approveBookingWithoutEmailAction}
-                      showQuoteProgress
-                      bookingRequestId={booking.id}
-                      expectedFrom="IN_REVIEW"
-                      label={t("actions.approveWithoutEmail")}
-                      variant="secondary"
-                    />
-                    <DecisionForm
-                      action={rejectBookingAction}
-                      bookingRequestId={booking.id}
-                      expectedFrom="IN_REVIEW"
-                      label={t("actions.reject")}
-                      requiresReason
-                      variant="danger"
-                    />
-                  </section>
-                ) : null}
-                {canCancel ? (
-                  <section className="flex flex-col gap-3 border-t pt-5">
-                    <h3 className="text-sm font-semibold">{t("actions.cancel")}</h3>
-                    <DecisionForm
-                      action={cancelBookingAction}
-                      bookingRequestId={booking.id}
-                      label={t("actions.cancel")}
-                      requiresReason
-                      variant="danger"
-                    />
-                  </section>
-                ) : null}
-              </BookingMoreActions>
+                items={moreActions}
+              />
             ) : null}
           </div>
         </div>
@@ -427,6 +482,16 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
+              {staySyncFailed ? (
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <p role="alert" className="text-sm">{t("detail.staySyncFailed")}</p>
+                  <QuoteResendForm
+                    action={retryStaySyncAction}
+                    bookingRequestId={booking.id}
+                    label={t("detail.retryStaySync")}
+                  />
+                </div>
+              ) : null}
               {hasUnknownEstimateDelivery ? (
                 <p role="alert" className="text-sm">{t("detail.deliveryUnknown")}</p>
               ) : quoteProcessingFailed ? (
@@ -744,6 +809,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                     id: event.id, type: event.type, failureCode: event.failureCode,
                     createdAt: event.createdAt.toISOString(), timeLabel: dateTimeFormat.format(event.createdAt),
                     actorLabel: event.actor?.name ?? null,
+                    detail: event.type === "STAY_CHANGED" ? stayChangeDetail(event.details) : null,
                   })),
                   ...(calendarCreation ? [{
                     id: `google-calendar:${calendarCreation.id}`, type: "GOOGLE_CALENDAR_EVENT_CREATED",

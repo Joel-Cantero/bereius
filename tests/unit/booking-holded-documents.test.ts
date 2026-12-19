@@ -772,6 +772,29 @@ describe("Holded estimate reads", () => {
     await expect(codeOf(client.listEstimates())).resolves.toBe("malformed_response");
   });
 
+  it("updates an estimate in place and rereads it afterwards", async () => {
+    const { http, client } = holded([
+      page({ id: "e1", document_number: "E-1", total: 100 }),
+      status(200),
+      page({ id: "e1", document_number: "E-1", total: 150 }),
+    ]);
+    await client.getEstimate("e1");
+
+    await client.updateEstimate("e1", {
+      description: "New stay",
+      notes: "Notes",
+      items: [{ name: "Stay", serviceId: "svc1", units: 90, price: 18 }],
+    });
+
+    expect(http.requests[1]).toMatchObject({ method: "PUT", logicalUrl: `${HOLDED_BASE_URL}/estimates/e1` });
+    expect(sentBody(http.requests[1].body)).toMatchObject({
+      description: "New stay",
+      notes: "Notes",
+      items: [{ name: "Stay", service_id: "svc1", units: 90, price: 18, discount: 0, taxes: [] }],
+    });
+    await expect(client.getEstimate("e1")).resolves.toMatchObject({ totalCents: 15_000 });
+  });
+
   it("reports an absent estimate as null", async () => {
     const { client } = holded([status(404)]);
 

@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   requireBookingActor: vi.fn(),
   getTranslations: vi.fn(),
   setRequestLocale: vi.fn(),
+  hasFailedStaySync: vi.fn(async () => false),
 }));
 
 function translate(key: string, messages = enMessages, values?: Record<string, string>) {
@@ -91,12 +92,23 @@ vi.mock("@/modules/booking/actions/decisions", () => ({
   rejectBookingAction: vi.fn(),
   updateAdvanceAction: vi.fn(),
   updateBookingStayAction: vi.fn(),
+  retryStaySyncAction: vi.fn(),
+}));
+vi.mock("@/modules/booking/services/stay-change", () => ({
+  STAY_EDITABLE_STATES: ["IN_REVIEW", "AWAITING_PAYMENT", "CONFIRMED", "INVOICED"],
+  hasFailedStaySync: mocks.hasFailedStaySync,
 }));
 vi.mock("@/modules/booking/actions/quotes", () => ({ resendQuoteAction: vi.fn() }));
 vi.mock("@/modules/booking/actions/confirmation-mail", () => ({ resendConfirmationMailAction: vi.fn() }));
 vi.mock("@/modules/booking/services/mail", () => ({ getBookingConfirmationMailStatus: vi.fn(async () => "none") }));
 
 import BookingDetailPage from "@/app/[locale]/(console)/bookings/[id]/page";
+
+async function openAction(user: ReturnType<typeof userEvent.setup>, action: string, messages = enMessages) {
+  await user.click(screen.getByRole("button", { name: messages.Bookings.detail.moreActions }));
+  await user.click(await screen.findByRole("menuitem", { name: action }));
+  return within(await screen.findByRole("dialog", { name: action }));
+}
 
 function bookingWithDelivery(status: "ACCEPTED" | "UNKNOWN") {
   return {
@@ -453,8 +465,8 @@ describe("booking detail estimate delivery warning", () => {
     );
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
-    expect(screen.getByRole("button", { name: enMessages.Bookings.actions.resendQuote })).toBeEnabled();
+    const dialog = await openAction(user, enMessages.Bookings.actions.resendQuote);
+    expect(dialog.getByRole("button", { name: enMessages.Bookings.actions.resendQuote })).toBeEnabled();
   });
 
   it("disables resend for an unknown estimate delivery", async () => {
@@ -464,8 +476,8 @@ describe("booking detail estimate delivery warning", () => {
       state: "AWAITING_PAYMENT",
     });
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
-    await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
-    expect(screen.getByRole("button", { name: enMessages.Bookings.actions.resendQuote })).toBeDisabled();
+    const dialog = await openAction(user, enMessages.Bookings.actions.resendQuote);
+    expect(dialog.getByRole("button", { name: enMessages.Bookings.actions.resendQuote })).toBeDisabled();
   });
 
   it("offers approval without sending the quote email while the request is in review", async () => {
@@ -477,8 +489,8 @@ describe("booking detail estimate delivery warning", () => {
     });
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
     expect(screen.getByRole("button", { name: enMessages.Bookings.actions.approve })).toBeEnabled();
-    await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
-    expect(screen.getByRole("button", { name: enMessages.Bookings.actions.approveWithoutEmail })).toBeEnabled();
+    const dialog = await openAction(user, enMessages.Bookings.actions.approveWithoutEmail);
+    expect(dialog.getByRole("button", { name: enMessages.Bookings.actions.approveWithoutEmail })).toBeEnabled();
   });
 
   it.each([["en", enMessages], ["es", esMessages], ["ca", caMessages]] as const)(
@@ -489,21 +501,47 @@ describe("booking detail estimate delivery warning", () => {
       mocks.getTranslations.mockResolvedValue((key: string) => translate(key, messages));
       render(await BookingDetailPage({ params: Promise.resolve({ locale, id: "booking-1" }) }), locale, messages);
       const { title, startDate, endDate, headcount } = messages.Bookings.stayEditor;
-      await user.click(screen.getByRole("button", { name: messages.Bookings.detail.moreActions }));
-      await user.click(screen.getByRole("button", { name: title }));
-      const editor = within(await screen.findByRole("dialog", { name: title }));
+      const editor = await openAction(user, title, messages);
       expect(editor.getByLabelText(startDate)).toHaveValue("2027-05-10");
       expect(editor.getByLabelText(endDate)).toHaveValue("2027-05-12");
       expect(editor.getByLabelText(headcount)).toHaveValue(30);
     },
   );
 
-  it("does not offer to edit a stay with a linked contract", async () => {
+  it.each([
+    ["CONFIRMED", { state: "CONFIRMED" }, true],
+    ["AWAITING_PAYMENT with a recorded payment", {
+      state: "AWAITING_PAYMENT",
+      payments: [{ id: "payment-1", amountCents: 20_000, receivedAt: new Date("2027-04-01T00:00:00.000Z"), reference: null }],
+    }, false],
+  ] as const)("decides whether to offer a stay change for a %s booking", async (_case, overrides, offered) => {
     const user = userEvent.setup();
-    mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), state: "IN_REVIEW" });
+    mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), ...overrides });
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
     await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
-    expect(screen.queryByRole("button", { name: enMessages.Bookings.stayEditor.title })).not.toBeInTheDocument();
+    expect(await screen.findByRole("menu")).toBeVisible();
+    const item = screen.queryByRole("menuitem", { name: enMessages.Bookings.stayEditor.title });
+    if (offered) expect(item).toBeVisible();
+    else expect(item).not.toBeInTheDocument();
+  });
+
+  it("explains that a confirmed booking keeps its collected advance and resends the estimate", async () => {
+    const user = userEvent.setup();
+    mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), state: "CONFIRMED" });
+    render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
+    const editor = await openAction(user, enMessages.Bookings.stayEditor.title);
+    const { notices } = enMessages.Bookings.stayEditor;
+    expect(editor.getByText(notices.estimate)).toBeVisible();
+    expect(editor.getByText(notices.resend)).toBeVisible();
+    expect(editor.getByText(notices.advanceKept)).toBeVisible();
+  });
+
+  it("offers to retry a stay change that could not be synchronized", async () => {
+    mocks.hasFailedStaySync.mockResolvedValueOnce(true);
+    mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), state: "CONFIRMED" });
+    render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
+    expect(screen.getByText(enMessages.Bookings.detail.staySyncFailed)).toBeVisible();
+    expect(screen.getByRole("button", { name: enMessages.Bookings.detail.retryStaySync })).toBeEnabled();
   });
 
   it("offers to change the customer while the request is in review without an estimate", async () => {
@@ -514,10 +552,7 @@ describe("booking detail estimate delivery warning", () => {
       documents: [],
     });
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
-    await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
-    const customer = within(screen.getByRole("dialog", { name: enMessages.Bookings.detail.moreActions }));
-    expect(customer.getByText(enMessages.Bookings.customerChange.title)).toBeInTheDocument();
-    await user.click(customer.getByText(enMessages.Bookings.customerChange.title));
+    const customer = await openAction(user, enMessages.Bookings.customerChange.title);
     expect(customer.getByLabelText(enMessages.Bookings.customerChange.taxId)).toBeInTheDocument();
   });
 
@@ -572,7 +607,8 @@ describe("booking detail estimate delivery warning", () => {
     mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), ...overrides });
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
     await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
-    expect(screen.queryByText(enMessages.Bookings.customerChange.title)).not.toBeInTheDocument();
+    expect(await screen.findByRole("menu")).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: enMessages.Bookings.customerChange.title })).not.toBeInTheDocument();
   });
 
   it("offers the first send of an estimate that was issued without email", async () => {
@@ -585,8 +621,8 @@ describe("booking detail estimate delivery warning", () => {
       ],
     });
     render(await BookingDetailPage({ params: Promise.resolve({ locale: "en", id: "booking-1" }) }));
-    await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
-    expect(screen.getByRole("button", { name: enMessages.Bookings.actions.sendQuote })).toBeEnabled();
+    const dialog = await openAction(user, enMessages.Bookings.actions.sendQuote);
+    expect(dialog.getByRole("button", { name: enMessages.Bookings.actions.sendQuote })).toBeEnabled();
     expect(screen.queryByRole("button", { name: enMessages.Bookings.actions.resendQuote })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.closeActions }));
     expect(screen.getByRole("button", { name: enMessages.Bookings.actions.editAdvance })).toBeEnabled();
@@ -835,8 +871,8 @@ describe("booking detail estimate delivery warning", () => {
       </NextIntlClientProvider>,
     );
 
-    await user.click(screen.getByRole("button", { name: enMessages.Bookings.detail.moreActions }));
-    expect(screen.getByText("Estimate without number")).toBeVisible();
+    const estimates = await openAction(user, enMessages.Bookings.holdedEstimates.title);
+    expect(estimates.getByText("Estimate without number")).toBeVisible();
     expect(screen.queryByText(holdedId)).not.toBeInTheDocument();
   });
 });

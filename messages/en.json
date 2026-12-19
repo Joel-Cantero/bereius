@@ -1081,6 +1081,8 @@
   "Bookings": {
     "confirmationMail": {"title": "Confirmation email", "failed": "The customer has not received the booking confirmation email yet.", "send": "Send the confirmation email", "sent": "Confirmation email sent to the customer.", "progressTitle": "Sending the email", "progressDescription": "Sending the booking confirmation to the customer.", "errors": {"unauthenticated": "Sign in again to send it.", "forbidden": "You do not have permission to send this email.", "invalid": "The booking identifier is not valid.", "state_changed": "This email can no longer be sent. Reload the page.", "send_failed": "The email could not be sent. Check the email integration and try again.", "unknown": "The email could not be sent. Try again."}},
     "operations": {
+      "stayDetail": "{start} – {end}, {headcount, plural, one {# person} other {# people}}",
+      "stayChange": "{before} → {after}",
       "empty": "No history has been recorded yet.",
       "reasons": {
         "unauthorized": "Holded rejected the integration credentials.",
@@ -1114,7 +1116,8 @@
         "DELIVERY_UNKNOWN": "Delivery outcome unknown; resend blocked",
         "QUOTE_FAILED": "Quote processing stopped because of an error",
         "CUSTOMER_CHANGED": "Request customer changed",
-        "STAY_CHANGED": "Stay details changed"
+        "STAY_CHANGED": "Stay details changed",
+        "ESTIMATE_UPDATED": "Estimate updated in Holded"
       }
     },
     "queue": {
@@ -1146,18 +1149,20 @@
       "description": "Full detail of a booking request.",
       "notFound": "This booking request does not exist.",
       "back": "Back to the queue",
-      "stay": "Stay",
       "customer": "Customer",
       "amounts": "Amounts",
       "documents": "Documents",
       "payments": "Payments",
       "history": "History",
       "moreActions": "More actions",
-      "moreActionsDescription": "Less frequent changes and management actions for this booking.",
+      "menu": {
+        "calendar": "Calendar"
+      },
+      "staySyncFailed": "The stay was changed, but it could not be synchronized with Holded or Google Calendar.",
+      "retryStaySync": "Retry synchronization",
       "closeActions": "Close more actions",
       "attention": "Needs attention",
       "openCustomer": "Review customer",
-      "reviewActions": "Request decision",
       "recordedPayments": "Recorded payments",
       "progress": {
         "title": "Progress",
@@ -1224,13 +1229,34 @@
       "expiryRetired": "Automatic expiry removed"
     },
     "stayEditor": {
-      "title": "Edit stay",
-      "description": "Save the stay details now. The contract will use them when you approve the booking; saving does not send an email.",
+      "title": "Change stay",
+      "description": "Change the booking’s dates or number of people.",
       "startDate": "Arrival date",
       "endDate": "Departure date",
       "headcount": "Number of people",
       "saving": "Saving stay…",
-      "saved": "Stay updated. No email was sent.",
+      "saved": "Stay updated.",
+      "savedWithWarning": "The stay was saved, but not everything was synchronized",
+      "warnings": {
+        "estimate_failed": "The Holded estimate could not be updated. Retry from the booking’s notice.",
+        "delivery_unknown": "We don’t know whether the updated estimate email was sent. Check before sending it again.",
+        "calendar_failed": "The Google Calendar event could not be updated. Retry from the booking’s notice."
+      },
+      "notices": {
+        "noEstimate": "There is no estimate yet: only the stay details will be saved.",
+        "estimate": "The amount will be recalculated and the Holded estimate updated.",
+        "resend": "The customer already received the estimate: the updated one will be emailed to them.",
+        "noResend": "No email will be sent to the customer.",
+        "paymentWindow": "Pending bank payment proposals will be discarded, and the payment deadline restarts when the new estimate is sent.",
+        "advanceKept": "The advance and deposit don’t change because they have already been collected.",
+        "calendar": "The Google Calendar event will be updated too.",
+        "calendarLink": "If you change the dates, the manually linked calendar event will be unlinked."
+      },
+      "overlap": {
+        "title": "These dates overlap other bookings",
+        "hint": "Check them. If this is correct, you can save anyway.",
+        "confirm": "Save anyway"
+      },
       "invalid": {
         "startDate": "Enter a valid arrival date.",
         "endDate": "Enter a valid departure date after the arrival date.",
@@ -1371,6 +1397,8 @@
       "quote_processing_failed": "The quote could not be completed. Check the history before trying again.",
       "quote_delivery_unknown": "Cannot resend while the previous delivery is running or its outcome is unknown. Check it in Holded.",
       "calendar_sync": "Google Calendar could not remove this reservation event. The booking was not cancelled; restore calendar access and retry.",
+      "stay_busy": "An operation is in progress for this booking (estimate, payment or synchronization). Wait for it to finish and try again.",
+      "stay_calendar_failed": "The Google Calendar event could not be updated. Try again later.",
       "customer_not_found": "No customer or Holded contact has this tax ID.",
       "customer_without_email": "The Holded contact has no email address. Add one in Holded and try again.",
       "contract_linked": "This contract is already linked to a request. Reload the page.",

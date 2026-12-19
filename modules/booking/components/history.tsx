@@ -15,6 +15,7 @@ interface HistoryEvent {
 interface OperationEvent extends HistoryEvent {
   type: string;
   failureCode: string | null;
+  detail?: string | null;
 }
 
 interface LifecycleEvent extends HistoryEvent {
@@ -68,6 +69,7 @@ export function BookingHistory({ operations, lifecycle }: {
           {label}
           {event.actorLabel ? ` · ${event.actorLabel}` : ""}
           {!operation && event.reason ? ` · ${event.reason}` : ""}
+          {operation && event.detail ? <span className="block text-muted-foreground">{event.detail}</span> : null}
         </span>
         {accepted ? <Check role="img" aria-label={label} className="size-4 shrink-0 text-green-600 dark:text-green-500" /> : null}
         {started ? <Clock3 role="img" aria-label={label} className="size-4 shrink-0 text-muted-foreground" /> : null}
