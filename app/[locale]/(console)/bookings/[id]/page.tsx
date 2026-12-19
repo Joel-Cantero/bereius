@@ -501,6 +501,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                   state,
                   label: t(`states.${state}`),
                   description: t(`detail.lifecycle.descriptions.${state}`),
+                  infoLabel: t("detail.lifecycle.explain", { state: t(`states.${state}`) }),
                   status:
                     lifecycleIndex < 0
                       ? "upcoming"
@@ -524,6 +525,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                   state,
                   label: t(`states.${state}`),
                   description: t(`detail.lifecycle.descriptions.${state}`),
+                  infoLabel: t("detail.lifecycle.explain", { state: t(`states.${state}`) }),
                   status: state === booking.state ? "current" : "upcoming",
                   steps: [],
                 }))}

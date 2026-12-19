@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useState, type PointerEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Check, Circle, Info, TriangleAlert, X } from "lucide-react";
 
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 export type LifecycleStepStatus = "done" | "pending" | "needsAttention";
@@ -11,14 +12,11 @@ export type LifecycleStateItem = {
   state: string;
   label: string;
   description: string;
+  infoLabel: string;
   status: "completed" | "current" | "upcoming";
   steps: { id: string; label: string; status: LifecycleStepStatus; statusLabel: string }[];
 };
 
-/**
- * Hovering with a mouse previews a state's explanation; clicking or pressing
- * Enter/Space pins it open so touch and keyboard users get the same content.
- */
 export function BookingLifecycleStates({
   title,
   currentLabel,
@@ -34,52 +32,40 @@ export function BookingLifecycleStates({
   items: LifecycleStateItem[];
   alternatives: LifecycleStateItem[];
 }) {
-  const baseId = useId();
-  const [pinned, setPinned] = useState<string | null>(null);
-  const [hovered, setHovered] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
 
-  const hoverHandlers = (state: string) => ({
-    onPointerEnter: (event: PointerEvent) => {
-      if (event.pointerType === "mouse") setHovered(state);
-    },
-    onPointerLeave: (event: PointerEvent) => {
-      if (event.pointerType === "mouse") setHovered(null);
-    },
-  });
-
-  const trigger = (item: LifecycleStateItem, className: string, children: ReactNode) => {
-    const open = pinned === item.state || hovered === item.state;
-    return (
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={`${baseId}-${item.state}`}
-        aria-current={item.status === "current" ? "step" : undefined}
-        onClick={() => setPinned((value) => (value === item.state ? null : item.state))}
-        className={cn(
-          "group/state flex min-h-8 cursor-pointer items-center gap-2 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-          className,
-        )}
+  const info = (item: LifecycleStateItem) => (
+    <Tooltip
+      open={open === item.state}
+      onOpenChange={(next) => setOpen(next ? item.state : (value) => (value === item.state ? null : value))}
+    >
+      <TooltipTrigger
+        aria-label={item.infoLabel}
+        delay={0}
+        closeOnClick={false}
+        onClick={() => setOpen(item.state)}
+        className="inline-flex size-7 shrink-0 cursor-help items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
       >
-        {children}
-      </button>
-    );
-  };
-
-  const description = (item: LifecycleStateItem) => {
-    const open = pinned === item.state || hovered === item.state;
-    return (
-      <p
-        id={`${baseId}-${item.state}`}
-        hidden={!open}
-        className="mt-1 rounded-md bg-muted/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground"
-      >
+        <Info aria-hidden="true" className="size-4" />
+      </TooltipTrigger>
+      <TooltipContent side="left" className="max-w-sm leading-relaxed">
         {item.description}
-      </p>
-    );
-  };
+      </TooltipContent>
+    </Tooltip>
+  );
+
+  const heading = (item: LifecycleStateItem, className: string, children: ReactNode) => (
+    <div
+      aria-current={item.status === "current" ? "step" : undefined}
+      className={cn("flex min-h-7 items-center gap-2", className)}
+    >
+      {children}
+      {info(item)}
+    </div>
+  );
 
   return (
+    <TooltipProvider>
     <div className="flex flex-col gap-5">
       <ol aria-label={title} className="flex flex-col">
         {items.map((item, index) => {
@@ -87,7 +73,7 @@ export function BookingLifecycleStates({
           const completed = item.status === "completed";
           const current = item.status === "current";
           return (
-            <li key={item.state} className="relative flex gap-3 pb-5 last:pb-0" {...hoverHandlers(item.state)}>
+            <li key={item.state} className="relative flex gap-3 pb-5 last:pb-0">
               {!last ? (
                 <span
                   aria-hidden="true"
@@ -115,10 +101,9 @@ export function BookingLifecycleStates({
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                {trigger(
+                {heading(
                   item,
                   cn(
-                    "-mx-2 w-[calc(100%+1rem)] px-2 hover:bg-muted",
                     current ? "font-semibold text-foreground" : completed ? "font-medium" : "text-muted-foreground",
                   ),
                   <>
@@ -127,13 +112,8 @@ export function BookingLifecycleStates({
                       {current ? <span className="sr-only"> · {currentLabel}</span> : null}
                       {completed ? <span className="sr-only"> · {completedLabel}</span> : null}
                     </span>
-                    <Info
-                      aria-hidden="true"
-                      className="size-3.5 shrink-0 text-muted-foreground opacity-60 group-hover/state:opacity-100"
-                    />
                   </>,
                 )}
-                {description(item)}
                 {item.steps.length > 0 ? (
                   <ul className="mt-1.5 flex flex-col gap-1">
                     {item.steps.map((step) => (
@@ -174,11 +154,11 @@ export function BookingLifecycleStates({
           {alternatives.map((item) => {
             const current = item.status === "current";
             return (
-              <li key={item.state} {...hoverHandlers(item.state)}>
-                {trigger(
+              <li key={item.state}>
+                {heading(
                   item,
                   cn(
-                    "w-full px-2 hover:bg-muted",
+                    "rounded-md pl-2",
                     current
                       ? "bg-red-50 font-semibold text-red-900 dark:bg-red-950 dark:text-red-200"
                       : "text-muted-foreground",
@@ -192,18 +172,14 @@ export function BookingLifecycleStates({
                       {item.label}
                       {current ? <span className="sr-only"> · {currentLabel}</span> : null}
                     </span>
-                    <Info
-                      aria-hidden="true"
-                      className="size-3.5 shrink-0 text-muted-foreground opacity-60 group-hover/state:opacity-100"
-                    />
                   </>,
                 )}
-                {description(item)}
               </li>
             );
           })}
         </ul>
       </div>
     </div>
+    </TooltipProvider>
   );
 }

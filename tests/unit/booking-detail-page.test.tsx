@@ -1,4 +1,4 @@
-import { render as renderTree, screen, within } from "@testing-library/react";
+import { render as renderTree, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,13 +25,13 @@ const mocks = vi.hoisted(() => ({
   setRequestLocale: vi.fn(),
 }));
 
-function translate(key: string, messages = enMessages) {
+function translate(key: string, messages = enMessages, values?: Record<string, string>) {
   const value = key.split(".").reduce<unknown>((current, segment) => {
     if (!current || typeof current !== "object") return undefined;
     return (current as Record<string, unknown>)[segment];
   }, messages.Bookings);
   if (typeof value !== "string") throw new Error(`Missing Bookings.${key}`);
-  return value;
+  return value.replace(/\{(\w+)\}/g, (match, name: string) => values?.[name] ?? match);
 }
 
 vi.mock("next/navigation", () => ({
@@ -268,7 +268,7 @@ describe("booking detail estimate delivery warning", () => {
     ["en", enMessages],
   ] as const)("shows the current state and customer before payments in %s", async (locale, messages) => {
     mocks.getBookingDetail.mockResolvedValue({ ...bookingWithDelivery("ACCEPTED"), state: "AWAITING_PAYMENT" });
-    mocks.getTranslations.mockResolvedValue((key: string) => translate(key, messages));
+    mocks.getTranslations.mockResolvedValue((key: string, values?: Record<string, string>) => translate(key, messages, values));
 
     render(await BookingDetailPage({ params: Promise.resolve({ locale, id: "booking-1" }) }), locale, messages);
 
@@ -282,31 +282,29 @@ describe("booking detail estimate delivery warning", () => {
     expect(screen.getAllByText(messages.Bookings.states.AWAITING_PAYMENT)).toHaveLength(1);
 
     expect(within(progressCard).getByRole("list", { name: lifecycle.title })).toBeVisible();
-    const stateButton = (state: keyof typeof messages.Bookings.states) =>
-      within(progressCard).getByRole("button", { name: new RegExp(`^${messages.Bookings.states[state]}`) });
+    const states = messages.Bookings.states;
+    const info = (state: keyof typeof states) =>
+      within(progressCard).getByRole("button", { name: lifecycle.explain.replace("{state}", states[state]) });
+    const row = (state: keyof typeof states) => info(state).parentElement!;
     expect(within(progressCard).getAllByRole("button")).toHaveLength(7);
-    const current = stateButton("AWAITING_PAYMENT");
+    const current = row("AWAITING_PAYMENT");
     expect(current).toHaveAttribute("aria-current", "step");
     expect(current).toHaveTextContent(lifecycle.current);
-    expect(stateButton("IN_REVIEW")).toHaveTextContent(lifecycle.completed);
-    expect(stateButton("CONFIRMED")).not.toHaveTextContent(lifecycle.completed);
-    const rejected = stateButton("REJECTED");
-    expect(rejected).not.toHaveAttribute("aria-current");
+    expect(row("IN_REVIEW")).toHaveTextContent(lifecycle.completed);
+    expect(row("CONFIRMED")).not.toHaveTextContent(lifecycle.completed);
+    expect(row("REJECTED")).not.toHaveAttribute("aria-current");
+    expect(screen.queryByText(lifecycle.descriptions.REJECTED)).not.toBeInTheDocument();
+
     const user = userEvent.setup();
-    const explanation = within(progressCard).getByText(lifecycle.descriptions.REJECTED);
-    expect(explanation).not.toBeVisible();
-    await user.hover(rejected);
-    expect(explanation).toBeVisible();
-    await user.unhover(rejected);
-    expect(explanation).not.toBeVisible();
-    await user.click(rejected);
-    await user.unhover(rejected);
-    expect(explanation).toBeVisible();
-    expect(rejected).toHaveAttribute("aria-expanded", "true");
-    expect(current).toHaveAttribute("aria-current", "step");
+    await user.hover(info("REJECTED"));
+    expect(await screen.findByText(lifecycle.descriptions.REJECTED)).toBeVisible();
+    await user.unhover(info("REJECTED"));
+    await waitFor(() => expect(screen.queryByText(lifecycle.descriptions.REJECTED)).not.toBeInTheDocument());
+    await user.click(info("CONFIRMED"));
+    expect(await screen.findByText(lifecycle.descriptions.CONFIRMED)).toBeVisible();
 
     const stepIn = (state: keyof typeof messages.Bookings.states, label: string) =>
-      within(stateButton(state).closest("li")!).getByText(label).closest("li");
+      within(row(state).closest("li")!).getByText(label).closest("li");
     expect(stepIn("IN_REVIEW", progressLabels.quote)).toHaveTextContent(progressLabels.done);
     expect(stepIn("AWAITING_PAYMENT", progressLabels.payment)).toHaveTextContent(progressLabels.pending);
     expect(stepIn("AWAITING_PAYMENT", progressLabels.invoice)).toBeInTheDocument();
@@ -321,7 +319,7 @@ describe("booking detail estimate delivery warning", () => {
 
     const progressCard = screen.getByRole("region", { name: enMessages.Bookings.detail.progress.title });
     expect(within(progressCard).getByText(enMessages.Bookings.states[state])).toBeVisible();
-    expect(within(progressCard).getByRole("button", { name: new RegExp(enMessages.Bookings.states[state]) })).toHaveAttribute("aria-current", "step");
+    expect(within(progressCard).getByText(enMessages.Bookings.states[state]).parentElement).toHaveAttribute("aria-current", "step");
     expect(within(progressCard).queryByText(enMessages.Bookings.detail.progress.payment)).not.toBeInTheDocument();
   });
 
