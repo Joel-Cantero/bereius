@@ -8,10 +8,7 @@ import { z } from "zod";
 import { GravityFormsError } from "@/lib/gravity-forms/client";
 import { HoldedError } from "@/lib/holded/client";
 import { logger } from "@/lib/logger";
-import {
-  AuthorizationError,
-  requireBookingActor,
-} from "@/modules/booking/authorization";
+import { AuthorizationError, requireBookingActor } from "@/modules/booking/authorization";
 import {
   changeBookingCustomer,
   ContactSyncError,
@@ -52,7 +49,10 @@ export type CustomerLookupState =
 const bookingSchema = z.object({ bookingRequestId: z.string().min(1) });
 const linkSchema = bookingSchema.extend({
   // A 24-character ObjectId, so a stray value never reaches Holded.
-  holdedId: z.string().trim().regex(/^[0-9a-f]{24}$/u),
+  holdedId: z
+    .string()
+    .trim()
+    .regex(/^[0-9a-f]{24}$/u),
 });
 const customerSchema = bookingSchema.extend({
   taxId: z.string().trim().min(1).max(32),
@@ -105,9 +105,7 @@ function toErrorState(error: unknown): { status: "error"; reason: ContactErrorRe
     return {
       status: "error",
       reason:
-        error.code === "unavailable" || error.code === "rate_limited"
-          ? "connection"
-          : "rejected",
+        error.code === "unavailable" || error.code === "rate_limited" ? "connection" : "rejected",
     };
   }
   return { status: "error", reason: "unknown" };
@@ -259,7 +257,11 @@ export async function createBookingFromContractAction(
     } catch (error) {
       const state = toErrorState(error);
       logger.warn(
-        { event: "booking_contract_request_failed", holdedId: command.holdedId, reason: state.reason },
+        {
+          event: "booking_contract_request_failed",
+          holdedId: command.holdedId,
+          reason: state.reason,
+        },
         "booking request could not be opened from a contract",
       );
       return state;

@@ -21,9 +21,7 @@ const securityHeaders = [
   },
 ];
 
-const noIndexHeaders = [
-  { key: "X-Robots-Tag", value: "noindex, nofollow" },
-];
+const noIndexHeaders = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
 
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",

@@ -25,9 +25,7 @@ interface ContractDetailPageProps {
 
 const KNOWN_STATUSES = ["pending", "completed", "partial"];
 
-export async function generateMetadata({
-  params,
-}: ContractDetailPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: ContractDetailPageProps): Promise<Metadata> {
   const locale = parseLoginLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "Contracts" });
 
@@ -152,9 +150,7 @@ export default async function ContractDetailPage({ params }: ContractDetailPageP
 
         {detail.status === "linked" ? (
           <>
-            <p className="text-sm">
-              {t("detail.linkedTo", { name: detail.link.customerName })}
-            </p>
+            <p className="text-sm">{t("detail.linkedTo", { name: detail.link.customerName })}</p>
             <Link
               href={`/bookings/${detail.link.bookingRequestId}`}
               className="self-start text-sm underline"

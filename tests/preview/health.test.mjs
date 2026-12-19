@@ -10,7 +10,9 @@ async function getPreviewURL() {
   assert.ok(GITHUB_TOKEN && GITHUB_REPOSITORY, "GitHub API credentials are required");
   assert.match(PR_HEAD_SHA ?? "", /^[a-f0-9]{40}$/i, "A full PR head SHA is required");
 
-  const endpoint = new URL(`https://api.github.com/repos/${GITHUB_REPOSITORY}/commits/${PR_HEAD_SHA}/check-runs`);
+  const endpoint = new URL(
+    `https://api.github.com/repos/${GITHUB_REPOSITORY}/commits/${PR_HEAD_SHA}/check-runs`,
+  );
   endpoint.searchParams.set("check_name", checkName);
   for (let attempt = 0; attempt < 36; attempt++) {
     const response = await fetch(endpoint, {
@@ -20,12 +22,24 @@ async function getPreviewURL() {
     });
     assert.ok(response.ok, `GitHub checks API returned HTTP ${response.status}`);
     const { check_runs: checks } = await response.json();
-    const check = checks.find((run) => run.app?.id === amplifyAppId && run.head_sha === PR_HEAD_SHA);
+    const check = checks.find(
+      (run) => run.app?.id === amplifyAppId && run.head_sha === PR_HEAD_SHA,
+    );
     if (check?.status === "completed") {
-      assert.equal(check.conclusion, "success", `Amplify Preview did not succeed for ${PR_HEAD_SHA}`);
-      const links = [check.details_url, ...(`${check.output?.summary ?? ""}\n${check.output?.text ?? ""}`
-        .match(/https:\/\/[a-z0-9.-]+/gi) ?? [])];
-      const preview = links.find((link) => /^https:\/\/[a-z0-9-]+--bereius\.amplify\.app(?:\/|$)/i.test(link ?? ""));
+      assert.equal(
+        check.conclusion,
+        "success",
+        `Amplify Preview did not succeed for ${PR_HEAD_SHA}`,
+      );
+      const links = [
+        check.details_url,
+        ...(`${check.output?.summary ?? ""}\n${check.output?.text ?? ""}`.match(
+          /https:\/\/[a-z0-9.-]+/gi,
+        ) ?? []),
+      ];
+      const preview = links.find((link) =>
+        /^https:\/\/[a-z0-9-]+--bereius\.amplify\.app(?:\/|$)/i.test(link ?? ""),
+      );
       assert.ok(preview, "The Amplify check did not publish a Bereius preview URL");
       return new URL(preview);
     }

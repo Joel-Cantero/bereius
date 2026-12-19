@@ -107,8 +107,7 @@ export default async function BookingSettingsPage({ params }: SettingsPageProps)
       | "CALENDAR_ICS"
       | "GOOGLE_CALENDAR"
       | "WORDPRESS",
-  ) =>
-    statuses.find((status) => status.provider === provider);
+  ) => statuses.find((status) => status.provider === provider);
   const wordpressSettings = wordpressConfigSchema.safeParse(wordpress);
   const resultsSchema = z.array(
     z.object({
@@ -154,7 +153,9 @@ export default async function BookingSettingsPage({ params }: SettingsPageProps)
       <GoogleCalendarSettingsForm
         action={saveGoogleCalendarSettings}
         onTest={testIntegration.bind(null, "GOOGLE_CALENDAR")}
-        calendarId={typeof googleCalendar?.calendarId === "string" ? googleCalendar.calendarId : undefined}
+        calendarId={
+          typeof googleCalendar?.calendarId === "string" ? googleCalendar.calendarId : undefined
+        }
         configured={statusFor("GOOGLE_CALENDAR")?.configured ?? false}
         hasSecret={statusFor("GOOGLE_CALENDAR")?.hasSecret ?? false}
       />
@@ -226,14 +227,11 @@ export default async function BookingSettingsPage({ params }: SettingsPageProps)
                     ),
                   )}
                 </div>
-                {run.failureCode ? (
-                  <p className="mt-2 text-sm">{customers("runFailed")}</p>
-                ) : null}
+                {run.failureCode ? <p className="mt-2 text-sm">{customers("runFailed")}</p> : null}
                 <ul className="mt-2 flex flex-col gap-1">
                   {results
                     .filter(
-                      (result) =>
-                        result.kind === "conflict" || result.kind === "orphan_review",
+                      (result) => result.kind === "conflict" || result.kind === "orphan_review",
                     )
                     .slice(0, 100)
                     .map((result, index) => (

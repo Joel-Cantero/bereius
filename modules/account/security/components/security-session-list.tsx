@@ -47,8 +47,7 @@ export function SecuritySessionList({
   signOutCurrent,
 }: SecuritySessionListProps) {
   const homePath = locale === "en" ? "/" : `/${locale}`;
-  const endCurrentSession =
-    signOutCurrent ?? (() => endSession(homePath));
+  const endCurrentSession = signOutCurrent ?? (() => endSession(homePath));
   const currentSession = sessions.find((session) => session.current);
   const bulkAvailable = sessions.length > 1 && currentSession;
 
@@ -75,9 +74,7 @@ export function SecuritySessionList({
           </Button>
         )}
         {sessions.length === 1 ? (
-          <p className="text-sm text-muted-foreground">
-            {messages.currentOnly}
-          </p>
+          <p className="text-sm text-muted-foreground">{messages.currentOnly}</p>
         ) : null}
       </div>
 
@@ -97,17 +94,12 @@ export function SecuritySessionList({
               key={session.sessionId}
               aria-current={session.current ? "true" : undefined}
               aria-labelledby={titleId}
-              aria-describedby={
-                session.current ? `${currentId} ${metadataId}` : metadataId
-              }
+              aria-describedby={session.current ? `${currentId} ${metadataId}` : metadataId}
               className="grid min-w-0 grid-cols-1 gap-4 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,auto)] sm:items-center sm:gap-6"
             >
               <div className="flex min-w-0 flex-col gap-2">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <h3
-                    id={titleId}
-                    className="break-words text-base font-semibold text-foreground"
-                  >
+                  <h3 id={titleId} className="break-words text-base font-semibold text-foreground">
                     {sessionLabel(messages.sessionLabel, session.ordinal)}
                   </h3>
                   {session.current ? (
@@ -121,10 +113,7 @@ export function SecuritySessionList({
                     </Badge>
                   ) : null}
                 </div>
-                <div
-                  id={metadataId}
-                  className="flex min-w-0 flex-col gap-1"
-                >
+                <div id={metadataId} className="flex min-w-0 flex-col gap-1">
                   <SecuritySessionTimestamp
                     kind="started"
                     locale={locale}
@@ -166,7 +155,6 @@ export function SecuritySessionList({
           );
         })}
       </ol>
-
     </div>
   );
 }

@@ -5,18 +5,9 @@ import { loginLocales } from "@/modules/login/types";
 
 const CALLBACK_PARSE_BASE = "https://app.local.test";
 
-export const loginEmailSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .max(254)
-  .email();
+export const loginEmailSchema = z.string().trim().toLowerCase().max(254).email();
 
-export const loginCodeSchema = z
-  .string()
-  .max(64)
-  .transform(normalizeLoginCode)
-  .refine(isLoginCode);
+export const loginCodeSchema = z.string().max(64).transform(normalizeLoginCode).refine(isLoginCode);
 
 export const loginLocaleSchema = z.enum(loginLocales);
 

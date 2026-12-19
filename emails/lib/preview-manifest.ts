@@ -34,7 +34,5 @@ export const previewManifest: readonly PreviewManifestEntry[] = Object.freeze(
 );
 
 export function findPreviewEntry(locale: string, variant: string) {
-  return previewManifest.find(
-    (entry) => entry.locale === locale && entry.variant === variant,
-  );
+  return previewManifest.find((entry) => entry.locale === locale && entry.variant === variant);
 }

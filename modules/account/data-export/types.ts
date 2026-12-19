@@ -2,14 +2,9 @@ import type { AccountLocale } from "@/modules/account/types";
 
 export const PERSONAL_DATA_EXPORT_ENVELOPE_SCHEMA_VERSION = 1 as const;
 
-export const personalDataClassifications = [
-  "user_provided",
-  "observed",
-  "derived",
-] as const;
+export const personalDataClassifications = ["user_provided", "observed", "derived"] as const;
 
-export type PersonalDataClassification =
-  (typeof personalDataClassifications)[number];
+export type PersonalDataClassification = (typeof personalDataClassifications)[number];
 
 export type JsonValue =
   | null
@@ -24,8 +19,7 @@ export interface PersonalDataExportIncludedManifestEntry {
   readonly schemaVersion: number;
 }
 
-export interface PersonalDataExportUnavailableManifestEntry
-  extends PersonalDataExportIncludedManifestEntry {
+export interface PersonalDataExportUnavailableManifestEntry extends PersonalDataExportIncludedManifestEntry {
   readonly reason: string;
 }
 

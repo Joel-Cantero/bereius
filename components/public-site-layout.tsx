@@ -27,11 +27,7 @@ export function PublicSiteLayout({
       >
         {children}
       </div>
-      <SiteFooter
-        locale={locale}
-        projectName={projectName}
-        supportEmail={supportEmail}
-      />
+      <SiteFooter locale={locale} projectName={projectName} supportEmail={supportEmail} />
     </>
   );
 }

@@ -3,15 +3,8 @@
 import type { ReactNode } from "react";
 
 import { AppSidebar } from "@/modules/console/components/app-sidebar";
-import type {
-  ConsoleLink,
-  ConsoleSection,
-  ConsoleUser,
-} from "@/modules/console/sections";
-import {
-  SidebarInset,
-  SidebarProvider,
-} from "@/components/ui/sidebar";
+import type { ConsoleLink, ConsoleSection, ConsoleUser } from "@/modules/console/sections";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 export function ConsoleShell({

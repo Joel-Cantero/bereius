@@ -5,10 +5,22 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
 
 const FAILURE_CODES = new Set([
-  "unauthorized", "not_found", "rate_limited", "invalid_request", "unavailable",
-  "malformed_response", "incomplete_configuration", "no_service", "wrong_state",
-  "not_configured", "invalid_config", "missing_fiscal_email", "invalid_delegate_email",
-  "unlinked_customer", "invalid_delivery", "delivery_unknown",
+  "unauthorized",
+  "not_found",
+  "rate_limited",
+  "invalid_request",
+  "unavailable",
+  "malformed_response",
+  "incomplete_configuration",
+  "no_service",
+  "wrong_state",
+  "not_configured",
+  "invalid_config",
+  "missing_fiscal_email",
+  "invalid_delegate_email",
+  "unlinked_customer",
+  "invalid_delivery",
+  "delivery_unknown",
 ]);
 
 export function operationFailureCode(error: unknown): string {

@@ -107,7 +107,15 @@ export interface BankMovementRow {
 
 export interface BankPaymentOperationSummary {
   bookingRequestId: string;
-  stage: "PREPARED" | "CONVERTED" | "CONFIGURED" | "APPROVED" | "PAID" | "RECONCILED" | "SENT" | "COMPLETED";
+  stage:
+    | "PREPARED"
+    | "CONVERTED"
+    | "CONFIGURED"
+    | "APPROVED"
+    | "PAID"
+    | "RECONCILED"
+    | "SENT"
+    | "COMPLETED";
   status: "PENDING" | "IN_FLIGHT" | "FAILED" | "UNKNOWN" | "BLOCKED" | "COMPLETED";
 }
 

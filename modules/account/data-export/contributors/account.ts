@@ -27,9 +27,7 @@ function compareLinkedProviders(
 export const accountDataExportContributor: PersonalDataExportContributor = Object.freeze({
   namespace: accountDataExportDeclaration.namespace,
   schemaVersion: accountDataExportDeclaration.schemaVersion,
-  async contribute(
-    context: PersonalDataExportReadContext,
-  ): Promise<PersonalDataContribution> {
+  async contribute(context: PersonalDataExportReadContext): Promise<PersonalDataContribution> {
     context.signal.throwIfAborted();
     const account = await context.transaction.user.findUnique({
       where: { id: context.userId },

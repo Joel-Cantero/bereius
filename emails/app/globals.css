@@ -258,7 +258,9 @@ p {
   min-height: 112px;
   padding: 17px;
   background: var(--paper);
-  transition: background-color 150ms ease, color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
   animation: settle-in 360ms ease-out both;
 }
 

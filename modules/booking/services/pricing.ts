@@ -47,11 +47,7 @@ export function countNights(startDate: Date, endDate: Date): number {
     startDate.getUTCMonth(),
     startDate.getUTCDate(),
   );
-  const end = Date.UTC(
-    endDate.getUTCFullYear(),
-    endDate.getUTCMonth(),
-    endDate.getUTCDate(),
-  );
+  const end = Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth(), endDate.getUTCDate());
 
   const nights = (end - start) / 86_400_000;
 
@@ -67,10 +63,7 @@ export function countNights(startDate: Date, endDate: Date): number {
 
 export function billableHeadcount(headcount: number): number {
   if (!Number.isInteger(headcount) || headcount < 1) {
-    throw new BookingPricingError(
-      "invalid_headcount",
-      "Headcount must be a positive whole number",
-    );
+    throw new BookingPricingError("invalid_headcount", "Headcount must be a positive whole number");
   }
   return Math.max(headcount, BILLABLE_HEADCOUNT_FLOOR);
 }
@@ -139,9 +132,7 @@ export function calculateConfirmationAmounts(
     );
   }
 
-  const advanceCents = Math.round(
-    (totalCents * ADVANCE_NUMERATOR) / ADVANCE_DENOMINATOR,
-  );
+  const advanceCents = Math.round((totalCents * ADVANCE_NUMERATOR) / ADVANCE_DENOMINATOR);
 
   return {
     advanceCents,
@@ -166,10 +157,7 @@ export function quoteStay(input: StayQuoteInput): StayQuote {
   const billable = billableHeadcount(input.headcount);
   const units = nights * billable;
   const stayTotalCents = input.unitPriceCents * units;
-  const confirmation = calculateConfirmationAmounts(
-    stayTotalCents,
-    input.depositCents,
-  );
+  const confirmation = calculateConfirmationAmounts(stayTotalCents, input.depositCents);
 
   return {
     nights,
@@ -194,13 +182,19 @@ export interface FinalSettlementInput {
 
 export function calculateFinalSettlement(input: FinalSettlementInput) {
   if (!Number.isSafeInteger(input.agreedUnitPriceCents) || input.agreedUnitPriceCents <= 0) {
-    throw new BookingPricingError("invalid_unit_price", "A verified original unit price is required");
+    throw new BookingPricingError(
+      "invalid_unit_price",
+      "A verified original unit price is required",
+    );
   }
   if (!Number.isSafeInteger(input.paidAdvanceCents) || input.paidAdvanceCents <= 0) {
     throw new BookingPricingError("invalid_paid_advance", "A verified advance payment is required");
   }
   if (!Number.isSafeInteger(input.paidDepositCents) || input.paidDepositCents < 0) {
-    throw new BookingPricingError("invalid_deposit", "The paid deposit must be a non-negative whole number of cents");
+    throw new BookingPricingError(
+      "invalid_deposit",
+      "The paid deposit must be a non-negative whole number of cents",
+    );
   }
 
   const nights = countNights(input.startDate, input.endDate);
@@ -209,8 +203,17 @@ export function calculateFinalSettlement(input: FinalSettlementInput) {
   const creditedDepositCents = input.creditDeposit ? input.paidDepositCents : 0;
   const balanceCents = stayTotalCents - input.paidAdvanceCents - creditedDepositCents;
   if (!Number.isSafeInteger(stayTotalCents) || !Number.isSafeInteger(balanceCents)) {
-    throw new BookingPricingError("invalid_total", "The final balance is outside the supported range");
+    throw new BookingPricingError(
+      "invalid_total",
+      "The final balance is outside the supported range",
+    );
   }
 
-  return { units, stayTotalCents, paidAdvanceCents: input.paidAdvanceCents, creditedDepositCents, balanceCents };
+  return {
+    units,
+    stayTotalCents,
+    paidAdvanceCents: input.paidAdvanceCents,
+    creditedDepositCents,
+    balanceCents,
+  };
 }

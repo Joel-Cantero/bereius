@@ -3,22 +3,14 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { GalleryVerticalEndIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { getEnv } from "@/lib/env";
 import { parseLoginLocale } from "@/modules/login/schema";
 
 type LoginErrorPageProps = { params: Promise<{ locale: string }> };
 
-export async function generateMetadata({
-  params,
-}: LoginErrorPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: LoginErrorPageProps): Promise<Metadata> {
   const locale = parseLoginLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "Login.recovery.invalidLink" });
   return {
@@ -28,9 +20,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function LoginErrorPage({
-  params,
-}: LoginErrorPageProps) {
+export default async function LoginErrorPage({ params }: LoginErrorPageProps) {
   const locale = parseLoginLocale((await params).locale);
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "Login" });

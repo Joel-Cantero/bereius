@@ -21,11 +21,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Link, usePathname } from "@/i18n/navigation";
-import {
-  iconFor,
-  type ConsoleLink,
-  type ConsoleUser,
-} from "@/modules/console/sections";
+import { iconFor, type ConsoleLink, type ConsoleUser } from "@/modules/console/sections";
 
 export function NavUser({
   user,
@@ -56,9 +52,7 @@ export function NavUser({
             }
           >
             <Avatar className="size-8 rounded-lg">
-              <AvatarFallback className="rounded-lg text-xs">
-                {user.initials}
-              </AvatarFallback>
+              <AvatarFallback className="rounded-lg text-xs">{user.initials}</AvatarFallback>
               {user.image ? (
                 <AvatarImage
                   className="absolute inset-0"
@@ -70,9 +64,7 @@ export function NavUser({
             </Avatar>
             <div className="grid flex-1 text-left text-sm leading-tight">
               <span className="truncate font-medium">{user.name}</span>
-              <span className="truncate text-xs text-sidebar-foreground/70">
-                {user.email}
-              </span>
+              <span className="truncate text-xs text-sidebar-foreground/70">{user.email}</span>
             </div>
             <ChevronsUpDown className="ml-auto size-4" aria-hidden="true" />
           </DropdownMenuTrigger>
@@ -87,9 +79,7 @@ export function NavUser({
               <DropdownMenuLabel className="p-0 font-normal">
                 <div className="flex items-center gap-2 px-1.5 py-1.5 text-left text-sm">
                   <Avatar className="size-8 rounded-lg">
-                    <AvatarFallback className="rounded-lg text-xs">
-                      {user.initials}
-                    </AvatarFallback>
+                    <AvatarFallback className="rounded-lg text-xs">{user.initials}</AvatarFallback>
                     {user.image ? (
                       <AvatarImage
                         className="absolute inset-0"
@@ -101,9 +91,7 @@ export function NavUser({
                   </Avatar>
                   <div className="grid flex-1 leading-tight">
                     <span className="truncate font-medium">{user.name}</span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {user.email}
-                    </span>
+                    <span className="truncate text-xs text-muted-foreground">{user.email}</span>
                   </div>
                 </div>
               </DropdownMenuLabel>

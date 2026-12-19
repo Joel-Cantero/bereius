@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, Fragment, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  Fragment,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { ChevronDown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -56,10 +64,17 @@ export function BookingMoreActions({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const active = items.find((item) => item.id === activeId);
-  const dialog = useMemo<ActionDialog>(() => ({
-    close: (message) => { setBusy(false); setActiveId(null); setStatus(message ?? null); },
-    setBusy,
-  }), []);
+  const dialog = useMemo<ActionDialog>(
+    () => ({
+      close: (message) => {
+        setBusy(false);
+        setActiveId(null);
+        setStatus(message ?? null);
+      },
+      setBusy,
+    }),
+    [],
+  );
   const firstDestructive = items.findIndex((item) => item.destructive);
 
   return (
@@ -75,7 +90,10 @@ export function BookingMoreActions({
               {index === firstDestructive && index > 0 ? <DropdownMenuSeparator /> : null}
               <DropdownMenuItem
                 variant={item.destructive ? "destructive" : "default"}
-                onClick={() => { setStatus(null); setActiveId(item.id); }}
+                onClick={() => {
+                  setStatus(null);
+                  setActiveId(item.id);
+                }}
               >
                 {item.icon}
                 {item.label}
@@ -96,10 +114,17 @@ export function BookingMoreActions({
         }}
       >
         {active ? (
-          <DialogContent closeLabel={closeLabel} closeDisabled={busy} finalFocus={triggerRef} className="sm:max-w-2xl">
+          <DialogContent
+            closeLabel={closeLabel}
+            closeDisabled={busy}
+            finalFocus={triggerRef}
+            className="sm:max-w-2xl"
+          >
             <DialogHeader>
               <DialogTitle>{active.title}</DialogTitle>
-              {active.description ? <DialogDescription>{active.description}</DialogDescription> : null}
+              {active.description ? (
+                <DialogDescription>{active.description}</DialogDescription>
+              ) : null}
             </DialogHeader>
             <ActionDialogContext.Provider value={dialog}>
               <div className="mt-5 flex flex-col gap-4">{active.content}</div>
@@ -107,7 +132,11 @@ export function BookingMoreActions({
           </DialogContent>
         ) : null}
       </Dialog>
-      {status ? <p role="status" className="text-sm text-muted-foreground">{status}</p> : null}
+      {status ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {status}
+        </p>
+      ) : null}
     </div>
   );
 }

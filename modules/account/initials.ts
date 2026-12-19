@@ -13,10 +13,7 @@ function firstLetter(value: string) {
 }
 
 export function getProfileInitials({ name, email }: ProfileIdentity) {
-  const words = (name ?? "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
 
   if (words.length === 1) {
     return firstLetter(words[0]).toLocaleUpperCase() || "?";

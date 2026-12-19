@@ -11,9 +11,7 @@ export function createRequestId(): string {
 
 export function getRequestId(request: Request): string {
   const incoming = request.headers.get(REQUEST_ID_HEADER);
-  return incoming && REQUEST_ID_PATTERN.test(incoming)
-    ? incoming
-    : createRequestId();
+  return incoming && REQUEST_ID_PATTERN.test(incoming) ? incoming : createRequestId();
 }
 
 export function getClientIdentifier(request: Request): string {
@@ -61,14 +59,14 @@ export function isCanonicalRequestOrigin(
   // Amplify replaces Host with its internal compute host. Both the adapter's
   // viewer URL and the forwarded host must identify our configured origin.
   if (process.env.AMPLIFY_BACKEND_BRANCH_ARN) {
-    return requestUrl.origin === canonicalUrl.origin &&
-      request.headers.get("x-forwarded-host") === canonicalUrl.host;
+    return (
+      requestUrl.origin === canonicalUrl.origin &&
+      request.headers.get("x-forwarded-host") === canonicalUrl.host
+    );
   }
-  const forwardedHost = trustProxyHeaders
-    ? request.headers.get("x-forwarded-host")
-    : null;
+  const forwardedHost = trustProxyHeaders ? request.headers.get("x-forwarded-host") : null;
   const forwardedProtocol = trustProxyHeaders
-    ? getCloudflareProtocol(request) ?? request.headers.get("x-forwarded-proto")
+    ? (getCloudflareProtocol(request) ?? request.headers.get("x-forwarded-proto"))
     : null;
   const host = forwardedHost ?? request.headers.get("host") ?? requestUrl.host;
   const protocol = forwardedProtocol ? `${forwardedProtocol}:` : requestUrl.protocol;

@@ -1,10 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
-import {
-  POLICY_PATHS,
-  type PolicyLocale,
-} from "@/modules/signup/policy";
+import { POLICY_PATHS, type PolicyLocale } from "@/modules/signup/policy";
 
 interface SiteFooterProps {
   locale: PolicyLocale;

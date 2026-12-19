@@ -1,26 +1,13 @@
 import "server-only";
 
-import {
-  Prisma,
-  UserStatus,
-  VerificationPurpose,
-} from "@/generated/prisma/client";
+import { Prisma, UserStatus, VerificationPurpose } from "@/generated/prisma/client";
 
 import { db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
-import {
-  sendActiveAccountEmail,
-  sendOnboardingEmail,
-} from "@/modules/signup/email";
-import {
-  PRIVACY_NOTICE_VERSION,
-  TERMS_VERSION,
-} from "@/modules/signup/policy";
-import {
-  createSignupCredential,
-  hashSignupToken,
-} from "@/modules/signup/token";
+import { sendActiveAccountEmail, sendOnboardingEmail } from "@/modules/signup/email";
+import { PRIVACY_NOTICE_VERSION, TERMS_VERSION } from "@/modules/signup/policy";
+import { createSignupCredential, hashSignupToken } from "@/modules/signup/token";
 import type {
   SanitizedSignupEvent,
   SignupLocale,
@@ -86,9 +73,7 @@ export async function preflightSignupActivation(
   const storedToken = await db.verificationToken.findUnique({
     where: { token: tokenHash },
   });
-  const locale: SignupLocale = isSignupLocale(storedToken?.locale)
-    ? storedToken.locale
-    : "en";
+  const locale: SignupLocale = isSignupLocale(storedToken?.locale) ? storedToken.locale : "en";
   if (
     !storedToken ||
     storedToken.purpose !== VerificationPurpose.SIGNUP ||
@@ -178,11 +163,7 @@ async function compensateFailedToken(identifier: string, token: string) {
   });
 }
 
-async function confirmDeliveredToken(
-  identifier: string,
-  token: string,
-  deliveredAt: Date,
-) {
+async function confirmDeliveredToken(identifier: string, token: string, deliveredAt: Date) {
   return db.$transaction(async (transaction) => {
     await transaction.$executeRaw(Prisma.sql`
       SELECT pg_advisory_xact_lock(hashtextextended(${identifier}, 0))
@@ -282,10 +263,7 @@ export async function processSignup(
         locale: request.locale,
         origin,
       });
-      const outcome =
-        delivery.accepted
-          ? "active_notice_sent"
-          : "active_notice_failed";
+      const outcome = delivery.accepted ? "active_notice_sent" : "active_notice_failed";
       recordOutcome(outcome, startedAt);
       return { outcome };
     } catch {
@@ -303,11 +281,7 @@ export async function processSignup(
       origin,
     });
     if (delivery.accepted) {
-      const confirmed = await confirmDeliveredToken(
-        request.email,
-        issuance.tokenHash,
-        now(),
-      );
+      const confirmed = await confirmDeliveredToken(request.email, issuance.tokenHash, now());
       if (confirmed) {
         const outcome = "onboarding_sent";
         recordOutcome(outcome, startedAt);
@@ -332,8 +306,7 @@ export async function waitForAcceptedSignup({
   startedAt,
   now = Date.now,
   random = Math.random,
-  sleep = (milliseconds) =>
-    new Promise((resolve) => setTimeout(resolve, milliseconds)),
+  sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
 }: WaitForAcceptedSignupOptions): Promise<void> {
   const jitter = Math.floor(random() * (ACCEPTED_JITTER_MS + 1));
   const targetAt = startedAt + ACCEPTED_FLOOR_MS + jitter;

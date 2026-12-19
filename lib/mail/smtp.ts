@@ -68,10 +68,7 @@ export interface SmtpSender {
   verify(): Promise<void>;
 }
 
-export function createSmtpSender(
-  credentials: SmtpCredentials,
-  senderName: string,
-): SmtpSender {
+export function createSmtpSender(credentials: SmtpCredentials, senderName: string): SmtpSender {
   const transport = createTransport(credentials);
 
   return {

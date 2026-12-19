@@ -2,10 +2,6 @@
   "name": "fullstack-webapp-template",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@11.22.0",
-  "engines": {
-    "node": ">=24.15.0 <25.0.0"
-  },
   "scripts": {
     "predev": "if [ -z \"$AMPLIFY_BACKEND_URL\" ]; then docker compose up -d --wait db && pnpm db:deploy && NODE_ENV=development node prisma/seed.mjs; fi",
     "dev": "next dev",
@@ -75,5 +71,9 @@
     "shadcn": "^4.23.1",
     "tailwindcss": "^4",
     "typescript": "~7.1.2"
-  }
+  },
+  "engines": {
+    "node": ">=24.15.0 <25.0.0"
+  },
+  "packageManager": "pnpm@11.22.0"
 }

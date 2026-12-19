@@ -34,9 +34,7 @@ export type InformationalLocalizedEmailCopy = SharedLocalizedEmailCopy & {
   readonly fallbackInstruction?: never;
 };
 
-export type LocalizedEmailCopy =
-  | ActionLocalizedEmailCopy
-  | InformationalLocalizedEmailCopy;
+export type LocalizedEmailCopy = ActionLocalizedEmailCopy | InformationalLocalizedEmailCopy;
 
 export type EmailVariantValues = {
   readonly loginMagicLink: {

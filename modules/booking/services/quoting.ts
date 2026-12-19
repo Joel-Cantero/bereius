@@ -15,7 +15,10 @@ import {
 } from "@/modules/booking/services/document-delivery";
 import type { BookingTransactionClient } from "@/modules/booking/services/lifecycle";
 import { claimNextJob, completeJob, type OutboxJob } from "@/modules/booking/services/outbox";
-import { operationFailureCode, recordBookingOperation } from "@/modules/booking/services/operations";
+import {
+  operationFailureCode,
+  recordBookingOperation,
+} from "@/modules/booking/services/operations";
 import { paymentDeadlineFrom } from "@/modules/booking/services/payment-deadline";
 import {
   quoteStay,
@@ -91,7 +94,11 @@ export class QuoteProcessingError extends Error {
 export async function processQuoteNow(bookingRequestId: string, job: OutboxJob): Promise<void> {
   async function checkDelivery() {
     const uncertainDelivery = await db.holdedDocument.findFirst({
-      where: { bookingRequestId, type: "ESTIMATE", delivery: { status: { in: ["UNKNOWN", "IN_FLIGHT"] } } },
+      where: {
+        bookingRequestId,
+        type: "ESTIMATE",
+        delivery: { status: { in: ["UNKNOWN", "IN_FLIGHT"] } },
+      },
       select: { id: true },
     });
     if (uncertainDelivery) throw new QuoteResendError("delivery_unknown");
@@ -111,19 +118,28 @@ export async function processQuoteNow(bookingRequestId: string, job: OutboxJob):
   await checkDelivery();
 }
 
-export async function requestQuoteResend(bookingRequestId: string, actorUserId: string): Promise<OutboxJob> {
+export async function requestQuoteResend(
+  bookingRequestId: string,
+  actorUserId: string,
+): Promise<OutboxJob> {
   const claimed = await db.$transaction(async (transaction) => {
     await transaction.$queryRaw`SELECT "id" FROM "BookingRequest" WHERE "id" = ${bookingRequestId} FOR UPDATE`;
     const booking = await transaction.bookingRequest.findUnique({
       where: { id: bookingRequestId },
-      include: { bankPaymentOperation: { select: { status: true } }, documents: { where: { type: "ESTIMATE" }, include: { delivery: true } } },
+      include: {
+        bankPaymentOperation: { select: { status: true } },
+        documents: { where: { type: "ESTIMATE" }, include: { delivery: true } },
+      },
     });
     const estimate = booking?.documents[0];
     if (booking?.bankPaymentOperation && booking.bankPaymentOperation.status !== "COMPLETED") {
       throw new QuoteResendError("busy");
     }
-    if (!booking || !["AWAITING_PAYMENT", "CONFIRMED", "COMPLETED"].includes(booking.state) ||
-      (!estimate && booking.state !== "AWAITING_PAYMENT")) {
+    if (
+      !booking ||
+      !["AWAITING_PAYMENT", "CONFIRMED", "COMPLETED"].includes(booking.state) ||
+      (!estimate && booking.state !== "AWAITING_PAYMENT")
+    ) {
       throw new QuoteResendError("wrong_state");
     }
     if (estimate?.delivery && ["UNKNOWN", "IN_FLIGHT"].includes(estimate.delivery.status)) {
@@ -145,7 +161,11 @@ export async function requestQuoteResend(bookingRequestId: string, actorUserId: 
       return resumed;
     }
     const recentRequest = await transaction.bookingOperationEvent.findFirst({
-      where: { bookingRequestId, type: "QUOTE_REQUESTED", createdAt: { gte: new Date(Date.now() - 60_000) } },
+      where: {
+        bookingRequestId,
+        type: "QUOTE_REQUESTED",
+        createdAt: { gte: new Date(Date.now() - 60_000) },
+      },
       select: { id: true },
     });
     if ((job && ["PENDING", "CLAIMED"].includes(job.status)) || recentRequest) {
@@ -164,9 +184,14 @@ export async function requestQuoteResend(bookingRequestId: string, actorUserId: 
         bookingRequestId,
         ...(!estimate && heldQuote ? { send: false } : {}),
         resend: true,
-        resumeCreation: !estimate || Boolean(booking.state === "AWAITING_PAYMENT" &&
-          (booking.advanceCents === null || booking.depositCents === null) &&
-          !estimate.sentAt && !estimate.delivery),
+        resumeCreation:
+          !estimate ||
+          Boolean(
+            booking.state === "AWAITING_PAYMENT" &&
+            (booking.advanceCents === null || booking.depositCents === null) &&
+            !estimate.sentAt &&
+            !estimate.delivery,
+          ),
       },
       status: "PENDING" as const,
       attempts: 0,
@@ -176,7 +201,8 @@ export async function requestQuoteResend(bookingRequestId: string, actorUserId: 
     };
     if (job) {
       const changed = await transaction.integrationJob.updateMany({
-        where: { id: job.id, status: job.status }, data: reset,
+        where: { id: job.id, status: job.status },
+        data: reset,
       });
       if (changed.count !== 1) throw new QuoteResendError("busy");
     } else {
@@ -185,9 +211,15 @@ export async function requestQuoteResend(bookingRequestId: string, actorUserId: 
       });
     }
     if (estimate) {
-      await transaction.holdedDocument.update({ where: { id: estimate.id }, data: { sentAt: null } });
+      await transaction.holdedDocument.update({
+        where: { id: estimate.id },
+        data: { sentAt: null },
+      });
       await transaction.documentDelivery.updateMany({
-        where: { holdedDocumentId: estimate.id, status: { in: ["ACCEPTED", "FAILED", "PREPARED"] } },
+        where: {
+          holdedDocumentId: estimate.id,
+          status: { in: ["ACCEPTED", "FAILED", "PREPARED"] },
+        },
         data: { status: "PREPARED", attemptedAt: null, acceptedAt: null, lastFailureCode: null },
       });
     }
@@ -196,17 +228,16 @@ export async function requestQuoteResend(bookingRequestId: string, actorUserId: 
     });
     return claim();
   });
-  logger.info({ event: "booking_quote_resend_requested", bookingRequestId, actorUserId }, "quote processing requested");
+  logger.info(
+    { event: "booking_quote_resend_requested", bookingRequestId, actorUserId },
+    "quote processing requested",
+  );
   return claimed;
 }
 
 export class QuotingError extends Error {
   constructor(
-    readonly code:
-      | "unknown_booking"
-      | "wrong_state"
-      | "no_service"
-      | "incomplete_configuration",
+    readonly code: "unknown_booking" | "wrong_state" | "no_service" | "incomplete_configuration",
     message: string,
   ) {
     super(message);
@@ -276,7 +307,10 @@ function accountOf(service: HoldedService, label: string): string {
   return service.accountId;
 }
 
-function requireDocumentServices(config: HoldedConfig): { advanceServiceId: string; depositServiceId: string } {
+function requireDocumentServices(config: HoldedConfig): {
+  advanceServiceId: string;
+  depositServiceId: string;
+} {
   if (!config.advanceServiceId || !config.depositServiceId) {
     throw new QuotingError(
       "incomplete_configuration",
@@ -358,16 +392,18 @@ export async function priceStay(
     units: quote.units,
     price: centsToAmount(quote.unitPriceCents),
     taxes: [VAT_TAX_KEY],
-    description: quoteStayPhrase(booking.startDate, booking.endDate, booking.headcount, quote.nights),
+    description: quoteStayPhrase(
+      booking.startDate,
+      booking.endDate,
+      booking.headcount,
+      quote.nights,
+    ),
   };
   return { quote, stayLine, description };
 }
 
 /** Without a series the document is created unnumbered and stays a draft. */
-async function resolveSeriesId(
-  client: HoldedClient,
-  type: HoldedNumberingType,
-): Promise<string> {
+async function resolveSeriesId(client: HoldedClient, type: HoldedNumberingType): Promise<string> {
   const wanted = SERIES_NAMES[type];
   const series = await client.listNumberingSeries(type);
   const match = series.find((option) => option.name.trim().toUpperCase() === wanted);
@@ -411,14 +447,23 @@ async function generateQuote(
     throw new QuotingError("unknown_booking", "Booking request not found");
   }
   const linkedEstimate = booking.documents.find((document) => document.type === "ESTIMATE");
-  if (payload.resend !== true && linkedEstimate && (
-    linkedEstimate.sentAt !== null ||
-    (linkedEstimate.delivery && ["ACCEPTED", "UNKNOWN", "IN_FLIGHT"].includes(linkedEstimate.delivery.status))
-  )) {
+  if (
+    payload.resend !== true &&
+    linkedEstimate &&
+    (linkedEstimate.sentAt !== null ||
+      (linkedEstimate.delivery &&
+        ["ACCEPTED", "UNKNOWN", "IN_FLIGHT"].includes(linkedEstimate.delivery.status)))
+  ) {
     return;
   }
-  if (booking.state !== "AWAITING_PAYMENT" &&
-    !(payload.resend === true && linkedEstimate && ["CONFIRMED", "COMPLETED"].includes(booking.state))) {
+  if (
+    booking.state !== "AWAITING_PAYMENT" &&
+    !(
+      payload.resend === true &&
+      linkedEstimate &&
+      ["CONFIRMED", "COMPLETED"].includes(booking.state)
+    )
+  ) {
     throw new QuotingError(
       "wrong_state",
       `Booking is in ${booking.state}; quoting expects AWAITING_PAYMENT`,
@@ -429,43 +474,71 @@ async function generateQuote(
     ? { config: overrides.config, secret: "" }
     : await resolveIntegration("HOLDED");
   const config = resolved.config;
-  const client = overrides.client ?? createHoldedClient(resolved.secret, undefined, "booking.quoting");
+  const client =
+    overrides.client ?? createHoldedClient(resolved.secret, undefined, "booking.quoting");
 
-  const quoteValuesPersisted = linkedEstimate &&
-    booking.billableUnits !== null && booking.unitPriceCents !== null &&
-    booking.advanceCents !== null && booking.depositCents !== null;
+  const quoteValuesPersisted =
+    linkedEstimate &&
+    booking.billableUnits !== null &&
+    booking.unitPriceCents !== null &&
+    booking.advanceCents !== null &&
+    booking.depositCents !== null;
   if (linkedEstimate && quoteValuesPersisted && payload.resend !== true) {
     const estimate = await client.getEstimate(linkedEstimate.holdedId);
-    const estimateIsApproved = estimate?.draft === false || estimate?.status?.trim().toLowerCase() === "approved";
-    if (!estimate || !booking.customer.holdedContactId || estimate.contactId !== booking.customer.holdedContactId || !estimateIsApproved) {
-      throw new QuotingError("incomplete_configuration", "Linked estimate could not be verified as approved");
+    const estimateIsApproved =
+      estimate?.draft === false || estimate?.status?.trim().toLowerCase() === "approved";
+    if (
+      !estimate ||
+      !booking.customer.holdedContactId ||
+      estimate.contactId !== booking.customer.holdedContactId ||
+      !estimateIsApproved
+    ) {
+      throw new QuotingError(
+        "incomplete_configuration",
+        "Linked estimate could not be verified as approved",
+      );
     }
     await recordBookingOperation(booking.id, "ESTIMATE_REUSED");
     if (send) {
-      const outcome = await prepareAndDeliverEstimate(booking.id, linkedEstimate.id, client, config);
+      const outcome = await prepareAndDeliverEstimate(
+        booking.id,
+        linkedEstimate.id,
+        client,
+        config,
+      );
       await startPaymentWindowAfterDelivery(booking, outcome);
     }
     return;
   }
 
-  const quoteReady = linkedEstimate && (
-    payload.resumeCreation !== true || booking.state !== "AWAITING_PAYMENT" ||
-    (booking.advanceCents !== null && booking.depositCents !== null) ||
-    linkedEstimate.sentAt !== null || linkedEstimate.delivery !== null
-  );
+  const quoteReady =
+    linkedEstimate &&
+    (payload.resumeCreation !== true ||
+      booking.state !== "AWAITING_PAYMENT" ||
+      (booking.advanceCents !== null && booking.depositCents !== null) ||
+      linkedEstimate.sentAt !== null ||
+      linkedEstimate.delivery !== null);
   if (payload.resend === true && linkedEstimate && quoteReady) {
     if (linkedEstimate.sentAt || linkedEstimate.delivery?.status === "ACCEPTED") return;
     const estimate = await client.getEstimate(linkedEstimate.holdedId);
-    const estimateIsDraft = estimate?.draft === true || estimate?.status?.trim().toLowerCase() === "draft";
-    const estimateIsApproved = estimate?.draft === false || estimate?.status?.trim().toLowerCase() === "approved";
-    if (!estimate || !booking.customer.holdedContactId || estimate.contactId !== booking.customer.holdedContactId ||
-      (!estimateIsDraft && !estimateIsApproved)) {
+    const estimateIsDraft =
+      estimate?.draft === true || estimate?.status?.trim().toLowerCase() === "draft";
+    const estimateIsApproved =
+      estimate?.draft === false || estimate?.status?.trim().toLowerCase() === "approved";
+    if (
+      !estimate ||
+      !booking.customer.holdedContactId ||
+      estimate.contactId !== booking.customer.holdedContactId ||
+      (!estimateIsDraft && !estimateIsApproved)
+    ) {
       throw new QuotingError("incomplete_configuration", "Linked estimate could not be verified");
     }
     const corrected = await client.removeEstimateDeductions(linkedEstimate.holdedId, {
       contactId: booking.customer.holdedContactId,
       names: [DEPOSIT_LINE.name, ADVANCE_LINE.name, "Bestreta"],
-      serviceIds: [config.depositServiceId, config.advanceServiceId].filter((id): id is string => Boolean(id)),
+      serviceIds: [config.depositServiceId, config.advanceServiceId].filter((id): id is string =>
+        Boolean(id),
+      ),
     });
     await recordBookingOperation(booking.id, "ESTIMATE_REUSED");
     if (corrected || estimateIsDraft) {
@@ -558,10 +631,16 @@ async function generateQuote(
   let existingEstimateIsDraft = false;
   if (existingEstimate) {
     const remoteEstimate = await client.getEstimate(estimateId);
-    existingEstimateIsDraft = remoteEstimate?.draft === true || remoteEstimate?.status?.trim().toLowerCase() === "draft";
-    const remoteEstimateIsApproved = remoteEstimate?.draft === false || remoteEstimate?.status?.trim().toLowerCase() === "approved";
-    if (!remoteEstimate || remoteEstimate.contactId !== holdedContactId ||
-      (!existingEstimateIsDraft && !remoteEstimateIsApproved)) {
+    existingEstimateIsDraft =
+      remoteEstimate?.draft === true || remoteEstimate?.status?.trim().toLowerCase() === "draft";
+    const remoteEstimateIsApproved =
+      remoteEstimate?.draft === false ||
+      remoteEstimate?.status?.trim().toLowerCase() === "approved";
+    if (
+      !remoteEstimate ||
+      remoteEstimate.contactId !== holdedContactId ||
+      (!existingEstimateIsDraft && !remoteEstimateIsApproved)
+    ) {
       throw new QuotingError("incomplete_configuration", "Linked estimate could not be verified");
     }
   }
@@ -617,17 +696,24 @@ export async function runQuoteJob(
     const bookingRequestId = (job.payload as { bookingRequestId?: unknown }).bookingRequestId;
     const failureCode = operationFailureCode(error);
     const deliveryPreparationFailed = error instanceof QuoteDeliveryPreparationError;
-    if (typeof bookingRequestId === "string" && !deliveryPreparationFailed &&
-      !(error instanceof QuotingError && error.code === "unknown_booking")) {
+    if (
+      typeof bookingRequestId === "string" &&
+      !deliveryPreparationFailed &&
+      !(error instanceof QuotingError && error.code === "unknown_booking")
+    ) {
       await recordBookingOperation(bookingRequestId, "QUOTE_FAILED", failureCode);
     }
     logger.warn(
       {
-        event: deliveryPreparationFailed ? "booking_delivery_prepare_failed" : "booking_quote_failed",
+        event: deliveryPreparationFailed
+          ? "booking_delivery_prepare_failed"
+          : "booking_quote_failed",
         jobId: job.id,
         failureCode,
       },
-      deliveryPreparationFailed ? "document delivery preparation failed" : "quote processing failed",
+      deliveryPreparationFailed
+        ? "document delivery preparation failed"
+        : "quote processing failed",
     );
     throw error;
   }

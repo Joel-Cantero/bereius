@@ -88,10 +88,7 @@ export async function prepareDocumentDelivery(
   if (document.delivery) return document.delivery;
   const principalHoldedContactId = document.bookingRequest.customer.holdedContactId;
   if (!principalHoldedContactId) {
-    throw new DocumentDeliveryError(
-      "unlinked_customer",
-      "The customer has no Holded contact",
-    );
+    throw new DocumentDeliveryError("unlinked_customer", "The customer has no Holded contact");
   }
 
   const delegateEmails = await client.listDelegateEmails(principalHoldedContactId);
@@ -130,10 +127,7 @@ export async function prepareDocumentDelivery(
       event: "booking_document_delivery_prepared",
       holdedDocumentId,
       documentType: document.type,
-      ccCount:
-        delivery && Array.isArray(delivery.ccEmails)
-          ? delivery.ccEmails.length
-          : 0,
+      ccCount: delivery && Array.isArray(delivery.ccEmails) ? delivery.ccEmails.length : 0,
     },
     "document delivery recipients prepared",
   );
@@ -142,10 +136,7 @@ export async function prepareDocumentDelivery(
 
 function readCcEmails(value: unknown): string[] {
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
-    throw new DocumentDeliveryError(
-      "invalid_delivery",
-      "Stored document recipients are invalid",
-    );
+    throw new DocumentDeliveryError("invalid_delivery", "Stored document recipients are invalid");
   }
   return value;
 }
@@ -184,9 +175,14 @@ export async function deliverPreparedDocument(
         where: { id: delivery.id, status: "IN_FLIGHT" },
         data: { status: "UNKNOWN", outcomeUnknownAt: new Date() },
       });
-      if (changed.count === 1) await transaction.bookingOperationEvent.create({
-        data: { bookingRequestId: document.bookingRequestId, type: "DELIVERY_UNKNOWN", failureCode: "interrupted" },
-      });
+      if (changed.count === 1)
+        await transaction.bookingOperationEvent.create({
+          data: {
+            bookingRequestId: document.bookingRequestId,
+            type: "DELIVERY_UNKNOWN",
+            failureCode: "interrupted",
+          },
+        });
     });
     logger.warn(
       { event: "booking_document_delivery_unknown", holdedDocumentId },
@@ -205,18 +201,14 @@ export async function deliverPreparedDocument(
         outcomeUnknownAt: null,
       },
     });
-    if (changed.count === 1) await transaction.bookingOperationEvent.create({
-      data: { bookingRequestId: document.bookingRequestId, type: "DELIVERY_STARTED" },
-    });
+    if (changed.count === 1)
+      await transaction.bookingOperationEvent.create({
+        data: { bookingRequestId: document.bookingRequestId, type: "DELIVERY_STARTED" },
+      });
     return changed;
   });
   if (claimed.count !== 1) {
-    return deliverPreparedDocument(
-      holdedDocumentId,
-      client,
-      mailTemplateId,
-      subject,
-    );
+    return deliverPreparedDocument(holdedDocumentId, client, mailTemplateId, subject);
   }
 
   try {
@@ -225,27 +217,15 @@ export async function deliverPreparedDocument(
       cc: readCcEmails(delivery.ccEmails),
     };
     if (document.type === "ESTIMATE") {
-      await client.sendEstimate(
-        document.holdedId,
-        recipients,
-        mailTemplateId,
-        subject,
-      );
+      await client.sendEstimate(document.holdedId, recipients, mailTemplateId, subject);
     } else {
-      await client.sendInvoice(
-        document.holdedId,
-        recipients,
-        mailTemplateId,
-        subject,
-      );
+      await client.sendInvoice(document.holdedId, recipients, mailTemplateId, subject);
     }
   } catch (error) {
     const definitive =
-      error instanceof HoldedDeliveryError &&
-      error.deliveryOutcome === "definitive_failure";
+      error instanceof HoldedDeliveryError && error.deliveryOutcome === "definitive_failure";
     const status = definitive ? "FAILED" : "UNKNOWN";
-    const failureCode =
-      error instanceof HoldedDeliveryError ? error.code : "unexpected";
+    const failureCode = error instanceof HoldedDeliveryError ? error.code : "unexpected";
 
     await db.$transaction(async (transaction) => {
       await transaction.documentDelivery.updateMany({

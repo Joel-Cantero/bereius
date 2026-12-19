@@ -7,12 +7,24 @@ import { z } from "zod";
 
 import { logger } from "@/lib/logger";
 import { AuthorizationError, requireBookingActor } from "@/modules/booking/authorization";
-import { ConfirmationMailResendError, resendBookingConfirmationMail } from "@/modules/booking/services/mail";
+import {
+  ConfirmationMailResendError,
+  resendBookingConfirmationMail,
+} from "@/modules/booking/services/mail";
 
 export type ConfirmationMailActionState =
   | { status: "idle" }
   | { status: "done" }
-  | { status: "error"; reason: "unauthenticated" | "forbidden" | "invalid" | "state_changed" | "send_failed" | "unknown" };
+  | {
+      status: "error";
+      reason:
+        | "unauthenticated"
+        | "forbidden"
+        | "invalid"
+        | "state_changed"
+        | "send_failed"
+        | "unknown";
+    };
 
 const schema = z.object({ bookingRequestId: z.string().trim().min(1).max(191) }).strict();
 
@@ -28,10 +40,16 @@ export async function resendConfirmationMailAction(
     revalidatePath("/[locale]/(console)/bookings/[id]", "page");
     return sent ? { status: "done" } : { status: "error", reason: "send_failed" };
   } catch (error) {
-    const reason = error instanceof AuthorizationError ? error.code
-      : error instanceof ConfirmationMailResendError ? error.code
-      : "unknown";
-    logger.warn({ event: "booking_confirmation_mail_resend_failed", reason }, "confirmation mail resend refused");
+    const reason =
+      error instanceof AuthorizationError
+        ? error.code
+        : error instanceof ConfirmationMailResendError
+          ? error.code
+          : "unknown";
+    logger.warn(
+      { event: "booking_confirmation_mail_resend_failed", reason },
+      "confirmation mail resend refused",
+    );
     return { status: "error", reason };
   }
 }

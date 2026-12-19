@@ -1,10 +1,7 @@
 import "server-only";
 
 import { sendTransactionalEmail } from "@/lib/email/index";
-import {
-  renderEmailPresentation,
-  type EmailBrand,
-} from "@/lib/email/presentation";
+import { renderEmailPresentation, type EmailBrand } from "@/lib/email/presentation";
 import { getEnv } from "@/lib/env";
 import type { SignupLocale } from "@/modules/signup/types";
 
@@ -22,12 +19,10 @@ function localizePath(path: string, locale: SignupLocale) {
   return locale === "en" ? path : `/${locale}${path}`;
 }
 
-export function buildOnboardingEmail({
-  recipient,
-  rawToken,
-  locale,
-  origin,
-}: OnboardingEmailOptions, brand: EmailBrand) {
+export function buildOnboardingEmail(
+  { recipient, rawToken, locale, origin }: OnboardingEmailOptions,
+  brand: EmailBrand,
+) {
   const activationUrl = new URL("/api/signup/activate", origin);
   activationUrl.searchParams.set("token", rawToken);
 
@@ -39,11 +34,10 @@ export function buildOnboardingEmail({
   }).then((content) => ({ recipient, locale, ...content }));
 }
 
-export function buildActiveAccountEmail({
-  recipient,
-  locale,
-  origin,
-}: BaseEmailOptions, brand: EmailBrand) {
+export function buildActiveAccountEmail(
+  { recipient, locale, origin }: BaseEmailOptions,
+  brand: EmailBrand,
+) {
   const loginUrl = new URL(localizePath("/login", locale), origin).toString();
 
   return renderEmailPresentation({

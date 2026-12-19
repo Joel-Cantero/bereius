@@ -11,7 +11,9 @@ export interface CalendarEntry {
   allDay: boolean;
 }
 
-export type CalendarBookingCandidate = Pick<CalendarEntry, "title" | "start" | "end" | "allDay"> & { selection: string };
+export type CalendarBookingCandidate = Pick<CalendarEntry, "title" | "start" | "end" | "allDay"> & {
+  selection: string;
+};
 
 export function parseCalendar(text: string, from: Date, to: Date): CalendarEntry[] {
   const root = new ICAL.Component(ICAL.parse(text));

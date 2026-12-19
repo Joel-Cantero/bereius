@@ -26,15 +26,8 @@ const callbackOutcomes = {
   session_conflict: ACCOUNT_SECURITY_VERIFICATION_SESSION_CONFLICT_OUTCOME,
 } satisfies Record<AccountSecurityCallbackState, string>;
 
-function stateRedirect(
-  origin: string,
-  locale: AccountLocale,
-  state: AccountSecurityCallbackState,
-) {
-  return Response.redirect(
-    new URL(getAccountSecurityCallbackPath(locale, state), origin),
-    302,
-  );
+function stateRedirect(origin: string, locale: AccountLocale, state: AccountSecurityCallbackState) {
+  return Response.redirect(new URL(getAccountSecurityCallbackPath(locale, state), origin), 302);
 }
 
 export async function GET(request: NextRequest) {
@@ -43,20 +36,12 @@ export async function GET(request: NextRequest) {
   const log = getRequestLogger(request, { route: ROUTE });
 
   if (!canonical) {
-    return Response.json(
-      { status: "misdirected_request" },
-      { status: 421 },
-    );
+    return Response.json({ status: "misdirected_request" }, { status: 421 });
   }
 
-  const rawToken = parseAccountSecurityCallbackToken(
-    request.nextUrl.searchParams,
-  );
+  const rawToken = parseAccountSecurityCallbackToken(request.nextUrl.searchParams);
   if (!rawToken) {
-    log.warn(
-      { outcome: ACCOUNT_SECURITY_VERIFICATION_INVALID_LINK_OUTCOME },
-      LOG_MESSAGE,
-    );
+    log.warn({ outcome: ACCOUNT_SECURITY_VERIFICATION_INVALID_LINK_OUTCOME }, LOG_MESSAGE);
     return stateRedirect(canonical.origin, "en", "invalid_link");
   }
 

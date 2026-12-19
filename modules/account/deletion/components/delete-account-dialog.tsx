@@ -126,14 +126,11 @@ export function DeleteAccountDialog({
   navigate = defaultNavigate,
 }: DeleteAccountDialogProps) {
   const [open, setOpen] = useState(intent);
-  const [state, setState] = useState<AccountDeletionUiState>(
-    intent ? "reviewing" : "closed",
-  );
+  const [state, setState] = useState<AccountDeletionUiState>(intent ? "reviewing" : "closed");
   const cancelRef = useRef<HTMLButtonElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
   const inFlightRef = useRef(false);
-  const pending =
-    state === "sending_reauth" || state === "deleting" || state === "recovering";
+  const pending = state === "sending_reauth" || state === "deleting" || state === "recovering";
 
   async function getCsrfToken() {
     if (csrfToken) return csrfToken;
@@ -142,9 +139,7 @@ export function DeleteAccountDialog({
       credentials: "same-origin",
       cache: "no-store",
     });
-    const payload = (await response.json().catch(() => null)) as
-      | { csrfToken?: unknown }
-      | null;
+    const payload = (await response.json().catch(() => null)) as { csrfToken?: unknown } | null;
     if (typeof payload?.csrfToken !== "string" || !payload.csrfToken) {
       throw new Error("missing CSRF token");
     }
@@ -256,14 +251,15 @@ export function DeleteAccountDialog({
   }
 
   const reviewState = state === "reviewing" || state === "reauth_required";
-  const finalState = state === "final_ready" || state === "deleting" ||
-    state === "deletion_error" || state === "recovering";
+  const finalState =
+    state === "final_ready" ||
+    state === "deleting" ||
+    state === "deletion_error" ||
+    state === "recovering";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} disablePointerDismissal={pending}>
-      <DialogTrigger
-        render={<Button variant="destructive" className="min-h-11" />}
-      >
+      <DialogTrigger render={<Button variant="destructive" className="min-h-11" />}>
         {messages.deleteTrigger}
       </DialogTrigger>
       <DialogContent
@@ -273,9 +269,7 @@ export function DeleteAccountDialog({
         showCloseButton={!pending}
       >
         <DialogHeader>
-          <DialogTitle>
-            {finalState ? messages.confirmTitle : messages.title}
-          </DialogTitle>
+          <DialogTitle>{finalState ? messages.confirmTitle : messages.title}</DialogTitle>
           <DialogDescription>
             {finalState ? messages.confirmDescription : messages.description}
           </DialogDescription>
@@ -312,16 +306,19 @@ export function DeleteAccountDialog({
 
         <DialogFooter>
           {!pending ? (
-            <Button ref={cancelRef} type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              ref={cancelRef}
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               {messages.cancel}
             </Button>
           ) : null}
           {state === "reviewing" ? (
             <Button
               type="button"
-              onClick={() =>
-                setState(recentlyAuthenticated ? "final_ready" : "reauth_required")
-              }
+              onClick={() => setState(recentlyAuthenticated ? "final_ready" : "reauth_required")}
             >
               {messages.continue}
             </Button>

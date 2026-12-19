@@ -3,13 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export interface LoginCheckEmailMessages {
   title: string;
@@ -25,12 +19,7 @@ interface LoginCheckEmailProps {
   onBack: () => void;
 }
 
-export function LoginCheckEmail({
-  email,
-  messages,
-  onEnterCode,
-  onBack,
-}: LoginCheckEmailProps) {
+export function LoginCheckEmail({ email, messages, onEnterCode, onBack }: LoginCheckEmailProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -49,9 +38,7 @@ export function LoginCheckEmail({
         </CardTitle>
         <CardDescription>
           {before}
-          <strong className="font-medium break-all text-foreground">
-            {email}
-          </strong>
+          <strong className="font-medium break-all text-foreground">{email}</strong>
           {after}
         </CardDescription>
       </CardHeader>

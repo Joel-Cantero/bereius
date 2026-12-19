@@ -46,7 +46,11 @@ export default async function ConsoleLayout({
       labels={navigation.labels}
     >
       {children}
-      <SiteFooter locale={locale} projectName={BRAND.productName} supportEmail={BRAND.supportEmail} />
+      <SiteFooter
+        locale={locale}
+        projectName={BRAND.productName}
+        supportEmail={BRAND.supportEmail}
+      />
     </ConsoleShell>
   );
 }

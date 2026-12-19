@@ -14,7 +14,11 @@ export async function readCalendar(from: Date, to: Date): Promise<CalendarResult
   try {
     const { secret } = await resolveIntegration("CALENDAR_ICS");
     const source = await fetchCalendarSource(secret);
-    return { status: "ok", entries: parseCalendar(source, from, to), sourceKey: calendarSourceKey(secret) };
+    return {
+      status: "ok",
+      entries: parseCalendar(source, from, to),
+      sourceKey: calendarSourceKey(secret),
+    };
   } catch (error) {
     if (error instanceof IntegrationSettingsError && error.code === "not_configured") {
       return { status: "not_configured", entries: [] };

@@ -35,9 +35,7 @@ async function getCurrentSessionUserId(request: NextRequest, origin: string) {
     { params: Promise.resolve({ nextauth: ["session"] }) },
   );
   if (!response.ok) return null;
-  const session = (await response.json().catch(() => null)) as
-    | { user?: { id?: unknown } }
-    | null;
+  const session = (await response.json().catch(() => null)) as { user?: { id?: unknown } } | null;
   return typeof session?.user?.id === "string" ? session.user.id : null;
 }
 
@@ -66,19 +64,12 @@ export async function GET(request: NextRequest) {
     currentUserId,
   );
   if (sessionResult.status === "session_conflict") {
-    return stateRedirect(
-      canonical.origin,
-      sessionResult.locale,
-      "session_conflict",
-    );
+    return stateRedirect(canonical.origin, sessionResult.locale, "session_conflict");
   }
 
   const { candidate } = sessionResult;
   const callbackUrl = getAccountDeletionIntentPath(candidate.locale);
-  const delegatedUrl = new URL(
-    "/api/auth/callback/account-deletion",
-    canonical.origin,
-  );
+  const delegatedUrl = new URL("/api/auth/callback/account-deletion", canonical.origin);
   delegatedUrl.searchParams.set("token", rawToken);
   delegatedUrl.searchParams.set("email", candidate.identifier);
   delegatedUrl.searchParams.set("callbackUrl", callbackUrl);

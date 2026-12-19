@@ -13,13 +13,7 @@ import {
 
 export default function BankMovementsLoading() {
   const t = useTranslations("BankMovements");
-  const headings = [
-    "valueDate",
-    "concept",
-    "amount",
-    "status",
-    "direction",
-  ] as const;
+  const headings = ["valueDate", "concept", "amount", "status", "direction"] as const;
 
   return (
     <div role="status" aria-live="polite" aria-busy="true" className="flex flex-col gap-4">

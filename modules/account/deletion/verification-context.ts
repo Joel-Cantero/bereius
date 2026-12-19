@@ -7,8 +7,7 @@ export interface AccountDeletionVerificationAuthorization {
   token: string;
 }
 
-const verificationStorage =
-  new AsyncLocalStorage<AccountDeletionVerificationAuthorization>();
+const verificationStorage = new AsyncLocalStorage<AccountDeletionVerificationAuthorization>();
 
 export function runWithAccountDeletionVerification<T>(
   authorization: AccountDeletionVerificationAuthorization,

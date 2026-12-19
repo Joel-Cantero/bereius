@@ -1,10 +1,7 @@
 import { render } from "@react-email/render";
 import { z } from "zod";
 
-import {
-  EmailBrandValidationError,
-  validateEmailBrand,
-} from "./brand";
+import { EmailBrandValidationError, validateEmailBrand } from "./brand";
 import { getLocalizedEmailCopy } from "./catalog";
 import {
   EMAIL_LOCALES,
@@ -89,10 +86,7 @@ export class EmailPresentationError extends Error {
   }
 }
 
-function presentationError(
-  code: EmailPresentationErrorCode,
-  field?: string,
-): never {
+function presentationError(code: EmailPresentationErrorCode, field?: string): never {
   throw new EmailPresentationError(code, field);
 }
 
@@ -101,24 +95,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isEmailLocale(value: unknown): value is EmailLocale {
-  return (
-    typeof value === "string" &&
-    (EMAIL_LOCALES as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (EMAIL_LOCALES as readonly string[]).includes(value);
 }
 
 function isEmailVariant(value: unknown): value is EmailVariant {
-  return (
-    typeof value === "string" &&
-    (EMAIL_VARIANTS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (EMAIL_VARIANTS as readonly string[]).includes(value);
 }
 
 function isFictionalHost(hostname: string): boolean {
   const normalized = hostname.toLowerCase();
   return (
-    (EMAIL_PREVIEW_HOSTS as readonly string[]).includes(normalized) ||
-    normalized.endsWith(".test")
+    (EMAIL_PREVIEW_HOSTS as readonly string[]).includes(normalized) || normalized.endsWith(".test")
   );
 }
 
@@ -128,11 +115,7 @@ function validateActionUrl(
   locale: EmailLocale,
   brand: EmailBrand,
 ): string {
-  if (
-    typeof value !== "string" ||
-    value.length === 0 ||
-    value !== value.trim()
-  ) {
+  if (typeof value !== "string" || value.length === 0 || value !== value.trim()) {
     presentationError("INVALID_INPUT", "actionUrl");
   }
 
@@ -152,10 +135,7 @@ function validateActionUrl(
   }
 
   const definition = EMAIL_VARIANT_DEFINITIONS[variant];
-  if (
-    definition.classification === "preview-only" &&
-    !isFictionalHost(url.hostname)
-  ) {
+  if (definition.classification === "preview-only" && !isFictionalHost(url.hostname)) {
     presentationError("INVALID_INPUT", "actionUrl");
   }
 
@@ -262,9 +242,7 @@ function validateNormalizedBrand(value: unknown): EmailBrand {
   return normalized;
 }
 
-export function validateEmailPresentationRequest(
-  input: unknown,
-): EmailPresentationRequest {
+export function validateEmailPresentationRequest(input: unknown): EmailPresentationRequest {
   if (!isRecord(input)) presentationError("INVALID_INPUT", "request");
   if (!isEmailVariant(input.variant)) {
     presentationError("INVALID_INPUT", "variant");
@@ -276,16 +254,10 @@ export function validateEmailPresentationRequest(
   const variant = input.variant;
   const locale = input.locale;
   const definition = EMAIL_VARIANT_DEFINITIONS[variant];
-  const expectedKeys = new Set<string>([
-    ...BASE_REQUEST_KEYS,
-    ...definition.valueKeys,
-  ]);
+  const expectedKeys = new Set<string>([...BASE_REQUEST_KEYS, ...definition.valueKeys]);
   for (const key of Object.keys(input)) {
     if (!expectedKeys.has(key)) {
-      presentationError(
-        "INVALID_INPUT",
-        KNOWN_FORBIDDEN_REQUEST_FIELDS.has(key) ? key : "request",
-      );
+      presentationError("INVALID_INPUT", KNOWN_FORBIDDEN_REQUEST_FIELDS.has(key) ? key : "request");
     }
   }
   for (const key of expectedKeys) {
@@ -296,12 +268,7 @@ export function validateEmailPresentationRequest(
   const result: Record<string, unknown> = { variant, locale, brand };
   for (const key of definition.valueKeys) {
     if (key === "actionUrl") {
-      result.actionUrl = validateActionUrl(
-        input.actionUrl,
-        variant,
-        locale,
-        brand,
-      );
+      result.actionUrl = validateActionUrl(input.actionUrl, variant, locale, brand);
     } else if (key === "newEmail") {
       result.newEmail = validateNewEmail(input.newEmail);
     } else if (key === "occurredAt") {
@@ -309,9 +276,7 @@ export function validateEmailPresentationRequest(
     } else if (key === "reference") {
       result.reference = validateReference(input.reference);
     } else if (key === "verificationCode") {
-      result.verificationCode = validateVerificationCode(
-        input.verificationCode,
-      );
+      result.verificationCode = validateVerificationCode(input.verificationCode);
     }
   }
 
@@ -331,21 +296,12 @@ function validatedCopyString(value: unknown, field: string): string {
   return normalized;
 }
 
-export function validateLocalizedEmailCopy(
-  input: unknown,
-  hasAction: boolean,
-): LocalizedEmailCopy {
+export function validateLocalizedEmailCopy(input: unknown, hasAction: boolean): LocalizedEmailCopy {
   if (!isRecord(input)) presentationError("INVALID_CATALOGUE", "copy");
 
-  const expectedKeys = new Set<string>([
-    ...BASE_COPY_KEYS,
-    ...(hasAction ? ACTION_COPY_KEYS : []),
-  ]);
+  const expectedKeys = new Set<string>([...BASE_COPY_KEYS, ...(hasAction ? ACTION_COPY_KEYS : [])]);
   const inputKeys = Object.keys(input);
-  if (
-    inputKeys.length !== expectedKeys.size ||
-    inputKeys.some((key) => !expectedKeys.has(key))
-  ) {
+  if (inputKeys.length !== expectedKeys.size || inputKeys.some((key) => !expectedKeys.has(key))) {
     presentationError("INVALID_CATALOGUE", "copy");
   }
 
@@ -373,10 +329,7 @@ export function validateLocalizedEmailCopy(
   return Object.freeze({
     ...baseCopy,
     actionLabel: validatedCopyString(input.actionLabel, "copy.actionLabel"),
-    fallbackInstruction: validatedCopyString(
-      input.fallbackInstruction,
-      "copy.fallbackInstruction",
-    ),
+    fallbackInstruction: validatedCopyString(input.fallbackInstruction, "copy.fallbackInstruction"),
   });
 }
 
@@ -385,16 +338,13 @@ function resolveCopyValue(
   field: string,
   placeholders: Readonly<Record<string, string>>,
 ): string {
-  const resolved = value.replace(
-    PLACEHOLDER_PATTERN,
-    (_placeholder, key: string) => {
-      const replacement = placeholders[key];
-      if (replacement === undefined) {
-        presentationError("INVALID_CATALOGUE", field);
-      }
-      return replacement;
-    },
-  );
+  const resolved = value.replace(PLACEHOLDER_PATTERN, (_placeholder, key: string) => {
+    const replacement = placeholders[key];
+    if (replacement === undefined) {
+      presentationError("INVALID_CATALOGUE", field);
+    }
+    return replacement;
+  });
 
   if (/[{}]/u.test(resolved)) {
     presentationError("INVALID_CATALOGUE", field);
@@ -403,13 +353,8 @@ function resolveCopyValue(
   return resolved;
 }
 
-function isActionLocalizedEmailCopy(
-  copy: LocalizedEmailCopy,
-): copy is ActionLocalizedEmailCopy {
-  return (
-    typeof copy.actionLabel === "string" &&
-    typeof copy.fallbackInstruction === "string"
-  );
+function isActionLocalizedEmailCopy(copy: LocalizedEmailCopy): copy is ActionLocalizedEmailCopy {
+  return typeof copy.actionLabel === "string" && typeof copy.fallbackInstruction === "string";
 }
 
 function resolveCopy(
@@ -437,51 +382,23 @@ function resolveCopy(
 
   const resolvedBase = {
     subject: resolveCopyValue(copy.subject, "copy.subject", placeholders),
-    previewText: resolveCopyValue(
-      copy.previewText,
-      "copy.previewText",
-      placeholders,
-    ),
+    previewText: resolveCopyValue(copy.previewText, "copy.previewText", placeholders),
     heading: resolveCopyValue(copy.heading, "copy.heading", placeholders),
     paragraphs: Object.freeze(
       copy.paragraphs.map((paragraph, index) =>
-        resolveCopyValue(
-          paragraph,
-          `copy.paragraphs.${index}`,
-          placeholders,
-        ),
+        resolveCopyValue(paragraph, `copy.paragraphs.${index}`, placeholders),
       ),
     ),
-    supportLabel: resolveCopyValue(
-      copy.supportLabel,
-      "copy.supportLabel",
-      placeholders,
-    ),
-    termsLabel: resolveCopyValue(
-      copy.termsLabel,
-      "copy.termsLabel",
-      placeholders,
-    ),
-    privacyLabel: resolveCopyValue(
-      copy.privacyLabel,
-      "copy.privacyLabel",
-      placeholders,
-    ),
-    legalLabel: resolveCopyValue(
-      copy.legalLabel,
-      "copy.legalLabel",
-      placeholders,
-    ),
+    supportLabel: resolveCopyValue(copy.supportLabel, "copy.supportLabel", placeholders),
+    termsLabel: resolveCopyValue(copy.termsLabel, "copy.termsLabel", placeholders),
+    privacyLabel: resolveCopyValue(copy.privacyLabel, "copy.privacyLabel", placeholders),
+    legalLabel: resolveCopyValue(copy.legalLabel, "copy.legalLabel", placeholders),
   };
 
   if (!isActionLocalizedEmailCopy(copy)) return Object.freeze(resolvedBase);
   return Object.freeze({
     ...resolvedBase,
-    actionLabel: resolveCopyValue(
-      copy.actionLabel,
-      "copy.actionLabel",
-      placeholders,
-    ),
+    actionLabel: resolveCopyValue(copy.actionLabel, "copy.actionLabel", placeholders),
     fallbackInstruction: resolveCopyValue(
       copy.fallbackInstruction,
       "copy.fallbackInstruction",
@@ -497,10 +414,7 @@ export async function renderResolvedEmailContent(
   const request = validateEmailPresentationRequest(input);
   const definition = EMAIL_VARIANT_DEFINITIONS[request.variant];
   const hasAction = definition.actionMode !== "none";
-  const copy = resolveCopy(
-    request,
-    validateLocalizedEmailCopy(localizedCopy, hasAction),
-  );
+  const copy = resolveCopy(request, validateLocalizedEmailCopy(localizedCopy, hasAction));
   const requestValues = request as unknown as Record<string, unknown>;
 
   const document = (
@@ -566,14 +480,9 @@ export async function renderResolvedEmailContent(
   }
 }
 
-export async function renderEmailPresentation(
-  input: unknown,
-): Promise<RenderedEmailContent> {
+export async function renderEmailPresentation(input: unknown): Promise<RenderedEmailContent> {
   const request = validateEmailPresentationRequest(input);
-  const localizedCopyInput = getLocalizedEmailCopy(
-    request.locale,
-    request.variant,
-  );
+  const localizedCopyInput = getLocalizedEmailCopy(request.locale, request.variant);
   if (localizedCopyInput === undefined) {
     presentationError("INVALID_CATALOGUE", "variant");
   }
@@ -585,108 +494,51 @@ export async function renderEmailPresentation(
   switch (request.variant) {
     case "loginMagicLink": {
       const composition = composeLoginMagicLinkBody(request, localizedCopy);
-      return renderResolvedEmailContent(
-        composition.request,
-        composition.localizedCopy,
-      );
+      return renderResolvedEmailContent(composition.request, composition.localizedCopy);
     }
     case "signupActivation": {
       const composition = composeSignupActivationBody(request, localizedCopy);
-      return renderResolvedEmailContent(
-        composition.request,
-        composition.localizedCopy,
-      );
+      return renderResolvedEmailContent(composition.request, composition.localizedCopy);
     }
     case "existingAccountSignupNotice": {
-      const composition = composeExistingAccountSignupNoticeBody(
-        request,
-        localizedCopy,
-      );
-      return renderResolvedEmailContent(
-        composition.request,
-        composition.localizedCopy,
-      );
+      const composition = composeExistingAccountSignupNoticeBody(request, localizedCopy);
+      return renderResolvedEmailContent(composition.request, composition.localizedCopy);
     }
     case "accountDeletionReauthentication": {
-      const composition = composeAccountDeletionReauthenticationBody(
-        request,
-        localizedCopy,
-      );
-      return renderResolvedEmailContent(
-        composition.request,
-        composition.localizedCopy,
-      );
+      const composition = composeAccountDeletionReauthenticationBody(request, localizedCopy);
+      return renderResolvedEmailContent(composition.request, composition.localizedCopy);
     }
     case "accountSecurityReauthentication": {
-      const composition = composeAccountSecurityReauthenticationBody(
-        request,
-        localizedCopy,
-      );
-      return renderResolvedEmailContent(
-        composition.request,
-        composition.localizedCopy,
-      );
+      const composition = composeAccountSecurityReauthenticationBody(request, localizedCopy);
+      return renderResolvedEmailContent(composition.request, composition.localizedCopy);
     }
     case "personalDataExportConfirmation": {
-      const composition = composePersonalDataExportConfirmationBody(
-        request,
-        localizedCopy,
-      );
-      return renderResolvedEmailContent(
-        composition.request,
-        composition.localizedCopy,
-      );
+      const composition = composePersonalDataExportConfirmationBody(request, localizedCopy);
+      return renderResolvedEmailContent(composition.request, composition.localizedCopy);
     }
     case "personalDataExportReady": {
-      const composition = composePersonalDataExportReadyBody(
-        request,
-        localizedCopy,
-      );
-      return renderResolvedEmailContent(
-        composition.request,
-        composition.localizedCopy,
-      );
+      const composition = composePersonalDataExportReadyBody(request, localizedCopy);
+      return renderResolvedEmailContent(composition.request, composition.localizedCopy);
     }
     case "accountDeleted": {
       const composition = composeAccountDeletedBody(request, localizedCopy);
-      return renderResolvedEmailContent(
-        composition.request,
-        composition.localizedCopy,
-      );
+      return renderResolvedEmailContent(composition.request, composition.localizedCopy);
     }
     case "emailChangeRequested": {
-      const composition = composeEmailChangeRequestedBody(
-        request,
-        localizedCopy,
-      );
-      return renderResolvedEmailContent(
-        composition.request,
-        composition.localizedCopy,
-      );
+      const composition = composeEmailChangeRequestedBody(request, localizedCopy);
+      return renderResolvedEmailContent(composition.request, composition.localizedCopy);
     }
     case "emailChanged": {
       const composition = composeEmailChangedBody(request, localizedCopy);
-      return renderResolvedEmailContent(
-        composition.request,
-        composition.localizedCopy,
-      );
+      return renderResolvedEmailContent(composition.request, composition.localizedCopy);
     }
     case "securityAlert": {
       const composition = composeSecurityAlertBody(request, localizedCopy);
-      return renderResolvedEmailContent(
-        composition.request,
-        composition.localizedCopy,
-      );
+      return renderResolvedEmailContent(composition.request, composition.localizedCopy);
     }
     case "genericConfirmation": {
-      const composition = composeGenericConfirmationBody(
-        request,
-        localizedCopy,
-      );
-      return renderResolvedEmailContent(
-        composition.request,
-        composition.localizedCopy,
-      );
+      const composition = composeGenericConfirmationBody(request, localizedCopy);
+      return renderResolvedEmailContent(composition.request, composition.localizedCopy);
     }
     default:
       return presentationError("INVALID_CATALOGUE", "variant");

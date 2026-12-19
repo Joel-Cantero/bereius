@@ -2,12 +2,12 @@ import "server-only";
 
 import { logger } from "@/lib/logger";
 import { BANK_SYNC_SWEEP_INTERVAL_MS } from "@/modules/banking/schema";
-import {
-  claimNextBankSync,
-  processBankSync,
-} from "@/modules/banking/services/synchronization";
+import { claimNextBankSync, processBankSync } from "@/modules/banking/services/synchronization";
 import { runBankRetention } from "@/modules/banking/services/retention";
-import { runAutomaticCustomerSync, retainCustomerHistory } from "@/modules/customers/services/management";
+import {
+  runAutomaticCustomerSync,
+  retainCustomerHistory,
+} from "@/modules/customers/services/management";
 import { runIntake } from "@/modules/booking/services/intake";
 
 const HOUR_MS = 3_600_000;
@@ -33,7 +33,10 @@ async function runBankingSweep() {
 const TASKS: Readonly<Record<TaskName, () => Promise<unknown>>> = {
   banking: runBankingSweep,
   intake: () => runIntake(),
-  retention: async () => { await runBankRetention(); await retainCustomerHistory(); },
+  retention: async () => {
+    await runBankRetention();
+    await retainCustomerHistory();
+  },
   customers: () => runAutomaticCustomerSync(),
 };
 
@@ -95,7 +98,10 @@ export function startScheduler(): SchedulerHandle {
     schedule(name, 0);
   }
 
-  logger.info({ event: "booking_scheduler_started", schedules: SCHEDULES }, "booking scheduler started");
+  logger.info(
+    { event: "booking_scheduler_started", schedules: SCHEDULES },
+    "booking scheduler started",
+  );
 
   return {
     async stop() {
@@ -117,10 +123,7 @@ export function registerScheduler(): SchedulerHandle {
   const shutdown = (signal: string) => {
     if (shuttingDown) return;
     shuttingDown = true;
-    logger.info(
-      { event: "booking_scheduler_shutdown", signal },
-      "booking scheduler shutting down",
-    );
+    logger.info({ event: "booking_scheduler_shutdown", signal }, "booking scheduler shutting down");
     void scheduler.stop();
   };
 

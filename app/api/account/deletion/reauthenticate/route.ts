@@ -4,10 +4,7 @@ import { validateAuthCsrfToken } from "@/lib/auth-csrf";
 import { getEnv } from "@/lib/env";
 import { readRequestSessionToken } from "@/lib/session";
 import { getRequestLogger } from "@/lib/logger";
-import {
-  getClientIdentifier,
-  resolveTrustedRequestOrigin,
-} from "@/lib/request-context";
+import { getClientIdentifier, resolveTrustedRequestOrigin } from "@/lib/request-context";
 import { consumeSharedRateLimit } from "@/lib/shared-rate-limit";
 import {
   accountDeletionReauthenticationSchema,

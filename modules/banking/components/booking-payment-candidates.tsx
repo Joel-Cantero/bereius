@@ -5,10 +5,7 @@ import { Check, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ProgressDialog } from "@/components/progress-dialog";
-import type {
-  BookingPaymentCandidate,
-  ReconciliationActionState,
-} from "@/modules/banking/types";
+import type { BookingPaymentCandidate, ReconciliationActionState } from "@/modules/banking/types";
 
 interface BookingPaymentCandidatesProps {
   bookingRequestId: string;
@@ -36,17 +33,12 @@ function CandidateActions({
   const t = useTranslations("Bookings.bankCandidates");
   const invoice = useTranslations("BankMovements.payment");
   const locale = useLocale();
-  const [confirmState, confirmFormAction, confirmPending] = useActionState(
-    confirmAction,
-    IDLE,
-  );
-  const [dismissState, dismissFormAction, dismissPending] = useActionState(
-    dismissAction,
-    IDLE,
-  );
+  const [confirmState, confirmFormAction, confirmPending] = useActionState(confirmAction, IDLE);
+  const [dismissState, dismissFormAction, dismissPending] = useActionState(dismissAction, IDLE);
   const pending = confirmPending || dismissPending || confirmState.status === "confirmed";
   const receivedCents = Number(candidate.amountMinor);
-  const money = (cents: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(cents / 100);
+  const money = (cents: number) =>
+    new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(cents / 100);
   const result =
     confirmState.status !== "idle"
       ? confirmState
@@ -76,7 +68,11 @@ function CandidateActions({
             <Check className="size-4" aria-hidden="true" />
             {t("link")}
           </button>
-          <ProgressDialog open={confirmPending} title={invoice("progressTitle")} description={invoice("progressDescription")} />
+          <ProgressDialog
+            open={confirmPending}
+            title={invoice("progressTitle")}
+            description={invoice("progressDescription")}
+          />
         </form>
         <form action={dismissFormAction}>
           <input type="hidden" name="bookingRequestId" value={bookingRequestId} />
@@ -91,9 +87,15 @@ function CandidateActions({
           </button>
         </form>
       </div>
-      {receivedCents > 20_000 ? <p className="max-w-72 text-right text-xs text-muted-foreground">
-        {invoice("breakdown", { deposit: money(20_000), advance: money(receivedCents - 20_000) })}
-      </p> : <p role="alert" className="text-xs">{invoice("tooSmall")}</p>}
+      {receivedCents > 20_000 ? (
+        <p className="max-w-72 text-right text-xs text-muted-foreground">
+          {invoice("breakdown", { deposit: money(20_000), advance: money(receivedCents - 20_000) })}
+        </p>
+      ) : (
+        <p role="alert" className="text-xs">
+          {invoice("tooSmall")}
+        </p>
+      )}
       {resultMessage ? (
         <p
           role={result?.status === "error" ? "alert" : "status"}
@@ -143,13 +145,27 @@ export function BookingPaymentCandidates({
           <table className="w-full min-w-[44rem] text-left text-sm">
             <thead className="text-xs text-muted-foreground">
               <tr>
-                <th scope="col" className="py-2 pr-4 font-medium">{t("date")}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t("concept")}</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">{t("amount")}</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">{t("expected")}</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">{t("difference")}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t("reference")}</th>
-                <th scope="col" className="py-2 text-right font-medium">{t("actions")}</th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t("date")}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t("concept")}
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  {t("amount")}
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  {t("expected")}
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  {t("difference")}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t("reference")}
+                </th>
+                <th scope="col" className="py-2 text-right font-medium">
+                  {t("actions")}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -162,9 +178,7 @@ export function BookingPaymentCandidates({
                     <td className="whitespace-nowrap py-3 pr-4">
                       {date.format(new Date(`${candidate.bookingDate}T00:00:00.000Z`))}
                     </td>
-                    <td className="max-w-72 py-3 pr-4">
-                      {candidate.narrative ?? t("noConcept")}
-                    </td>
+                    <td className="max-w-72 py-3 pr-4">{candidate.narrative ?? t("noConcept")}</td>
                     <td className="whitespace-nowrap py-3 pr-4 text-right font-medium tabular-nums">
                       {money.format(amount)}
                     </td>
@@ -172,9 +186,7 @@ export function BookingPaymentCandidates({
                       {money.format(expected)}
                     </td>
                     <td className="whitespace-nowrap py-3 pr-4 text-right tabular-nums text-muted-foreground">
-                      {difference === 0
-                        ? t("exact")
-                        : money.format(difference)}
+                      {difference === 0 ? t("exact") : money.format(difference)}
                     </td>
                     <td className="py-3 pr-4 text-xs text-muted-foreground">
                       {candidate.estimateReferenceFound

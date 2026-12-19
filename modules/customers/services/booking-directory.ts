@@ -4,10 +4,7 @@ import { db } from "@/lib/db";
 
 export const CUSTOMER_DIRECTORY_PAGE_SIZE = 25;
 
-export async function listBookingCustomers(input: {
-  search?: string;
-  page: number;
-}) {
+export async function listBookingCustomers(input: { search?: string; page: number }) {
   const search = input.search?.trim();
   const where = search
     ? {

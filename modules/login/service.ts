@@ -40,8 +40,7 @@ export async function waitForAcceptedLogin({
   startedAt,
   now = Date.now,
   random = Math.random,
-  sleep = (milliseconds) =>
-    new Promise((resolve) => setTimeout(resolve, milliseconds)),
+  sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
 }: WaitForAcceptedLoginOptions): Promise<void> {
   const jitter = Math.floor(random() * (ACCEPTED_JITTER_MS + 1));
   const targetAt = startedAt + ACCEPTED_FLOOR_MS + jitter;
@@ -69,9 +68,7 @@ export async function findLoginChallengeCodeHash(normalizedEmail: string) {
 // spent, so a wrong code can never be retried indefinitely.
 export async function registerFailedLoginCodeAttempt(normalizedEmail: string) {
   await db.$transaction(async (transaction) => {
-    const [updated] = await transaction.$queryRaw<
-      Array<{ loginCodeAttempts: number }>
-    >(Prisma.sql`
+    const [updated] = await transaction.$queryRaw<Array<{ loginCodeAttempts: number }>>(Prisma.sql`
       UPDATE "VerificationToken"
       SET "loginCodeAttempts" = "loginCodeAttempts" + 1
       WHERE "identifier" = ${normalizedEmail}

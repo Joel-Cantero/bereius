@@ -41,28 +41,25 @@ export interface ProviderAttemptMetadata {
   durationMs: number;
 }
 
-export type ProviderAttemptObserver = (
-  metadata: ProviderAttemptMetadata,
-) => void;
+export type ProviderAttemptObserver = (metadata: ProviderAttemptMetadata) => void;
 
-export type ProviderHttpClient = (
-  logicalUrl: string,
-  init: RequestInit,
-) => Promise<Response>;
+export type ProviderHttpClient = (logicalUrl: string, init: RequestInit) => Promise<Response>;
 
 // oxlint-disable-next-line no-control-regex -- rejects ASCII control characters on purpose
 const noAsciiControls = (value: string) => !/[\u0000-\u001f\u007f]/u.test(value);
 
-const transactionalEmailSchema = z.object({
-  recipient: z
-    .email()
-    .max(320)
-    .refine((value) => value === value.trim()),
-  locale: z.enum(["en", "es", "ca"]),
-  subject: z.string().min(1).refine(noAsciiControls),
-  text: z.string().min(1),
-  html: z.string().min(1),
-}).strict();
+const transactionalEmailSchema = z
+  .object({
+    recipient: z
+      .email()
+      .max(320)
+      .refine((value) => value === value.trim()),
+    locale: z.enum(["en", "es", "ca"]),
+    subject: z.string().min(1).refine(noAsciiControls),
+    text: z.string().min(1),
+    html: z.string().min(1),
+  })
+  .strict();
 
 export function validateTransactionalEmail(input: unknown): TransactionalEmail {
   const parsed = transactionalEmailSchema.safeParse(input);
@@ -75,11 +72,7 @@ export function validateTransactionalEmail(input: unknown): TransactionalEmail {
 export function normalizeProviderMessageId(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const normalized = value.trim();
-  if (
-    normalized.length === 0 ||
-    normalized.length > 512 ||
-    !noAsciiControls(normalized)
-  ) {
+  if (normalized.length === 0 || normalized.length > 512 || !noAsciiControls(normalized)) {
     return null;
   }
   return normalized;
@@ -93,9 +86,7 @@ export function createSendResult(
   const accepted = category === "accepted";
   return {
     accepted,
-    providerMessageId: accepted
-      ? normalizeProviderMessageId(providerMessageId)
-      : null,
+    providerMessageId: accepted ? normalizeProviderMessageId(providerMessageId) : null,
     provider,
     category,
   };

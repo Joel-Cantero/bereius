@@ -1,19 +1,12 @@
 import "server-only";
 
-import {
-  Prisma,
-  UserStatus,
-  VerificationPurpose,
-} from "@/generated/prisma/client";
+import { Prisma, UserStatus, VerificationPurpose } from "@/generated/prisma/client";
 
 import { getAuthEmailAddressRateLimitKey } from "@/lib/auth-email-rate-limit";
 import { db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { consumeSharedRateLimit } from "@/lib/shared-rate-limit";
-import {
-  isRecentlyAuthenticated,
-  resolveActiveAccountSession,
-} from "@/modules/account/session";
+import { isRecentlyAuthenticated, resolveActiveAccountSession } from "@/modules/account/session";
 import { sendAccountSecurityEmail } from "@/modules/account/security/email";
 import {
   createAccountSecurityCredential,
@@ -39,8 +32,7 @@ interface RevokeAccountSessionOptions extends AccountSecuritySessionOptions {
   sessionId: string;
 }
 
-interface IssueAccountSecurityReauthenticationOptions
-  extends AccountSecuritySessionOptions {
+interface IssueAccountSecurityReauthenticationOptions extends AccountSecuritySessionOptions {
   locale: AccountLocale;
   origin: string;
 }
@@ -64,16 +56,10 @@ interface SessionProjectionRow {
 }
 
 function getCredentialLocale(locale: string | null): AccountLocale | null {
-  return locale === "en" || locale === "es" || locale === "ca"
-    ? locale
-    : null;
+  return locale === "en" || locale === "es" || locale === "ca" ? locale : null;
 }
 
-async function compensateProvisionalCredential(
-  identifier: string,
-  userId: string,
-  token: string,
-) {
+async function compensateProvisionalCredential(identifier: string, userId: string, token: string) {
   await db.$transaction(async (transaction) => {
     await transaction.$executeRaw(Prisma.sql`
       SELECT pg_advisory_xact_lock(hashtextextended(${identifier}, 0))
@@ -98,10 +84,7 @@ export async function issueAccountSecurityReauthentication({
   now = () => new Date(),
 }: IssueAccountSecurityReauthenticationOptions): Promise<AccountSecurityReauthenticationResult> {
   const checkedAt = now();
-  const activeSession = await resolveActiveAccountSession(
-    sessionToken,
-    checkedAt,
-  );
+  const activeSession = await resolveActiveAccountSession(sessionToken, checkedAt);
   if (!activeSession) return { status: "unauthenticated" };
 
   const addressLimit = await consumeSharedRateLimit({
@@ -288,10 +271,7 @@ export async function verifyAccountSecurityReauthentication({
       ) {
         return { status: "invalid_link" as const, locale };
       }
-      if (
-        currentSession.userId !== owner.id ||
-        currentSession.user.id !== owner.id
-      ) {
+      if (currentSession.userId !== owner.id || currentSession.user.id !== owner.id) {
         return { status: "session_conflict" as const, locale };
       }
 
@@ -330,10 +310,7 @@ export async function listActiveAccountSessions({
   now = () => new Date(),
 }: AccountSecuritySessionOptions): Promise<SessionListItem[] | null> {
   const checkedAt = now();
-  const activeSession = await resolveActiveAccountSession(
-    sessionToken,
-    checkedAt,
-  );
+  const activeSession = await resolveActiveAccountSession(sessionToken, checkedAt);
   if (!activeSession) return null;
 
   const rows = await db.$queryRaw<SessionProjectionRow[]>(Prisma.sql`
@@ -388,24 +365,18 @@ export async function revokeAccountSession({
 export async function revokeAllOtherAccountSessions(
   options: AccountSecuritySessionOptions,
 ): Promise<AccountSecurityRevocationResult> {
-  return revokeWithLockedCurrentSession(
-    options,
-    async (transaction, currentSession) => {
-      await transaction.session.deleteMany({
-        where: {
-          userId: currentSession.userId,
-          NOT: { id: currentSession.id },
-        },
-      });
-    },
-  );
+  return revokeWithLockedCurrentSession(options, async (transaction, currentSession) => {
+    await transaction.session.deleteMany({
+      where: {
+        userId: currentSession.userId,
+        NOT: { id: currentSession.id },
+      },
+    });
+  });
 }
 
 async function revokeWithLockedCurrentSession(
-  {
-    sessionToken,
-    now = () => new Date(),
-  }: AccountSecuritySessionOptions,
+  { sessionToken, now = () => new Date() }: AccountSecuritySessionOptions,
   revoke: (
     transaction: Prisma.TransactionClient,
     currentSession: LockedCurrentSession,

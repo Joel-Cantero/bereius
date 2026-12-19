@@ -33,21 +33,13 @@ const languages = [
   { locale: "es", label: "ES" },
 ] as const;
 
-export function AppNavigation({
-  authenticated,
-  locale,
-  labels,
-}: AppNavigationProps) {
+export function AppNavigation({ authenticated, locale, labels }: AppNavigationProps) {
   const { resolvedTheme, setTheme } = useTheme();
   const pathname = usePathname();
   const currentLanguage = languages.find((language) => language.locale === locale);
 
   return (
-    <NavigationMenu
-      aria-label={labels.ariaLabel}
-      align="end"
-      className="shrink-0 justify-end"
-    >
+    <NavigationMenu aria-label={labels.ariaLabel} align="end" className="shrink-0 justify-end">
       <NavigationMenuList className="w-auto flex-nowrap justify-end">
         {/* Signed-in users reach their account through the console sidebar. */}
         {authenticated ? null : (

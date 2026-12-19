@@ -3,12 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
 import { ConsolePage } from "@/components/console-page";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { HomeHero } from "@/components/home-hero";
 import { parseLoginLocale } from "@/modules/login/schema";
@@ -112,7 +107,10 @@ export default async function Home({ params }: HomePageProps) {
         </div>
       </header>
 
-      <section aria-label={t("dashboard.needsAttention")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section
+        aria-label={t("dashboard.needsAttention")}
+        className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      >
         {stats.map(({ label, value, href, icon: Icon, tone }) => (
           <Link
             key={label}

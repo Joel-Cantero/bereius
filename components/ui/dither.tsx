@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import {
   useCallback,
@@ -8,9 +8,9 @@ import {
   useState,
   type ComponentProps,
   type CSSProperties,
-} from "react"
+} from "react";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
 export const DITHER_PATTERNS = [
   "horizon",
@@ -30,9 +30,9 @@ export const DITHER_PATTERNS = [
   "corona",
   "orb",
   "veil",
-] as const
+] as const;
 
-export type DitherPattern = (typeof DITHER_PATTERNS)[number]
+export type DitherPattern = (typeof DITHER_PATTERNS)[number];
 
 /**
  * The 256 lattice permutation bytes, then 256 lattice values (0 to 255), that
@@ -42,26 +42,26 @@ const NOISE = {
   11: "goQ2w/RYi3UkakR4a9LzHhmb912vxHS0W8EmReyg1FPw6dEzPty6eq3tRhhsn5wwJQ/HqYkhpH00Uk9wl74rzSCrAR0NShE5ecAvCJPW+xLMFLxQP0cDgKLq+oZ/ss+ot2XLI7U8hZhk/arnWusiF5UVYQm45tAWkqcGYDoM2Zot2qVmSeHJj6Yn/4H1ux9yoe5uSP6s43v4OPEOQG/vvSlpxQteTQdV5N2DSxqjrsYEnXOH/OhxHAUsX9hBMc62bZHIji5DuT3lyvZXiLOWCjJCjOAbKmgA8mKemQK/wlHX4n4odxNj1ds7VpBcsUxZlHY3NflU342w0958imcQTsii5sFMpFe/YiffsL6PyHKQEI7QtM1/4RzfXxeedG3ZI51qh38ig9wsAxF1+Av9iR9rNbaKSUHdw29nvPgUKVyBEg44Yr2cBwtz3+ld4u1ovl0nkxapzulyHube95esXy9KuFOwgHL3Knwp731VK5dmIAhklYTm6O/MeoZlZgvMPwd3t29dqCoDl4fdasgFB5k6ESFgVpDiXS+TAWJRYw2Nn7/0WqdxN+O+8NHqIQQzaa9wg8ISrQw/uK5nS9NGCD8Fzx/4Nk6VT2EbYwY56EhFreFLYLbKnS4uwbTlx2si47GTrmJYk3u179hjX+xlzBhzhM7gJ52gJ9WN9TCGUqQ=",
   5: "rE8+VuhkVChfFxEVsyKSA2+kmmc5PZ3r9roEobFdGv1CegfFasZyWFqTFpErL+RXLhQMUTx9oOBg86OAlhvS/KdJXu+5Y7xGTf7/HcmE3sPljh47nIhwMSwnRPHRJgE2Zcr5IOJmHxk1YjffAm4F2NNBE2F3qnE6m+oAr3X3i/toKtvaCa7BtqtLe1ui1UCYnykQid1SzMuyGIby3M+38EyN7EXImdSmnhxzg2wLUIwjDZU45nlpqePXsILHBhK7lHTW6Vm4XErC4Yf0zb4kSC34R+eXMw+K+jRrfq1T0A542SFDML8IvU5tf1WBkKW0tc4yxIWPCu18dj/AJfXuqD/cKrBAETGtgIx0Rn3rM7tAMVMY710tAA83a5n64z6c6xraZcdSoIEbwtJ7Y/Jf4GtfXA9HOxCKcQYo6iJf8h1pzAUR7a5Dej/k8hKGL2e9tjBVbGOuyVZxEV7xgI6bkc1CUeJ/9SPIeXnhIYNAV9BmyAP/9K0ypzFfCRIoLtY+0gIPEO7QBO46Q5U0+V2Skki7/ZgVzqp9p0NNgxGWL0Hllj6y/uXMVZWVF7GFhbwUNvxMQRJQjwpKQSfK9elwEVmGYbq95Xg96OEgNqjR9QUwbIzGjoQ9ppXxMCBaU3QstNIC6BdOfGw3utY6KoQm8NnVaclkdRsKqzH0kJPkTAM=",
   23: "Cuf5FSbQduNd7C30tQF7pbrksFfx0+08nlsq/SmGJGXrbIq/1mjOrWdpRtR/rJIjZvrFmHDoWT0nAr5Dp2D8wa8sl/9VEVq3R+G9/sL4ekm4SFz3UvbgEowPGNziS3Qbh8oDjRcWOdiIw1NKoICxnz9EnDIHlY9rHhkFtscumTe00mTbc6b7MwCBs6vPnXKL119eIY5iVhzR80JMTc2Jy6MUKHyb3dqoaqKQqQmCVFHlcZMabaQIWFD1b6odfmGuMeY7Yw1OdZqWMKG5xsw6331PEAZ3JYVAg8gMlNlB7tW7wMlued41DiITBCsLPjhFxPIfeDbq77KE6fC8IJEvNCpgjfhG28hekwf6fifK3rz7R41wo0iud2KyRVT+Y1b27+sZzTal2r4PmCzTOjVbjeYu1mv9ojiCvdR3YLwatGWxFkBKTvfaFpPyzw29x+aUby+YR0mHE3xAdjC+3LHk4pbAJI73vvdQJhAFl7Qs80g8tAd3q487zo2SY/kPQbZOwL5p17Gsi5Hr1D/jm3mJi3v1wBtIXvqPoPTTPEGZgQSK8K4jsy34i+PF94R+EKw9Q5apIIgCCpGzbKDViuJ50aWhfcmi3NiqXPGeRtM6A+M+W3obgGEKXK3sm/WdZJ+f0HrON05uQk5Zwng7Fdy0rhUHUgg1+XK/6H7Gl3TIMT8=",
-} as const
+} as const;
 
-type Seed = keyof typeof NOISE
+type Seed = keyof typeof NOISE;
 
 /** Draws with a fixed set of colours and its own ground. */
 type PalettePattern = {
-  field: string
+  field: string;
   /** From the ground to the brightest dots. Two colours draw one-bit. */
-  palette: readonly string[]
-  matrix: 2 | 4 | 8
+  palette: readonly string[];
+  matrix: 2 | 4 | 8;
   /** The lattice that `fbmN` reads. */
-  seed?: Seed
-}
+  seed?: Seed;
+};
 
 /**
  * A light pattern dithers in `colors` over a clear background and blooms.
  * Every `field` is GLSL for `float field(vec2 uv, float t)`, the same
  * contract as the `shader` prop.
  */
-type PatternSpec = { field: string } | PalettePattern
+type PatternSpec = { field: string } | PalettePattern;
 
 const PATTERNS: Record<DitherPattern, PatternSpec> = {
   // A low sun on the bottom edge, with haze bands that drift up through it.
@@ -435,7 +435,7 @@ float field(vec2 uv, float t) {
   return clamp((clamp(f, 0.0, 1.0) - 0.035) / 0.965, 0.0, 1.0);
 }`,
   },
-}
+};
 
 type DitherSource =
   | {
@@ -445,9 +445,9 @@ type DitherSource =
        * The others are palette patterns with their own ground and colours.
        * @default "horizon"
        */
-      pattern?: DitherPattern
-      src?: never
-      shader?: never
+      pattern?: DitherPattern;
+      src?: never;
+      shader?: never;
     }
   | {
       /**
@@ -455,9 +455,9 @@ type DitherSource =
        * that end in .mp4, .webm, .ogv, .mov or .m4v, and `data:video/` URLs,
        * play as muted, looping video. Remote files must allow CORS.
        */
-      src: string
-      pattern?: never
-      shader?: never
+      src: string;
+      pattern?: never;
+      shader?: never;
     }
   | {
       /**
@@ -465,10 +465,10 @@ type DitherSource =
        * to 1 across the element, from the bottom-left corner. `t` is the time
        * in seconds times `speed`. Return the brightness from 0 to 1.
        */
-      shader: string
-      pattern?: never
-      src?: never
-    }
+      shader: string;
+      pattern?: never;
+      src?: never;
+    };
 
 export type DitherProps = Omit<ComponentProps<"div">, "children" | "color"> &
   DitherSource & {
@@ -479,84 +479,84 @@ export type DitherProps = Omit<ComponentProps<"div">, "children" | "color"> &
      * palette, and one colour there draws over a clear ground.
      * @default "currentColor"
      */
-    colors?: string | readonly string[]
+    colors?: string | readonly string[];
     /**
      * The size of the Bayer matrix. Smaller matrices give coarser, more
      * graphic banding.
      * @default 8, or the size the pattern was drawn with
      */
-    matrix?: 2 | 4 | 8
+    matrix?: 2 | 4 | 8;
     /**
      * The size of one dot in CSS pixels. Dots snap to whole device pixels.
      * @default 1
      */
-    dotSize?: number
+    dotSize?: number;
     /**
      * Brightness of the field. 0 shows only the pointer glow, if
      * `interactive` is on. Above 1 fills more.
      * @default 0.75
      */
-    intensity?: number
+    intensity?: number;
     /**
      * Animation speed multiplier. `0` holds a still frame.
      * @default 1
      */
-    speed?: number
+    speed?: number;
     /**
      * Frame rate cap. The dots read as a still texture, so 30 is plenty.
      * @default 30
      */
-    fps?: number
+    fps?: number;
     /**
      * Brighten the field around the mouse, the pen or a held finger.
      * @default false
      */
-    interactive?: boolean
-  }
+    interactive?: boolean;
+  };
 
-type Rgba = [number, number, number, number]
+type Rgba = [number, number, number, number];
 
-type Media = HTMLImageElement | HTMLVideoElement
+type Media = HTMLImageElement | HTMLVideoElement;
 
 /** What the effect draws, resolved once from `pattern`, `src` or `shader`. */
 type Layer = {
   /** The program cache key. */
-  key: string
+  key: string;
   /** GLSL that defines `float field(vec2 uv, float t)`. */
-  field: string
+  field: string;
   /** The clock reading of the first frame, in seconds. */
-  start: number
-  palette: PalettePattern | null
-  media: string | null
-}
+  start: number;
+  palette: PalettePattern | null;
+  media: string | null;
+};
 
 /** What one frame needs. The renderer reads it fresh on every draw. */
 type Frame = {
   /** Premultiplied colours, dim to bright. */
-  stops: Rgba[]
-  intensity: number
-  matrix: 2 | 4 | 8
-  time: number
+  stops: Rgba[];
+  intensity: number;
+  matrix: 2 | 4 | 8;
+  time: number;
   /** x and y from 0 to 1 from the bottom-left corner, then 0 to 1 glow. */
-  pointer: readonly [number, number, number]
-}
+  pointer: readonly [number, number, number];
+};
 
 /** `pending` means a shader is still compiling; draw again next frame. */
-type Drawn = "ok" | "pending" | "failed"
+type Drawn = "ok" | "pending" | "failed";
 
 type Renderer = {
   /** Sizes the dot grid (canvas pixels) and the field (CSS pixels). */
-  resize: (dotsX: number, dotsY: number, cssX: number, cssY: number) => void
-  setMedia?: (media: Media | null) => void
-  draw: (frame: Frame) => Drawn
-  dispose?: () => void
-}
+  resize: (dotsX: number, dotsY: number, cssX: number, cssY: number) => void;
+  setMedia?: (media: Media | null) => void;
+  draw: (frame: Frame) => Drawn;
+  dispose?: () => void;
+};
 
 /**
  * `dots` is the CSS fallback for no WebGL, a lost context or a media error.
  * `blank` is a shader that did not compile.
  */
-type Status = "pending" | "ready" | "dots" | "blank"
+type Status = "pending" | "ready" | "dots" | "blank";
 
 /**
  * Where a field shows its dots. Alone on the page, a field shows the hub
@@ -564,15 +564,15 @@ type Status = "pending" | "ready" | "dots" | "blank"
  * its rectangle into it.
  */
 type Target = {
-  canvas: HTMLCanvasElement
-  ctx: CanvasRenderingContext2D | null
-}
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D | null;
+};
 
 const VERTEX = `#version 300 es
 void main() {
   vec2 corner = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);
   gl_Position = vec4(corner, 0.0, 1.0);
-}`
+}`;
 
 // The threshold of a 2x2, 4x4 or 8x8 Bayer matrix, built from the 2x2 matrix
 // [0 2; 3 1]. The lowest bit of the cell position carries the largest weight.
@@ -594,7 +594,7 @@ float bayer(vec2 cell) {
   }
   return (sum + 0.5) / cells;
 }
-`
+`;
 
 // Everything a field can read. `uView` is the render target in pixels.
 const FIELD_HEAD = `precision highp float;
@@ -669,13 +669,13 @@ float fbmN(vec2 p, int octaves, float gain) {
   }
   return total / norm;
 }
-`
+`;
 
 const LIGHT_MAIN = `
 void main() {
   float v = field(gl_FragCoord.xy / uView, uTime);
   outColor = vec4(clamp(v, 0.0, 1.0), 0.0, 0.0, 1.0);
-}`
+}`;
 
 // One pass: evaluate the field, add the threshold, pick a palette colour.
 const PALETTE_MAIN = `
@@ -697,7 +697,7 @@ void main() {
   int idx = int(clamp(floor(f + threshold), 0.0, float(uColours - 1)));
 #endif
   outColor = uPal[idx];
-}`
+}`;
 
 // Image and video: luminance under a cover fit, so bright areas get more dots.
 const MEDIA_FIELD = `
@@ -709,7 +709,7 @@ float field(vec2 uv, float t) {
   vec2 q = (uv - 0.5) * uSize / (uMediaSize * scale) + 0.5;
   vec4 c = texture(uMedia, vec2(q.x, 1.0 - q.y));
   return dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
-}`
+}`;
 
 const DITHER = `#version 300 es
 precision highp float;
@@ -743,37 +743,37 @@ void main() {
   float at = v * float(uCount - 1);
   int i = int(min(floor(at), float(uCount - 2)));
   outColor = mix(uStops[i], uStops[i + 1], at - float(i)) * on;
-}`
+}`;
 
 /** The field source, and how many lines come before it in the program. */
-type FieldSource = { source: string; offset: number }
+type FieldSource = { source: string; offset: number };
 
-type Fragment = { text: string; field?: FieldSource }
+type Fragment = { text: string; field?: FieldSource };
 
 function fragment(field: string, main: string, define = ""): Fragment {
-  const head = `#version 300 es\n${define}${FIELD_HEAD}`
+  const head = `#version 300 es\n${define}${FIELD_HEAD}`;
   return {
     text: `${head}${field}\n${main}`,
     field: { source: field, offset: head.split("\n").length - 1 },
-  }
+  };
 }
 
 /** The light field renders at this fraction of the CSS size, then blooms. */
-const FIELD_SCALE = 0.6
-const POINTER_EASE = 6
+const FIELD_SCALE = 0.6;
+const POINTER_EASE = 6;
 /** `intensity` at which a palette pattern draws exactly as designed. */
-const PALETTE_INTENSITY = 0.75
+const PALETTE_INTENSITY = 0.75;
 /** Where the clock starts, so slow motion is well into the picture. */
-const LIGHT_START = 10
-const PALETTE_START = 6
-const MAX_STOPS = 8
+const LIGHT_START = 10;
+const PALETTE_START = 6;
+const MAX_STOPS = 8;
 /** A single colour fades from dim to full opacity. */
-const FADES = [0.35, 0.75, 1]
-const MAX_DOTS = 4096
-const HUB_GRACE_MS = 2000
-const COMPLETION_STATUS = 0x91_b1
-const VIDEO_FILE = /^data:video\/|\.(mp4|webm|ogv|mov|m4v)(\?|#|$)/i
-const ERROR_LINE = /^ERROR: \d+:(\d+): (.*)$/
+const FADES = [0.35, 0.75, 1];
+const MAX_DOTS = 4096;
+const HUB_GRACE_MS = 2000;
+const COMPLETION_STATUS = 0x91_b1;
+const VIDEO_FILE = /^data:video\/|\.(mp4|webm|ogv|mov|m4v)(\?|#|$)/i;
+const ERROR_LINE = /^ERROR: \d+:(\d+): (.*)$/;
 
 const FIELD_UNIFORMS = [
   "uView",
@@ -784,14 +784,8 @@ const FIELD_UNIFORMS = [
   "uPointer",
   "uPointerOn",
   "uMediaSize",
-] as const
-const PALETTE_UNIFORMS = [
-  ...FIELD_UNIFORMS,
-  "uGain",
-  "uColours",
-  "uPal",
-  "uMatrix",
-] as const
+] as const;
+const PALETTE_UNIFORMS = [...FIELD_UNIFORMS, "uGain", "uColours", "uPal", "uMatrix"] as const;
 const DITHER_UNIFORMS = [
   "uView",
   "uSize",
@@ -801,19 +795,19 @@ const DITHER_UNIFORMS = [
   "uPointer",
   "uPointerOn",
   "uMatrix",
-] as const
+] as const;
 
 type Entry = {
-  program: WebGLProgram | null
+  program: WebGLProgram | null;
   /** Kept until the link resolves, so a failure can read their logs. */
-  shaders: WebGLShader[]
-  state: "pending" | "ready" | "failed"
-  uniforms: readonly string[]
+  shaders: WebGLShader[];
+  state: "pending" | "ready" | "failed";
+  uniforms: readonly string[];
   /** Sampler uniform name to texture unit. */
-  samplers: Record<string, number>
-  loc: Record<string, WebGLUniformLocation | null>
-  field?: FieldSource
-}
+  samplers: Record<string, number>;
+  loc: Record<string, WebGLUniformLocation | null>;
+  field?: FieldSource;
+};
 
 /**
  * One WebGL2 context shared by every field on the page. Browsers cap live
@@ -825,34 +819,34 @@ type Entry = {
  */
 type Member = {
   /** Moves the field from the hub canvas to its own 2D copy. */
-  detach: () => void
+  detach: () => void;
   /** Moves the field from its 2D copy back onto the hub canvas. */
-  attach: () => void
-}
+  attach: () => void;
+};
 
 type Hub = {
-  canvas: HTMLCanvasElement
-  gl: WebGL2RenderingContext
-  parallel: boolean
-  maxDots: number
-  programs: Map<string, Entry>
-  noise: Map<number, WebGLTexture | null>
-  refs: number
-  timer: number
+  canvas: HTMLCanvasElement;
+  gl: WebGL2RenderingContext;
+  parallel: boolean;
+  maxDots: number;
+  programs: Map<string, Entry>;
+  noise: Map<number, WebGLTexture | null>;
+  refs: number;
+  timer: number;
   /** Every field using the hub, whether it shows the hub canvas or a copy. */
-  members: Set<Member>
+  members: Set<Member>;
   /** The member that shows the hub canvas itself, if any. */
-  owner: Member | null
-  listeners: Set<(event: "lost" | "restored") => void>
-  destroy: () => void
-}
+  owner: Member | null;
+  listeners: Set<(event: "lost" | "restored") => void>;
+  destroy: () => void;
+};
 
-let shared: Hub | null = null
+let shared: Hub | null = null;
 
 function createHub(): Hub | null {
-  const canvas = document.createElement("canvas")
-  canvas.width = 1
-  canvas.height = 1
+  const canvas = document.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
   const gl = canvas.getContext("webgl2", {
     alpha: true,
     premultipliedAlpha: true,
@@ -860,20 +854,20 @@ function createHub(): Hub | null {
     depth: false,
     stencil: false,
     powerPreference: "low-power",
-  })
-  if (!gl) return null
-  const listeners = new Set<(event: "lost" | "restored") => void>()
+  });
+  if (!gl) return null;
+  const listeners = new Set<(event: "lost" | "restored") => void>();
   const onLost = (event: Event) => {
-    event.preventDefault()
+    event.preventDefault();
     // The next field to mount gets a fresh context.
-    if (shared === hub) shared = null
-    for (const listener of listeners) listener("lost")
-  }
+    if (shared === hub) shared = null;
+    for (const listener of listeners) listener("lost");
+  };
   const onRestored = () => {
-    for (const listener of listeners) listener("restored")
-  }
-  canvas.addEventListener("webglcontextlost", onLost)
-  canvas.addEventListener("webglcontextrestored", onRestored)
+    for (const listener of listeners) listener("restored");
+  };
+  canvas.addEventListener("webglcontextlost", onLost);
+  canvas.addEventListener("webglcontextrestored", onRestored);
   const hub: Hub = {
     canvas,
     gl,
@@ -887,23 +881,23 @@ function createHub(): Hub | null {
     owner: null,
     listeners,
     destroy() {
-      if (shared === hub) shared = null
-      canvas.removeEventListener("webglcontextlost", onLost)
-      canvas.removeEventListener("webglcontextrestored", onRestored)
-      gl.getExtension("WEBGL_lose_context")?.loseContext()
+      if (shared === hub) shared = null;
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
-  }
-  return hub
+  };
+  return hub;
 }
 
 function acquireHub() {
-  shared ??= createHub()
-  if (!shared) return null
-  window.clearTimeout(shared.timer)
-  shared.refs += 1
+  shared ??= createHub();
+  if (!shared) return null;
+  window.clearTimeout(shared.timer);
+  shared.refs += 1;
   // The hub canvas is about to be shared, so its owner steps back to a copy.
-  shared.owner?.detach()
-  return shared
+  shared.owner?.detach();
+  return shared;
 }
 
 /**
@@ -911,15 +905,15 @@ function acquireHub() {
  * The last field left gets the hub canvas back.
  */
 function releaseHub(hub: Hub, member: Member | null) {
-  if (member) hub.members.delete(member)
-  hub.refs -= 1
+  if (member) hub.members.delete(member);
+  hub.refs -= 1;
   if (hub.refs === 1) {
-    for (const last of hub.members) last.attach()
+    for (const last of hub.members) last.attach();
   }
-  if (hub.refs > 0) return
+  if (hub.refs > 0) return;
   hub.timer = window.setTimeout(() => {
-    if (hub.refs <= 0) hub.destroy()
-  }, HUB_GRACE_MS)
+    if (hub.refs <= 0) hub.destroy();
+  }, HUB_GRACE_MS);
 }
 
 /** Starts a program once per key. It links in the background where it can. */
@@ -928,11 +922,11 @@ function program(
   key: string,
   { text, field }: Fragment,
   uniforms: readonly string[],
-  samplers: Record<string, number>
+  samplers: Record<string, number>,
 ) {
-  const cached = hub.programs.get(key)
-  if (cached) return cached
-  const { gl } = hub
+  const cached = hub.programs.get(key);
+  if (cached) return cached;
+  const { gl } = hub;
   const entry: Entry = {
     program: gl.createProgram(),
     shaders: [],
@@ -941,94 +935,94 @@ function program(
     samplers,
     loc: {},
     field,
-  }
-  hub.programs.set(key, entry)
+  };
+  hub.programs.set(key, entry);
   if (!entry.program) {
-    entry.state = "failed"
-    return entry
+    entry.state = "failed";
+    return entry;
   }
   for (const [type, source] of [
     [gl.VERTEX_SHADER, VERTEX],
     [gl.FRAGMENT_SHADER, text],
   ] as const) {
-    const shader = gl.createShader(type)
+    const shader = gl.createShader(type);
     if (!shader) {
-      entry.state = "failed"
-      continue
+      entry.state = "failed";
+      continue;
     }
-    gl.shaderSource(shader, source)
-    gl.compileShader(shader)
-    gl.attachShader(entry.program, shader)
-    entry.shaders.push(shader)
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(entry.program, shader);
+    entry.shaders.push(shader);
   }
-  gl.linkProgram(entry.program)
-  return entry
+  gl.linkProgram(entry.program);
+  return entry;
 }
 
 /** Logs each compile error against the line of the field source it is on. */
 function reportError(log: string, field: FieldSource | undefined) {
-  const lines = field?.source.split("\n") ?? []
+  const lines = field?.source.split("\n") ?? [];
   const messages = log
     .trim()
     .split("\n")
     .map((entry) => {
-      const match = ERROR_LINE.exec(entry.trim())
-      const line = match && field ? Number(match[1]) - field.offset : 0
-      const code = lines[line - 1]
-      if (!match || code === undefined) return entry
-      return `line ${line}: ${match[2]}\n    ${code.trim()}`
-    })
-  console.error(`Dither: the shader did not compile.\n${messages.join("\n")}`)
+      const match = ERROR_LINE.exec(entry.trim());
+      const line = match && field ? Number(match[1]) - field.offset : 0;
+      const code = lines[line - 1];
+      if (!match || code === undefined) return entry;
+      return `line ${line}: ${match[2]}\n    ${code.trim()}`;
+    });
+  console.error(`Dither: the shader did not compile.\n${messages.join("\n")}`);
 }
 
 /** Finishes the link once the driver is done, then reads the uniforms. */
 function poll(hub: Hub, entry: Entry) {
-  const { gl, parallel } = hub
-  const { program: linked } = entry
-  if (entry.state !== "pending" || !linked) return entry.state
+  const { gl, parallel } = hub;
+  const { program: linked } = entry;
+  if (entry.state !== "pending" || !linked) return entry.state;
   if (parallel && !gl.getProgramParameter(linked, COMPLETION_STATUS)) {
-    return "pending"
+    return "pending";
   }
-  const linkedOk = Boolean(gl.getProgramParameter(linked, gl.LINK_STATUS))
+  const linkedOk = Boolean(gl.getProgramParameter(linked, gl.LINK_STATUS));
   if (!linkedOk) {
     const log = entry.shaders
       .map((shader) => gl.getShaderInfoLog(shader) ?? "")
       .join("\n")
-      .trim()
-    reportError(log || (gl.getProgramInfoLog(linked) ?? ""), entry.field)
+      .trim();
+    reportError(log || (gl.getProgramInfoLog(linked) ?? ""), entry.field);
   }
-  for (const shader of entry.shaders) gl.deleteShader(shader)
-  entry.shaders = []
+  for (const shader of entry.shaders) gl.deleteShader(shader);
+  entry.shaders = [];
   if (!linkedOk) {
-    entry.state = "failed"
-    return "failed"
+    entry.state = "failed";
+    return "failed";
   }
   for (const name of entry.uniforms) {
-    entry.loc[name] = gl.getUniformLocation(linked, name)
+    entry.loc[name] = gl.getUniformLocation(linked, name);
   }
-  gl.useProgram(linked)
+  gl.useProgram(linked);
   for (const [name, unit] of Object.entries(entry.samplers)) {
-    gl.uniform1i(gl.getUniformLocation(linked, name), unit)
+    gl.uniform1i(gl.getUniformLocation(linked, name), unit);
   }
-  entry.state = "ready"
-  return "ready"
+  entry.state = "ready";
+  return "ready";
 }
 
 function waiting(hub: Hub, entries: Entry[]): Drawn {
-  const states = entries.map((entry) => poll(hub, entry))
-  if (states.includes("failed")) return "failed"
-  return states.includes("pending") ? "pending" : "ok"
+  const states = entries.map((entry) => poll(hub, entry));
+  if (states.includes("failed")) return "failed";
+  return states.includes("pending") ? "pending" : "ok";
 }
 
 function createTexture(gl: WebGL2RenderingContext, mipmaps: boolean) {
-  const texture = gl.createTexture()
-  gl.bindTexture(gl.TEXTURE_2D, texture)
-  const min = mipmaps ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-  return texture
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  const min = mipmaps ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return texture;
 }
 
 /**
@@ -1036,44 +1030,34 @@ function createTexture(gl: WebGL2RenderingContext, mipmaps: boolean) {
  * vals[(perm[ix] + iy) & 255]. Built once per seed and shared by all fields.
  */
 function bindNoise(hub: Hub, seed: Seed) {
-  const { gl } = hub
-  gl.activeTexture(gl.TEXTURE2)
-  const cached = hub.noise.get(seed)
+  const { gl } = hub;
+  gl.activeTexture(gl.TEXTURE2);
+  const cached = hub.noise.get(seed);
   if (cached) {
-    gl.bindTexture(gl.TEXTURE_2D, cached)
-    return
+    gl.bindTexture(gl.TEXTURE_2D, cached);
+    return;
   }
-  const bytes = Uint8Array.from(atob(NOISE[seed]), (char) => char.charCodeAt(0))
-  const table = new Uint8Array(256 * 256)
+  const bytes = Uint8Array.from(atob(NOISE[seed]), (char) => char.charCodeAt(0));
+  const table = new Uint8Array(256 * 256);
   for (let iy = 0; iy < 256; iy += 1) {
     for (let ix = 0; ix < 256; ix += 1) {
-      table[iy * 256 + ix] = bytes[256 + ((bytes[ix] + iy) % 256)]
+      table[iy * 256 + ix] = bytes[256 + ((bytes[ix] + iy) % 256)];
     }
   }
-  const texture = createTexture(gl, false)
-  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
-  gl.texImage2D(
-    gl.TEXTURE_2D,
-    0,
-    gl.R8,
-    256,
-    256,
-    0,
-    gl.RED,
-    gl.UNSIGNED_BYTE,
-    table
-  )
-  hub.noise.set(seed, texture)
+  const texture = createTexture(gl, false);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, table);
+  hub.noise.set(seed, texture);
 }
 
 /** Makes room in the hub canvas. It only grows, so fields never fight over it. */
 function fit(hub: Hub, dotsX: number, dotsY: number) {
-  const { canvas, maxDots } = hub
+  const { canvas, maxDots } = hub;
   if (canvas.width < dotsX) {
-    canvas.width = Math.min(Math.ceil(dotsX / 256) * 256, maxDots)
+    canvas.width = Math.min(Math.ceil(dotsX / 256) * 256, maxDots);
   }
   if (canvas.height < dotsY) {
-    canvas.height = Math.min(Math.ceil(dotsY / 256) * 256, maxDots)
+    canvas.height = Math.min(Math.ceil(dotsY / 256) * 256, maxDots);
   }
 }
 
@@ -1082,19 +1066,9 @@ function fit(hub: Hub, dotsX: number, dotsY: number) {
  * that shows the hub canvas has nothing to copy.
  */
 function present(hub: Hub, { ctx }: Target, dotsX: number, dotsY: number) {
-  if (!ctx) return
-  ctx.globalCompositeOperation = "copy"
-  ctx.drawImage(
-    hub.canvas,
-    0,
-    hub.canvas.height - dotsY,
-    dotsX,
-    dotsY,
-    0,
-    0,
-    dotsX,
-    dotsY
-  )
+  if (!ctx) return;
+  ctx.globalCompositeOperation = "copy";
+  ctx.drawImage(hub.canvas, 0, hub.canvas.height - dotsY, dotsX, dotsY, 0, 0, dotsX, dotsY);
 }
 
 /** Sets what every field can read. `view` is the render target in pixels. */
@@ -1104,15 +1078,15 @@ function setField(
   view: number[],
   css: number[],
   dot: number,
-  { time, pointer }: Frame
+  { time, pointer }: Frame,
 ) {
-  gl.uniform2f(loc.uView, view[0], view[1])
-  gl.uniform2f(loc.uSize, css[0], css[1])
-  gl.uniform1f(loc.uAspect, css[0] / css[1])
-  gl.uniform1f(loc.uDot, dot)
-  gl.uniform1f(loc.uTime, time)
-  gl.uniform2f(loc.uPointer, pointer[0], pointer[1])
-  gl.uniform1f(loc.uPointerOn, pointer[2])
+  gl.uniform2f(loc.uView, view[0], view[1]);
+  gl.uniform2f(loc.uSize, css[0], css[1]);
+  gl.uniform1f(loc.uAspect, css[0] / css[1]);
+  gl.uniform1f(loc.uDot, dot);
+  gl.uniform1f(loc.uTime, time);
+  gl.uniform2f(loc.uPointer, pointer[0], pointer[1]);
+  gl.uniform1f(loc.uPointerOn, pointer[2]);
 }
 
 /**
@@ -1121,38 +1095,35 @@ function setField(
  * levels and thresholds it into dots, one canvas pixel per dot.
  */
 function createFieldRenderer(hub: Hub, target: Target, layer: Layer): Renderer {
-  const { gl } = hub
-  const field = program(
-    hub,
-    layer.key,
-    fragment(layer.field, LIGHT_MAIN),
-    FIELD_UNIFORMS,
-    { uMedia: 1, uNoise: 2 }
-  )
+  const { gl } = hub;
+  const field = program(hub, layer.key, fragment(layer.field, LIGHT_MAIN), FIELD_UNIFORMS, {
+    uMedia: 1,
+    uNoise: 2,
+  });
   const dither = program(hub, "dither", { text: DITHER }, DITHER_UNIFORMS, {
     uField: 0,
-  })
-  const fieldTexture = createTexture(gl, true)
-  const mediaTexture = createTexture(gl, false)
-  const framebuffer = gl.createFramebuffer()
-  const stops = new Float32Array(MAX_STOPS * 4)
-  let media: Media | null = null
+  });
+  const fieldTexture = createTexture(gl, true);
+  const mediaTexture = createTexture(gl, false);
+  const framebuffer = gl.createFramebuffer();
+  const stops = new Float32Array(MAX_STOPS * 4);
+  let media: Media | null = null;
   // Images upload once; video uploads a new frame on every draw.
-  let mediaStale = false
-  let view = [1, 1]
-  let fieldView = [1, 1]
-  let css = [1, 1]
+  let mediaStale = false;
+  let view = [1, 1];
+  let fieldView = [1, 1];
+  let css = [1, 1];
 
   return {
     resize(dotsX, dotsY, cssX, cssY) {
-      view = [dotsX, dotsY]
-      css = [cssX, cssY]
+      view = [dotsX, dotsY];
+      css = [cssX, cssY];
       fieldView = [
         Math.max(1, Math.round(cssX * FIELD_SCALE)),
         Math.max(1, Math.round(cssY * FIELD_SCALE)),
-      ]
-      gl.activeTexture(gl.TEXTURE0)
-      gl.bindTexture(gl.TEXTURE_2D, fieldTexture)
+      ];
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, fieldTexture);
       gl.texImage2D(
         gl.TEXTURE_2D,
         0,
@@ -1162,135 +1133,122 @@ function createFieldRenderer(hub: Hub, target: Target, layer: Layer): Renderer {
         0,
         gl.RGBA,
         gl.UNSIGNED_BYTE,
-        null
-      )
-      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer)
-      gl.framebufferTexture2D(
-        gl.FRAMEBUFFER,
-        gl.COLOR_ATTACHMENT0,
-        gl.TEXTURE_2D,
-        fieldTexture,
-        0
-      )
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        null,
+      );
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fieldTexture, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     },
     setMedia(next) {
-      media = next
-      mediaStale = true
+      media = next;
+      mediaStale = true;
     },
     draw(frame) {
-      const ready = waiting(hub, [field, dither])
-      if (ready !== "ok") return ready
-      fit(hub, view[0], view[1])
+      const ready = waiting(hub, [field, dither]);
+      if (ready !== "ok") return ready;
+      fit(hub, view[0], view[1]);
 
-      gl.useProgram(field.program)
-      const source = media
+      gl.useProgram(field.program);
+      const source = media;
       if (source) {
-        const isVideo = source instanceof HTMLVideoElement
-        const width = isVideo ? source.videoWidth : source.naturalWidth
-        const height = isVideo ? source.videoHeight : source.naturalHeight
-        if (!width || !height) return "pending"
-        gl.activeTexture(gl.TEXTURE1)
-        gl.bindTexture(gl.TEXTURE_2D, mediaTexture)
+        const isVideo = source instanceof HTMLVideoElement;
+        const width = isVideo ? source.videoWidth : source.naturalWidth;
+        const height = isVideo ? source.videoHeight : source.naturalHeight;
+        if (!width || !height) return "pending";
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, mediaTexture);
         if (mediaStale || isVideo) {
-          gl.texImage2D(
-            gl.TEXTURE_2D,
-            0,
-            gl.RGBA,
-            gl.RGBA,
-            gl.UNSIGNED_BYTE,
-            source
-          )
-          mediaStale = false
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+          mediaStale = false;
         }
-        gl.uniform2f(field.loc.uMediaSize, width, height)
+        gl.uniform2f(field.loc.uMediaSize, width, height);
       }
-      bindNoise(hub, 11)
-      setField(gl, field.loc, fieldView, css, css[0] / view[0], frame)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer)
-      gl.viewport(0, 0, fieldView[0], fieldView[1])
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-      gl.activeTexture(gl.TEXTURE0)
-      gl.bindTexture(gl.TEXTURE_2D, fieldTexture)
-      gl.generateMipmap(gl.TEXTURE_2D)
+      bindNoise(hub, 11);
+      setField(gl, field.loc, fieldView, css, css[0] / view[0], frame);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      gl.viewport(0, 0, fieldView[0], fieldView[1]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, fieldTexture);
+      gl.generateMipmap(gl.TEXTURE_2D);
 
       for (const [index, colour] of frame.stops.entries()) {
-        stops.set(colour, index * 4)
+        stops.set(colour, index * 4);
       }
-      gl.useProgram(dither.program)
-      gl.uniform2f(dither.loc.uView, view[0], view[1])
-      gl.uniform2f(dither.loc.uSize, css[0], css[1])
-      gl.uniform4fv(dither.loc.uStops, stops)
-      gl.uniform1i(dither.loc.uCount, frame.stops.length)
-      gl.uniform1f(dither.loc.uIntensity, frame.intensity)
-      gl.uniform1i(dither.loc.uMatrix, frame.matrix)
-      gl.uniform2f(dither.loc.uPointer, frame.pointer[0], frame.pointer[1])
-      gl.uniform1f(dither.loc.uPointerOn, frame.pointer[2])
-      gl.viewport(0, 0, view[0], view[1])
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-      present(hub, target, view[0], view[1])
-      return "ok"
+      gl.useProgram(dither.program);
+      gl.uniform2f(dither.loc.uView, view[0], view[1]);
+      gl.uniform2f(dither.loc.uSize, css[0], css[1]);
+      gl.uniform4fv(dither.loc.uStops, stops);
+      gl.uniform1i(dither.loc.uCount, frame.stops.length);
+      gl.uniform1f(dither.loc.uIntensity, frame.intensity);
+      gl.uniform1i(dither.loc.uMatrix, frame.matrix);
+      gl.uniform2f(dither.loc.uPointer, frame.pointer[0], frame.pointer[1]);
+      gl.uniform1f(dither.loc.uPointerOn, frame.pointer[2]);
+      gl.viewport(0, 0, view[0], view[1]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      present(hub, target, view[0], view[1]);
+      return "ok";
     },
     dispose() {
-      gl.deleteTexture(fieldTexture)
-      gl.deleteTexture(mediaTexture)
-      gl.deleteFramebuffer(framebuffer)
+      gl.deleteTexture(fieldTexture);
+      gl.deleteTexture(mediaTexture);
+      gl.deleteFramebuffer(framebuffer);
     },
-  }
+  };
 }
 
 function createPaletteRenderer(
   hub: Hub,
   target: Target,
   layer: Layer,
-  palette: PalettePattern
+  palette: PalettePattern,
 ): Renderer {
-  const { gl } = hub
-  const oneBit = palette.palette.length === 2 ? "#define ONE_BIT\n" : ""
+  const { gl } = hub;
+  const oneBit = palette.palette.length === 2 ? "#define ONE_BIT\n" : "";
   const entry = program(
     hub,
     layer.key,
     fragment(layer.field, PALETTE_MAIN, oneBit),
     PALETTE_UNIFORMS,
-    { uNoise: 2 }
-  )
-  const colours = new Float32Array(24)
-  let view = [1, 1]
-  let css = [1, 1]
+    { uNoise: 2 },
+  );
+  const colours = new Float32Array(24);
+  let view = [1, 1];
+  let css = [1, 1];
 
   return {
     resize(dotsX, dotsY, cssX, cssY) {
-      view = [dotsX, dotsY]
-      css = [cssX, cssY]
+      view = [dotsX, dotsY];
+      css = [cssX, cssY];
     },
     draw(frame) {
-      const ready = waiting(hub, [entry])
-      if (ready !== "ok") return ready
-      fit(hub, view[0], view[1])
+      const ready = waiting(hub, [entry]);
+      if (ready !== "ok") return ready;
+      fit(hub, view[0], view[1]);
 
-      gl.useProgram(entry.program)
-      bindNoise(hub, palette.seed ?? 11)
+      gl.useProgram(entry.program);
+      bindNoise(hub, palette.seed ?? 11);
       for (const [index, colour] of frame.stops.entries()) {
-        colours.set(colour, index * 4)
+        colours.set(colour, index * 4);
       }
-      setField(gl, entry.loc, view, css, css[0] / view[0], frame)
-      gl.uniform1f(entry.loc.uGain, frame.intensity / PALETTE_INTENSITY)
-      gl.uniform1i(entry.loc.uColours, frame.stops.length)
-      gl.uniform4fv(entry.loc.uPal, colours)
-      gl.uniform1i(entry.loc.uMatrix, frame.matrix)
-      gl.viewport(0, 0, view[0], view[1])
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-      present(hub, target, view[0], view[1])
-      return "ok"
+      setField(gl, entry.loc, view, css, css[0] / view[0], frame);
+      gl.uniform1f(entry.loc.uGain, frame.intensity / PALETTE_INTENSITY);
+      gl.uniform1i(entry.loc.uColours, frame.stops.length);
+      gl.uniform4fv(entry.loc.uPal, colours);
+      gl.uniform1i(entry.loc.uMatrix, frame.matrix);
+      gl.viewport(0, 0, view[0], view[1]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      present(hub, target, view[0], view[1]);
+      return "ok";
     },
-  }
+  };
 }
 
 function layerOf(
   pattern: DitherPattern,
   src: string | undefined,
-  shader: string | undefined
+  shader: string | undefined,
 ): Layer {
   if (src) {
     return {
@@ -1299,7 +1257,7 @@ function layerOf(
       start: 0,
       palette: null,
       media: src,
-    }
+    };
   }
   // The source itself is the key, so each unique shader compiles once.
   if (shader) {
@@ -1309,9 +1267,9 @@ function layerOf(
       start: 0,
       palette: null,
       media: null,
-    }
+    };
   }
-  const spec = PATTERNS[pattern]
+  const spec = PATTERNS[pattern];
   if ("palette" in spec) {
     return {
       key: `palette:${pattern}`,
@@ -1319,7 +1277,7 @@ function layerOf(
       start: PALETTE_START,
       palette: spec,
       media: null,
-    }
+    };
   }
   return {
     key: `field:${pattern}`,
@@ -1327,21 +1285,21 @@ function layerOf(
     start: LIGHT_START,
     palette: null,
     media: null,
-  }
+  };
 }
 
 /** The CSS colours to resolve, dim to bright. */
 function colorStops(
   colors: DitherProps["colors"],
-  palette: PalettePattern | null
+  palette: PalettePattern | null,
 ): readonly string[] {
-  const list = typeof colors === "string" ? [colors] : colors
-  if (!palette) return list?.length ? list : ["currentColor"]
-  if (!list?.length) return palette.palette
-  return list.length === 1 ? ["transparent", list[0]] : list
+  const list = typeof colors === "string" ? [colors] : colors;
+  if (!palette) return list?.length ? list : ["currentColor"];
+  if (!list?.length) return palette.palette;
+  return list.length === 1 ? ["transparent", list[0]] : list;
 }
 
-let probeContext: CanvasRenderingContext2D | null = null
+let probeContext: CanvasRenderingContext2D | null = null;
 
 /**
  * Resolves CSS colours (`var(--x)`, `currentColor`, `oklch()`) in the
@@ -1349,105 +1307,91 @@ let probeContext: CanvasRenderingContext2D | null = null
  * shared 1x1 canvas.
  */
 function resolveColors(host: HTMLElement, values: readonly string[]): Rgba[] {
-  probeContext ??= document
-    .createElement("canvas")
-    .getContext("2d", { willReadFrequently: true })
-  const context = probeContext
-  const probe = document.createElement("span")
-  probe.style.display = "none"
-  host.appendChild(probe)
+  probeContext ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const context = probeContext;
+  const probe = document.createElement("span");
+  probe.style.display = "none";
+  host.appendChild(probe);
   const colors = values.map((value): Rgba => {
-    probe.style.color = ""
-    probe.style.color = value
-    if (!context) return [0.5, 0.5, 0.5, 1]
-    context.clearRect(0, 0, 1, 1)
-    context.fillStyle = "#808080"
-    context.fillStyle = getComputedStyle(probe).color
-    context.fillRect(0, 0, 1, 1)
-    const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data
-    return [r / 255, g / 255, b / 255, a / 255]
-  })
-  probe.remove()
-  return colors
+    probe.style.color = "";
+    probe.style.color = value;
+    if (!context) return [0.5, 0.5, 0.5, 1];
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = "#808080";
+    context.fillStyle = getComputedStyle(probe).color;
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+    return [r / 255, g / 255, b / 255, a / 255];
+  });
+  probe.remove();
+  return colors;
 }
 
 /** Blends premultiplied stops evenly down or up to `count` colours. */
 function resample(stops: Rgba[], count: number): Rgba[] {
-  const last = stops.length - 1
+  const last = stops.length - 1;
   return Array.from({ length: count }, (_, index): Rgba => {
-    const at = (index / Math.max(count - 1, 1)) * last
-    const from = Math.floor(at)
-    const low = stops[from]
-    const high = stops[Math.min(from + 1, last)]
-    const k = at - from
-    const mix = (channel: 0 | 1 | 2 | 3) =>
-      low[channel] + (high[channel] - low[channel]) * k
-    return [mix(0), mix(1), mix(2), mix(3)]
-  })
+    const at = (index / Math.max(count - 1, 1)) * last;
+    const from = Math.floor(at);
+    const low = stops[from];
+    const high = stops[Math.min(from + 1, last)];
+    const k = at - from;
+    const mix = (channel: 0 | 1 | 2 | 3) => low[channel] + (high[channel] - low[channel]) * k;
+    return [mix(0), mix(1), mix(2), mix(3)];
+  });
 }
 
 /** Premultiplied colours, one per palette level or up to `MAX_STOPS`. */
 function resolveStops(
   host: HTMLElement,
   values: readonly string[],
-  palette: PalettePattern | null
+  palette: PalettePattern | null,
 ): Rgba[] {
-  let colors = resolveColors(host, values)
+  let colors = resolveColors(host, values);
   if (!palette && colors.length === 1) {
-    const [r, g, b, a] = colors[0]
-    colors = FADES.map((fade): Rgba => [r, g, b, a * fade])
+    const [r, g, b, a] = colors[0];
+    colors = FADES.map((fade): Rgba => [r, g, b, a * fade]);
   }
-  const premultiplied = colors.map(([r, g, b, a]): Rgba => [
-    r * a,
-    g * a,
-    b * a,
-    a,
-  ])
-  const count = palette
-    ? palette.palette.length
-    : Math.min(premultiplied.length, MAX_STOPS)
-  return resample(premultiplied, count)
+  const premultiplied = colors.map(([r, g, b, a]): Rgba => [r * a, g * a, b * a, a]);
+  const count = palette ? palette.palette.length : Math.min(premultiplied.length, MAX_STOPS);
+  return resample(premultiplied, count);
 }
 
-function loadMedia(
-  src: string,
-  onReady: (media: Media) => void,
-  onError: () => void
-) {
+function loadMedia(src: string, onReady: (media: Media) => void, onError: () => void) {
   if (VIDEO_FILE.test(src)) {
-    const video = document.createElement("video")
-    video.crossOrigin = "anonymous"
-    video.muted = true
-    video.loop = true
-    video.playsInline = true
-    video.preload = "auto"
-    video.addEventListener("loadeddata", () => onReady(video), { once: true })
-    video.addEventListener("error", onError, { once: true })
-    video.src = src
-    return video
+    const video = document.createElement("video");
+    video.crossOrigin = "anonymous";
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    video.addEventListener("loadeddata", () => onReady(video), { once: true });
+    video.addEventListener("error", onError, { once: true });
+    video.src = src;
+    return video;
   }
-  const image = new Image()
-  image.crossOrigin = "anonymous"
-  image.decoding = "async"
-  image.addEventListener("load", () => onReady(image), { once: true })
-  image.addEventListener("error", onError, { once: true })
-  image.src = src
-  return image
+  const image = new Image();
+  image.crossOrigin = "anonymous";
+  image.decoding = "async";
+  image.addEventListener("load", () => onReady(image), { once: true });
+  image.addEventListener("error", onError, { once: true });
+  image.src = src;
+  return image;
 }
 
 const CANVAS_CLASS =
-  "absolute top-0 left-0 opacity-0 transition-opacity duration-700 [image-rendering:pixelated] data-[ready]:opacity-100 motion-reduce:transition-none"
+  "absolute top-0 left-0 opacity-0 transition-opacity duration-700 [image-rendering:pixelated] data-[ready]:opacity-100 motion-reduce:transition-none";
 
-const hubTarget = (hub: Hub): Target => ({ canvas: hub.canvas, ctx: null })
+const hubTarget = (hub: Hub): Target => ({ canvas: hub.canvas, ctx: null });
 
 function copyTarget(): Target | null {
-  const canvas = document.createElement("canvas")
-  const ctx = canvas.getContext("2d")
-  return ctx ? { canvas, ctx } : null
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  return ctx ? { canvas, ctx } : null;
 }
 
 const ease = (from: number, to: number, rate: number, dt: number) =>
-  from + (to - from) * (1 - Math.exp(-rate * dt))
+  from + (to - from) * (1 - Math.exp(-rate * dt));
 
 /**
  * An animated ordered-dither layer. A light pattern, a palette pattern, an
@@ -1470,19 +1414,16 @@ export function Dither({
   ref,
   ...props
 }: DitherProps) {
-  const rootRef = useRef<HTMLDivElement | null>(null)
+  const rootRef = useRef<HTMLDivElement | null>(null);
   // The field only draws while it is near the viewport.
-  const [near, setNear] = useState(false)
-  const [status, setStatus] = useState<Status>("pending")
+  const [near, setNear] = useState(false);
+  const [status, setStatus] = useState<Status>("pending");
   // Bumped when the browser restores a lost WebGL context.
-  const [contextKey, setContextKey] = useState(0)
-  const layer = useMemo(
-    () => layerOf(pattern, src, shader),
-    [pattern, src, shader]
-  )
-  const stops = colorStops(colors, layer.palette)
-  const colorKey = stops.join("|")
-  const dither = matrix ?? layer.palette?.matrix ?? 8
+  const [contextKey, setContextKey] = useState(0);
+  const layer = useMemo(() => layerOf(pattern, src, shader), [pattern, src, shader]);
+  const stops = colorStops(colors, layer.palette);
+  const colorKey = stops.join("|");
+  const dither = matrix ?? layer.palette?.matrix ?? 8;
   // Read every frame, so changing them never rebuilds the GL state.
   const live = useRef({
     stops,
@@ -1491,379 +1432,371 @@ export function Dither({
     speed,
     fps,
     interactive,
-  })
+  });
   useEffect(() => {
-    live.current = { stops, matrix: dither, intensity, speed, fps, interactive }
-  })
-  const repaint = useRef<(() => void) | null>(null)
+    live.current = { stops, matrix: dither, intensity, speed, fps, interactive };
+  });
+  const repaint = useRef<(() => void) | null>(null);
   // Kept across rebuilds, so a field that scrolls back into view resumes.
-  const clock = useRef(0)
-  const shown = useRef(false)
+  const clock = useRef(0);
+  const shown = useRef(false);
 
   const setRoot = useCallback(
     (node: HTMLDivElement | null) => {
-      rootRef.current = node
-      if (typeof ref === "function") ref(node)
-      else if (ref) ref.current = node
+      rootRef.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
     },
-    [ref]
-  )
+    [ref],
+  );
 
   useEffect(() => {
-    const root = rootRef.current
-    if (!root) return
-    const observer = new IntersectionObserver(
-      ([entry]) => setNear(entry.isIntersecting),
-      { rootMargin: "100px" }
-    )
-    observer.observe(root)
-    return () => observer.disconnect()
-  }, [])
+    const root = rootRef.current;
+    if (!root) return;
+    const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), {
+      rootMargin: "100px",
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
-    const root = rootRef.current
-    if (!near || !root) return
+    const root = rootRef.current;
+    if (!near || !root) return;
 
-    const hub = acquireHub()
-    const target = hub && (hub.refs === 1 ? hubTarget(hub) : copyTarget())
+    const hub = acquireHub();
+    const target = hub && (hub.refs === 1 ? hubTarget(hub) : copyTarget());
     if (!hub || !target) {
-      if (hub) releaseHub(hub, null)
+      if (hub) releaseHub(hub, null);
       // Without WebGL the effect falls back to CSS dots once, after mounting.
       // oxlint-disable-next-line react/set-state-in-effect
-      setStatus("dots")
-      return
+      setStatus("dots");
+      return;
     }
-    target.canvas.className = CANVAS_CLASS
+    target.canvas.className = CANVAS_CLASS;
     const renderer = layer.palette
       ? createPaletteRenderer(hub, target, layer, layer.palette)
-      : createFieldRenderer(hub, target, layer)
-    setStatus(shown.current ? "ready" : "pending")
+      : createFieldRenderer(hub, target, layer);
+    setStatus(shown.current ? "ready" : "pending");
     // A field that comes back into view skips the fade-in.
-    if (shown.current) target.canvas.dataset.ready = ""
-    else target.canvas.removeAttribute("data-ready")
-    root.appendChild(target.canvas)
+    if (shown.current) target.canvas.dataset.ready = "";
+    else target.canvas.removeAttribute("data-ready");
+    root.appendChild(target.canvas);
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
-    const pointer = { x: 0, y: 0, clientX: 0, clientY: 0, on: false, hover: 0 }
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const pointer = { x: 0, y: 0, clientX: 0, clientY: 0, on: false, hover: 0 };
     const frameData: Frame = {
       stops: [],
       intensity: live.current.intensity,
       matrix: 8,
       time: 0,
       pointer: [0, 0, 0],
-    }
-    let previous = 0
-    let frame = 0
-    let retry = 0
-    let cssWidth = 0
-    let cssHeight = 0
-    let glowing = false
-    let ready = !layer.media
-    let stopped = false
-    let disposed = false
-    let presented = false
+    };
+    let previous = 0;
+    let frame = 0;
+    let retry = 0;
+    let cssWidth = 0;
+    let cssHeight = 0;
+    let glowing = false;
+    let ready = !layer.media;
+    let stopped = false;
+    let disposed = false;
+    let presented = false;
 
-    const resolve = () => resolveStops(root, live.current.stops, layer.palette)
+    const resolve = () => resolveStops(root, live.current.stops, layer.palette);
 
     const draw = () => {
-      if (!ready || !cssHeight || stopped) return
-      frameData.intensity = live.current.intensity
-      frameData.matrix = live.current.matrix
-      frameData.time = layer.start + clock.current
-      frameData.pointer = [
-        pointer.x / cssWidth,
-        pointer.y / cssHeight,
-        pointer.hover,
-      ]
-      const result = renderer.draw(frameData)
+      if (!ready || !cssHeight || stopped) return;
+      frameData.intensity = live.current.intensity;
+      frameData.matrix = live.current.matrix;
+      frameData.time = layer.start + clock.current;
+      frameData.pointer = [pointer.x / cssWidth, pointer.y / cssHeight, pointer.hover];
+      const result = renderer.draw(frameData);
       if (result === "ok") {
-        target.canvas.dataset.ready = ""
-        if (!presented) setStatus("ready")
-        shown.current = true
-        presented = true
+        target.canvas.dataset.ready = "";
+        if (!presented) setStatus("ready");
+        shown.current = true;
+        presented = true;
       } else if (result === "failed") {
-        stopped = true
-        sync()
-        setStatus("blank")
+        stopped = true;
+        sync();
+        setStatus("blank");
       } else if (!retry) {
         // Still compiling, or the media is not ready. Retry until the first
         // frame lands, even when the loop has nothing to redraw.
         retry = requestAnimationFrame(() => {
-          retry = 0
-          if (!presented) draw()
-        })
+          retry = 0;
+          if (!presented) draw();
+        });
       }
-    }
+    };
 
     const fallBack = () => {
-      stopped = true
-      target.canvas.removeAttribute("data-ready")
-      sync()
-      setStatus("dots")
-    }
+      stopped = true;
+      target.canvas.removeAttribute("data-ready");
+      sync();
+      setStatus("dots");
+    };
 
     const paint = () => {
-      frameData.stops = resolve()
-      draw()
-    }
-    repaint.current = paint
+      frameData.stops = resolve();
+      draw();
+    };
+    repaint.current = paint;
     // Theme changes can arrive in bursts; resolve the colours once a frame.
-    let paintFrame = 0
+    let paintFrame = 0;
     const schedulePaint = () => {
-      cancelAnimationFrame(paintFrame)
-      paintFrame = requestAnimationFrame(paint)
-    }
+      cancelAnimationFrame(paintFrame);
+      paintFrame = requestAnimationFrame(paint);
+    };
 
     // One dot is a whole number of device pixels, so dots stay crisp
     // squares on any screen. The canvas may overhang the root by under a
     // dot; the root clips it. Layout size, so transforms on a parent (an
     // entrance animation, say) do not shrink the grid.
     const resize = () => {
-      const width = root.clientWidth
-      const height = root.clientHeight
-      if (!width || !height) return
-      const dpr = window.devicePixelRatio || 1
-      let devicePerDot = Math.max(1, Math.round(dotSize * dpr))
+      const width = root.clientWidth;
+      const height = root.clientHeight;
+      if (!width || !height) return;
+      const dpr = window.devicePixelRatio || 1;
+      let devicePerDot = Math.max(1, Math.round(dotSize * dpr));
       // Stay inside what the GPU can draw in one go.
       while (
         Math.ceil((width * dpr) / devicePerDot) > hub.maxDots ||
         Math.ceil((height * dpr) / devicePerDot) > hub.maxDots
       ) {
-        devicePerDot += 1
+        devicePerDot += 1;
       }
-      const cssPerDot = devicePerDot / dpr
-      const dotsX = Math.ceil((width * dpr) / devicePerDot)
-      const dotsY = Math.ceil((height * dpr) / devicePerDot)
-      cssWidth = dotsX * cssPerDot
-      cssHeight = dotsY * cssPerDot
-      const { canvas } = target
-      canvas.width = dotsX
-      canvas.height = dotsY
-      canvas.style.width = `${cssWidth}px`
-      canvas.style.height = `${cssHeight}px`
-      renderer.resize(dotsX, dotsY, cssWidth, cssHeight)
-      draw()
-    }
+      const cssPerDot = devicePerDot / dpr;
+      const dotsX = Math.ceil((width * dpr) / devicePerDot);
+      const dotsY = Math.ceil((height * dpr) / devicePerDot);
+      cssWidth = dotsX * cssPerDot;
+      cssHeight = dotsY * cssPerDot;
+      const { canvas } = target;
+      canvas.width = dotsX;
+      canvas.height = dotsY;
+      canvas.style.width = `${cssWidth}px`;
+      canvas.style.height = `${cssHeight}px`;
+      renderer.resize(dotsX, dotsY, cssWidth, cssHeight);
+      draw();
+    };
 
     // Animate only while the tab is visible and motion is allowed.
     // Otherwise hold the last frame.
     const sync = () => {
-      const running =
-        ready && !stopped && !document.hidden && !reducedMotion.matches
+      const running = ready && !stopped && !document.hidden && !reducedMotion.matches;
       if (running && !frame) {
-        previous = 0
-        frame = requestAnimationFrame(tick)
-        video?.play().catch(() => {})
+        previous = 0;
+        frame = requestAnimationFrame(tick);
+        video?.play().catch(() => {});
       } else if (!running && frame) {
-        cancelAnimationFrame(frame)
-        frame = 0
-        video?.pause()
+        cancelAnimationFrame(frame);
+        frame = 0;
+        video?.pause();
       }
-    }
+    };
 
     const tick = (now: number) => {
-      frame = requestAnimationFrame(tick)
-      const { speed, fps, interactive } = live.current
-      if (previous && now - previous < 1000 / Math.max(fps, 1) - 2) return
+      frame = requestAnimationFrame(tick);
+      const { speed, fps, interactive } = live.current;
+      if (previous && now - previous < 1000 / Math.max(fps, 1) - 2) return;
       // Real time since the last drawn frame, so a low fps keeps the same
       // speed. The clock restarts on resume, and a stalled main thread
       // cannot jump the field by more than 2 s.
-      const dt = previous ? Math.min((now - previous) / 1000, 2) : 0
-      previous = now
-      clock.current += dt * speed
+      const dt = previous ? Math.min((now - previous) / 1000, 2) : 0;
+      previous = now;
+      clock.current += dt * speed;
 
-      let inside = false
+      let inside = false;
       if (interactive && pointer.on) {
-        const box = root.getBoundingClientRect()
-        const left = box.left + root.clientLeft
-        const top = box.top + root.clientTop
+        const box = root.getBoundingClientRect();
+        const left = box.left + root.clientLeft;
+        const top = box.top + root.clientTop;
         inside =
           pointer.clientX >= box.left &&
           pointer.clientX <= box.right &&
           pointer.clientY >= box.top &&
-          pointer.clientY <= box.bottom
-        const x = pointer.clientX - left
-        const y = top + cssHeight - pointer.clientY
+          pointer.clientY <= box.bottom;
+        const x = pointer.clientX - left;
+        const y = top + cssHeight - pointer.clientY;
         // Away from the field the glow is off, so the spot can jump to the
         // pointer and meet it when it arrives.
-        const track = inside || pointer.hover > 0.002
-        pointer.x = track ? ease(pointer.x, x, POINTER_EASE, dt) : x
-        pointer.y = track ? ease(pointer.y, y, POINTER_EASE, dt) : y
+        const track = inside || pointer.hover > 0.002;
+        pointer.x = track ? ease(pointer.x, x, POINTER_EASE, dt) : x;
+        pointer.y = track ? ease(pointer.y, y, POINTER_EASE, dt) : y;
       }
-      const fading = pointer.hover > 0.002
-      pointer.hover = ease(pointer.hover, inside ? 1 : 0, 4, dt)
-      if (!inside && !fading) pointer.hover = 0
+      const fading = pointer.hover > 0.002;
+      pointer.hover = ease(pointer.hover, inside ? 1 : 0, 4, dt);
+      if (!inside && !fading) pointer.hover = 0;
       // A still image or a held frame only redraws while the glow moves.
-      const animated = Boolean(video) || (!layer.media && speed !== 0)
-      const moving = inside || fading || glowing
-      glowing = inside || fading
-      if (animated || moving) draw()
-    }
+      const animated = Boolean(video) || (!layer.media && speed !== 0);
+      const moving = inside || fading || glowing;
+      glowing = inside || fading;
+      if (animated || moving) draw();
+    };
 
     const media = layer.media
       ? loadMedia(
           layer.media,
           (source) => {
-            if (disposed) return
-            renderer.setMedia?.(source)
-            ready = true
-            draw()
-            sync()
+            if (disposed) return;
+            renderer.setMedia?.(source);
+            ready = true;
+            draw();
+            sync();
           },
           () => {
-            if (!disposed) fallBack()
-          }
+            if (!disposed) fallBack();
+          },
         )
-      : null
-    const video = media instanceof HTMLVideoElement ? media : null
+      : null;
+    const video = media instanceof HTMLVideoElement ? media : null;
 
     const onPointer = (event: PointerEvent) => {
       // A finger only counts while it is down. Hover events from a lifted
       // finger would leave the glow stuck where it last tapped.
-      if (event.pointerType === "touch" && event.buttons === 0) return
+      if (event.pointerType === "touch" && event.buttons === 0) return;
       if (!pointer.on) {
-        const box = root.getBoundingClientRect()
-        pointer.x = event.clientX - box.left - root.clientLeft
-        pointer.y = box.top + root.clientTop + cssHeight - event.clientY
+        const box = root.getBoundingClientRect();
+        pointer.x = event.clientX - box.left - root.clientLeft;
+        pointer.y = box.top + root.clientTop + cssHeight - event.clientY;
       }
-      pointer.clientX = event.clientX
-      pointer.clientY = event.clientY
-      pointer.on = true
-    }
+      pointer.clientX = event.clientX;
+      pointer.clientY = event.clientY;
+      pointer.on = true;
+    };
     const onLeave = () => {
-      pointer.on = false
-    }
+      pointer.on = false;
+    };
     // Lifting the finger, or the browser taking over the touch to scroll,
     // fades the glow out. The listeners are passive, so scrolling is never
     // blocked.
     const onTouchEnd = (event: PointerEvent) => {
-      if (event.pointerType === "touch") pointer.on = false
-    }
+      if (event.pointerType === "touch") pointer.on = false;
+    };
 
     // A move to a screen with another pixel ratio changes the dot size
     // without resizing the element.
-    let ratioQuery: MediaQueryList | null = null
+    let ratioQuery: MediaQueryList | null = null;
     const watchRatio = () => {
-      ratioQuery?.removeEventListener("change", onRatio)
-      ratioQuery = window.matchMedia(
-        `(resolution: ${window.devicePixelRatio}dppx)`
-      )
-      ratioQuery.addEventListener("change", onRatio)
-    }
+      ratioQuery?.removeEventListener("change", onRatio);
+      ratioQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+      ratioQuery.addEventListener("change", onRatio);
+    };
     const onRatio = () => {
-      resize()
-      watchRatio()
-    }
+      resize();
+      watchRatio();
+    };
 
     // A lost context shows the CSS dots until the browser gives it back.
     const onHub = (event: "lost" | "restored") => {
-      if (event === "restored") setContextKey((key) => key + 1)
-      else fallBack()
-    }
-    hub.listeners.add(onHub)
+      if (event === "restored") setContextKey((key) => key + 1);
+      else fallBack();
+    };
+    hub.listeners.add(onHub);
 
     // The hub canvas changes hands as fields come and go. One field shows it
     // directly. Two or more each copy their rectangle into a canvas of their own.
     const member: Member = {
       detach: () => {
-        hub.owner = null
-        const own = copyTarget()
+        hub.owner = null;
+        const own = copyTarget();
         if (!own) {
-          fallBack()
-          return
+          fallBack();
+          return;
         }
-        const { canvas } = target
-        own.canvas.className = canvas.className
-        own.canvas.style.cssText = canvas.style.cssText
-        own.canvas.width = canvas.width
-        own.canvas.height = canvas.height
-        if (canvas.dataset.ready !== undefined) own.canvas.dataset.ready = ""
-        canvas.replaceWith(own.canvas)
-        target.canvas = own.canvas
-        target.ctx = own.ctx
-        draw()
+        const { canvas } = target;
+        own.canvas.className = canvas.className;
+        own.canvas.style.cssText = canvas.style.cssText;
+        own.canvas.width = canvas.width;
+        own.canvas.height = canvas.height;
+        if (canvas.dataset.ready !== undefined) own.canvas.dataset.ready = "";
+        canvas.replaceWith(own.canvas);
+        target.canvas = own.canvas;
+        target.ctx = own.ctx;
+        draw();
       },
       attach: () => {
-        if (stopped || !target.ctx) return
-        const copy = target.canvas
-        const { canvas } = hub
-        canvas.className = copy.className
-        if (copy.dataset.ready !== undefined) canvas.dataset.ready = ""
-        else canvas.removeAttribute("data-ready")
-        copy.replaceWith(canvas)
-        target.canvas = canvas
-        target.ctx = null
-        hub.owner = member
-        resize()
+        if (stopped || !target.ctx) return;
+        const copy = target.canvas;
+        const { canvas } = hub;
+        canvas.className = copy.className;
+        if (copy.dataset.ready !== undefined) canvas.dataset.ready = "";
+        else canvas.removeAttribute("data-ready");
+        copy.replaceWith(canvas);
+        target.canvas = canvas;
+        target.ctx = null;
+        hub.owner = member;
+        resize();
       },
-    }
-    hub.members.add(member)
-    if (!target.ctx) hub.owner = member
+    };
+    hub.members.add(member);
+    if (!target.ctx) hub.owner = member;
 
-    const resizeObserver = new ResizeObserver(resize)
+    const resizeObserver = new ResizeObserver(resize);
     // Theme switches usually toggle a class or attribute on <html>.
-    const themeObserver = new MutationObserver(schedulePaint)
-    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)")
+    const themeObserver = new MutationObserver(schedulePaint);
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
-    frameData.stops = resolve()
-    resize()
-    sync()
-    watchRatio()
-    resizeObserver.observe(root)
+    frameData.stops = resolve();
+    resize();
+    sync();
+    watchRatio();
+    resizeObserver.observe(root);
     themeObserver.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["class", "data-theme"],
-    })
+    });
     // The root's own class or style can change `currentColor` or a CSS
     // variable in the colours, for example text-red-500 to text-blue-500.
     themeObserver.observe(root, {
       attributes: true,
       attributeFilter: ["class", "style"],
-    })
-    darkQuery.addEventListener("change", schedulePaint)
-    reducedMotion.addEventListener("change", sync)
-    document.addEventListener("visibilitychange", sync)
-    window.addEventListener("pointerdown", onPointer, { passive: true })
-    window.addEventListener("pointermove", onPointer, { passive: true })
-    window.addEventListener("pointerup", onTouchEnd, { passive: true })
-    window.addEventListener("pointercancel", onTouchEnd, { passive: true })
-    document.documentElement.addEventListener("pointerleave", onLeave)
+    });
+    darkQuery.addEventListener("change", schedulePaint);
+    reducedMotion.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("pointerdown", onPointer, { passive: true });
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("pointerup", onTouchEnd, { passive: true });
+    window.addEventListener("pointercancel", onTouchEnd, { passive: true });
+    document.documentElement.addEventListener("pointerleave", onLeave);
 
     return () => {
-      disposed = true
-      cancelAnimationFrame(frame)
-      cancelAnimationFrame(retry)
-      cancelAnimationFrame(paintFrame)
-      repaint.current = null
-      resizeObserver.disconnect()
-      themeObserver.disconnect()
-      ratioQuery?.removeEventListener("change", onRatio)
-      darkQuery.removeEventListener("change", schedulePaint)
-      reducedMotion.removeEventListener("change", sync)
-      document.removeEventListener("visibilitychange", sync)
-      window.removeEventListener("pointerdown", onPointer)
-      window.removeEventListener("pointermove", onPointer)
-      window.removeEventListener("pointerup", onTouchEnd)
-      window.removeEventListener("pointercancel", onTouchEnd)
-      document.documentElement.removeEventListener("pointerleave", onLeave)
-      hub.listeners.delete(onHub)
+      disposed = true;
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(retry);
+      cancelAnimationFrame(paintFrame);
+      repaint.current = null;
+      resizeObserver.disconnect();
+      themeObserver.disconnect();
+      ratioQuery?.removeEventListener("change", onRatio);
+      darkQuery.removeEventListener("change", schedulePaint);
+      reducedMotion.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("pointerup", onTouchEnd);
+      window.removeEventListener("pointercancel", onTouchEnd);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+      hub.listeners.delete(onHub);
       if (video) {
-        video.pause()
-        video.removeAttribute("src")
-        video.load()
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
       } else {
-        media?.removeAttribute("src")
+        media?.removeAttribute("src");
       }
-      renderer.dispose?.()
-      if (hub.owner === member) hub.owner = null
-      releaseHub(hub, member)
-      target.canvas.remove()
-    }
-  }, [near, layer, dotSize, contextKey])
+      renderer.dispose?.();
+      if (hub.owner === member) hub.owner = null;
+      releaseHub(hub, member);
+      target.canvas.remove();
+    };
+  }, [near, layer, dotSize, contextKey]);
 
   useEffect(() => {
-    repaint.current?.()
-  }, [colorKey, intensity, dither])
+    repaint.current?.();
+  }, [colorKey, intensity, dither]);
 
   const fallbackStyle: CSSProperties = layer.palette
     ? {
@@ -1875,12 +1808,10 @@ export function Dither({
     : {
         backgroundImage: `radial-gradient(${stops.at(-1)} 0.6px, transparent 0.9px)`,
         backgroundSize: `${3 * dotSize}px ${3 * dotSize}px`,
-        maskImage:
-          "radial-gradient(ellipse at 50% 70%, black, transparent 75%)",
-        WebkitMaskImage:
-          "radial-gradient(ellipse at 50% 70%, black, transparent 75%)",
+        maskImage: "radial-gradient(ellipse at 50% 70%, black, transparent 75%)",
+        WebkitMaskImage: "radial-gradient(ellipse at 50% 70%, black, transparent 75%)",
         opacity: Math.min(1, intensity),
-      }
+      };
 
   return (
     <div
@@ -1890,10 +1821,10 @@ export function Dither({
       aria-hidden="true"
       className={cn(
         "pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]",
-        className
+        className,
       )}
       style={status === "dots" ? { ...style, ...fallbackStyle } : style}
       {...props}
     />
-  )
+  );
 }

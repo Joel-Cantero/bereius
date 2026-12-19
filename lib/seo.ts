@@ -29,11 +29,7 @@ export function localizedPath(locale: AppLocale, pathname: PublicPath) {
   return pathname === "/" ? prefix || "/" : `${prefix}${pathname}`;
 }
 
-export function localizedUrl(
-  origin: string,
-  locale: AppLocale,
-  pathname: PublicPath,
-) {
+export function localizedUrl(origin: string, locale: AppLocale, pathname: PublicPath) {
   return new URL(localizedPath(locale, pathname), origin).toString();
 }
 

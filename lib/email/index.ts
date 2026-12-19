@@ -11,12 +11,7 @@ import {
   type TransactionalEmail,
   type TransactionalEmailProvider,
 } from "@/lib/email/types";
-import {
-  getEnv,
-  type BrevoMailConfig,
-  type MailConfig,
-  type MailjetMailConfig,
-} from "@/lib/env";
+import { getEnv, type BrevoMailConfig, type MailConfig, type MailjetMailConfig } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { createRequestId } from "@/lib/request-context";
 
@@ -43,10 +38,7 @@ export async function sendTransactionalEmail(
   input: TransactionalEmail,
   config: MailConfig = getEnv().MAIL,
   client: ProviderHttpClient = nativeProviderHttpClient,
-  {
-    correlationId,
-    logAttempt = true,
-  }: { correlationId?: string; logAttempt?: boolean } = {},
+  { correlationId, logAttempt = true }: { correlationId?: string; logAttempt?: boolean } = {},
 ) {
   const message = validateTransactionalEmail(input);
   let attempt: ProviderAttemptMetadata | null = null;
@@ -64,8 +56,7 @@ export async function sendTransactionalEmail(
         ? correlationId
         : createRequestId();
     const safeProviderMessageId =
-      result.providerMessageId &&
-      /^[A-Za-z0-9._:-]{1,128}$/.test(result.providerMessageId)
+      result.providerMessageId && /^[A-Za-z0-9._:-]{1,128}$/.test(result.providerMessageId)
         ? result.providerMessageId
         : null;
     logger.info(

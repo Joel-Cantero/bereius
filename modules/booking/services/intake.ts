@@ -60,10 +60,7 @@ async function advanceCursor(entryId: string, createdAt: Date): Promise<string> 
         });
         return entryId;
       } catch (error) {
-        if (
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === "P2002"
-        ) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
           continue;
         }
         throw error;
@@ -73,15 +70,11 @@ async function advanceCursor(entryId: string, createdAt: Date): Promise<string> 
     const lastEntryId =
       compareEntryIds(entryId, current.lastEntryId) > 0 ? entryId : current.lastEntryId;
     const lastEntryCreatedAt =
-      current.lastEntryCreatedAt &&
-      current.lastEntryCreatedAt.getTime() >= createdAt.getTime()
+      current.lastEntryCreatedAt && current.lastEntryCreatedAt.getTime() >= createdAt.getTime()
         ? current.lastEntryCreatedAt
         : createdAt;
 
-    if (
-      lastEntryId === current.lastEntryId &&
-      lastEntryCreatedAt === current.lastEntryCreatedAt
-    ) {
+    if (lastEntryId === current.lastEntryId && lastEntryCreatedAt === current.lastEntryCreatedAt) {
       return lastEntryId;
     }
 
@@ -149,10 +142,7 @@ async function persistSubmission(submission: BookingSubmission): Promise<boolean
     return true;
   } catch (error) {
     // Entry id plus creation time is the idempotency key: a re-read is not a failure.
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return false;
     }
     throw error;
@@ -171,12 +161,8 @@ export interface RunIntakeOptions {
  * so an interrupted batch resumes exactly where it stopped instead of skipping
  * the remainder.
  */
-export async function runIntake(
-  options: RunIntakeOptions = {},
-): Promise<IntakeSummary> {
-  const configured = options.client
-    ? null
-    : await resolveIntegration("GRAVITY_FORMS");
+export async function runIntake(options: RunIntakeOptions = {}): Promise<IntakeSummary> {
+  const configured = options.client ? null : await resolveIntegration("GRAVITY_FORMS");
   const client =
     options.client ??
     createGravityFormsClient({
@@ -227,16 +213,10 @@ export async function runIntake(
       summary.skipped += 1;
     }
 
-    summary.cursor = await advanceCursor(
-      entry.id,
-      parseGravityFormsTimestamp(entry.date_created),
-    );
+    summary.cursor = await advanceCursor(entry.id, parseGravityFormsTimestamp(entry.date_created));
   }
 
-  logger.info(
-    { event: "booking_intake_batch", ...summary },
-    "booking intake batch completed",
-  );
+  logger.info({ event: "booking_intake_batch", ...summary }, "booking intake batch completed");
 
   return summary;
 }

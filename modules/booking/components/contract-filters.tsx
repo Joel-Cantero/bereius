@@ -8,13 +8,7 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 /** Long enough to not navigate on every keystroke, short enough to feel live. */
 const SEARCH_DEBOUNCE_MS = 300;
 
-export function ContractFilters({
-  search,
-  link,
-}: {
-  search: string;
-  link: string | undefined;
-}) {
+export function ContractFilters({ search, link }: { search: string; link: string | undefined }) {
   const t = useTranslations("Contracts");
   const router = useRouter();
   const pathname = usePathname();

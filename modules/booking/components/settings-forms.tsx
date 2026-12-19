@@ -4,16 +4,10 @@ import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 
 import type { SettingsActionState } from "@/modules/booking/actions/settings";
-import {
-  GRAVITY_FORM_FIELD_KEYS,
-  STORED_SECRET_PLACEHOLDER,
-} from "@/modules/booking/schema";
+import { GRAVITY_FORM_FIELD_KEYS, STORED_SECRET_PLACEHOLDER } from "@/modules/booking/schema";
 
 /** Mirrors the Prisma enum: a client module must not import from the server. */
-type IntegrationProvider =
-  | "HOLDED"
-  | "GRAVITY_FORMS"
-  | "BOOKING_MAIL";
+type IntegrationProvider = "HOLDED" | "GRAVITY_FORMS" | "BOOKING_MAIL";
 
 export interface CatalogueOption {
   id: string;
@@ -164,9 +158,7 @@ function Choice({
           {hint}
         </p>
       ) : null}
-      {keepsCurrentValue ? (
-        <input type="hidden" name={name} value={defaultValue} />
-      ) : null}
+      {keepsCurrentValue ? <input type="hidden" name={name} value={defaultValue} /> : null}
     </div>
   );
 }
@@ -218,8 +210,7 @@ export function HoldedSettingsForm({
     ? (config.negotiatedTaxIds as string[])
     : [];
   const unavailableLabel = t("holded.catalogueEmpty");
-  const notice =
-    catalogues.status === "ok" ? null : t(`holded.catalogue.${catalogues.status}`);
+  const notice = catalogues.status === "ok" ? null : t(`holded.catalogue.${catalogues.status}`);
 
   return (
     <section aria-labelledby="holded-heading" className="flex flex-col gap-3">

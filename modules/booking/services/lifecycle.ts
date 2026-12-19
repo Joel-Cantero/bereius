@@ -18,18 +18,11 @@ const ALLOWED_TRANSITIONS: Readonly<Record<BookingState, readonly BookingState[]
 };
 
 /** Transitions a person must justify, because they end or undo a commitment. */
-const REASON_REQUIRED: ReadonlySet<BookingState> = new Set<BookingState>([
-  "REJECTED",
-  "CANCELLED",
-]);
+const REASON_REQUIRED: ReadonlySet<BookingState> = new Set<BookingState>(["REJECTED", "CANCELLED"]);
 
 export class BookingTransitionError extends Error {
   constructor(
-    readonly code:
-      | "unknown_booking"
-      | "illegal_transition"
-      | "reason_required"
-      | "state_changed",
+    readonly code: "unknown_booking" | "illegal_transition" | "reason_required" | "state_changed",
     message: string,
   ) {
     super(message);
@@ -69,9 +62,7 @@ export interface TransitionResult {
 }
 
 /** The client Prisma hands to a `$transaction` callback. */
-export type BookingTransactionClient = Parameters<
-  Parameters<typeof db.$transaction>[0]
->[0];
+export type BookingTransactionClient = Parameters<Parameters<typeof db.$transaction>[0]>[0];
 
 /**
  * Moves a booking and records why, atomically. The audit row and the state
@@ -100,7 +91,11 @@ export async function transitionBooking(
       where: { bookingRequestId: command.bookingRequestId },
       select: { id: true, status: true },
     });
-    if (operation && operation.status !== "COMPLETED" && operation.id !== command.paymentOperationId) {
+    if (
+      operation &&
+      operation.status !== "COMPLETED" &&
+      operation.id !== command.paymentOperationId
+    ) {
       throw new BookingTransitionError("state_changed", "A bank payment is being processed");
     }
     const booking = await tx.bookingRequest.findUnique({
@@ -109,10 +104,7 @@ export async function transitionBooking(
     });
 
     if (!booking) {
-      throw new BookingTransitionError(
-        "unknown_booking",
-        "Booking request not found",
-      );
+      throw new BookingTransitionError("unknown_booking", "Booking request not found");
     }
 
     if (command.expectedFrom !== undefined && booking.state !== command.expectedFrom) {
@@ -133,10 +125,16 @@ export async function transitionBooking(
     // than silently overwriting.
     const updated = await tx.bookingRequest.updateMany({
       where: {
-        id: booking.id, state: booking.state,
-        ...(command.paymentOperationId ? {} : {
-          OR: [{ bankPaymentOperation: null }, { bankPaymentOperation: { status: "COMPLETED" } }],
-        }),
+        id: booking.id,
+        state: booking.state,
+        ...(command.paymentOperationId
+          ? {}
+          : {
+              OR: [
+                { bankPaymentOperation: null },
+                { bankPaymentOperation: { status: "COMPLETED" } },
+              ],
+            }),
       },
       data: {
         state: command.to,

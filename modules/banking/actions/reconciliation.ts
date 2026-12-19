@@ -6,10 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { logger } from "@/lib/logger";
-import {
-  BankingAuthorizationError,
-  requireBankingActor,
-} from "@/modules/banking/authorization";
+import { BankingAuthorizationError, requireBankingActor } from "@/modules/banking/authorization";
 import {
   bookingPaymentCandidateActionInputSchema,
   proposalActionInputSchema,
@@ -32,22 +29,35 @@ import { listMovementBookingCandidates } from "@/modules/banking/services/querie
 
 export type { ReconciliationActionState } from "@/modules/banking/types";
 
-export async function movementBookingCandidatesAction(input: unknown): Promise<MovementCandidatesResult> {
+export async function movementBookingCandidatesAction(
+  input: unknown,
+): Promise<MovementCandidatesResult> {
   try {
     await requireBankingActor();
-    const parsed = z.object({
-      movementId: z.string().min(1).max(191),
-      page: z.number().int().min(1).max(10_000),
-    }).strict().safeParse(input);
+    const parsed = z
+      .object({
+        movementId: z.string().min(1).max(191),
+        page: z.number().int().min(1).max(10_000),
+      })
+      .strict()
+      .safeParse(input);
     if (!parsed.success) {
       logger.warn({ event: "bank_candidates_invalid" }, "Invalid candidate query");
       return { status: "error", reason: "unavailable" };
     }
     return await listMovementBookingCandidates(parsed.data.movementId, parsed.data.page);
   } catch (error) {
-    logger.warn({ event: "bank_candidates_failed",
-      reason: error instanceof BankingAuthorizationError ? error.code : "unavailable" }, "Candidate query failed");
-    return { status: "error", reason: error instanceof BankingAuthorizationError ? "forbidden" : "unavailable" };
+    logger.warn(
+      {
+        event: "bank_candidates_failed",
+        reason: error instanceof BankingAuthorizationError ? error.code : "unavailable",
+      },
+      "Candidate query failed",
+    );
+    return {
+      status: "error",
+      reason: error instanceof BankingAuthorizationError ? "forbidden" : "unavailable",
+    };
   }
 }
 
@@ -61,7 +71,10 @@ function errorState(error: unknown): ReconciliationActionState {
   return { status: "error", reason: "unknown" };
 }
 
-function paymentOutcomeState(bookingRequestId: string, outcome: BankPaymentOutcome): ReconciliationActionState {
+function paymentOutcomeState(
+  bookingRequestId: string,
+  outcome: BankPaymentOutcome,
+): ReconciliationActionState {
   revalidatePath("/bank-movements");
   revalidatePath("/[locale]/(console)/bookings", "page");
   revalidatePath("/[locale]/(console)/bookings/[id]", "page");
@@ -97,7 +110,10 @@ export async function confirmBookingPaymentCandidateAction(
       ...parsed.data,
       actorUserId: actor.userId,
     });
-    return paymentOutcomeState(result.bookingRequestId, await processBankPaymentNow(result.operationId));
+    return paymentOutcomeState(
+      result.bookingRequestId,
+      await processBankPaymentNow(result.operationId),
+    );
   } catch (error) {
     const state = errorState(error);
     logger.warn(
@@ -155,7 +171,10 @@ export async function confirmReconciliationProposalAction(
       proposalId: parsed.data.proposalId,
       actorUserId: actor.userId,
     });
-    return paymentOutcomeState(result.bookingRequestId, await processBankPaymentNow(result.operationId));
+    return paymentOutcomeState(
+      result.bookingRequestId,
+      await processBankPaymentNow(result.operationId),
+    );
   } catch (error) {
     const state = errorState(error);
     logger.warn(
@@ -204,7 +223,8 @@ export async function resumeBankPaymentAction(
   void _previous;
   try {
     await requireBankingActor();
-    const parsed = z.object({ bookingRequestId: z.string().min(1).max(191) })
+    const parsed = z
+      .object({ bookingRequestId: z.string().min(1).max(191) })
       .safeParse({ bookingRequestId: formData.get("bookingRequestId") });
     if (!parsed.success) return { status: "error", reason: "invalid" };
 

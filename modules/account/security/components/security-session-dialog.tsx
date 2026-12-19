@@ -118,10 +118,7 @@ function replacePlaceholder(template: string, name: string, value: string) {
   return template.replace(`{${name}}`, value);
 }
 
-export function formatSecuritySessionDate(
-  locale: AccountLocale,
-  value: string,
-) {
+export function formatSecuritySessionDate(locale: AccountLocale, value: string) {
   return new Intl.DateTimeFormat(locale, {
     year: "numeric",
     month: "short",
@@ -169,9 +166,7 @@ async function getDefaultCsrfToken() {
     credentials: "same-origin",
     cache: "no-store",
   });
-  const payload = (await response.json().catch(() => null)) as
-    | { csrfToken?: unknown }
-    | null;
+  const payload = (await response.json().catch(() => null)) as { csrfToken?: unknown } | null;
   if (!response.ok || typeof payload?.csrfToken !== "string" || !payload.csrfToken) {
     throw new Error("missing CSRF token");
   }
@@ -186,23 +181,21 @@ async function defaultRevocationClient(
       ? "/api/account/security/sessions/revoke-others"
       : "/api/account/security/sessions/revoke";
   const response = await fetch(endpoint, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(request),
-    });
-  const payload = (await response.json().catch(() => null)) as
-    | { status?: unknown; redirectTo?: unknown }
-    | null;
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+  const payload = (await response.json().catch(() => null)) as {
+    status?: unknown;
+    redirectTo?: unknown;
+  } | null;
 
   if (payload?.status === "completed") return { status: "completed" };
   if (payload?.status === "reauthentication_required") {
     return { status: "reauthentication_required" };
   }
-  if (
-    payload?.status === "unauthenticated" &&
-    typeof payload.redirectTo === "string"
-  ) {
+  if (payload?.status === "unauthenticated" && typeof payload.redirectTo === "string") {
     return { status: "unauthenticated", redirectTo: payload.redirectTo };
   }
   return { status: "revocation_failed" };
@@ -217,9 +210,7 @@ async function defaultReauthenticationClient(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(request),
   });
-  const payload = (await response.json().catch(() => null)) as
-    | { status?: unknown }
-    | null;
+  const payload = (await response.json().catch(() => null)) as { status?: unknown } | null;
 
   if (response.status === 202 && payload?.status === "sent") {
     return { status: "sent" };
@@ -279,13 +270,11 @@ export function SecuritySessionDialog({
     return triggerRef.current;
   }
 
-  useEffect(
-    () => () => {
-      if (focusListHeadingOnCloseRef.current) {
-        document.getElementById("active-sessions-heading")?.focus();
-      }
-    },
-  );
+  useEffect(() => () => {
+    if (focusListHeadingOnCloseRef.current) {
+      document.getElementById("active-sessions-heading")?.focus();
+    }
+  });
 
   useEffect(() => {
     if (
@@ -344,8 +333,7 @@ export function SecuritySessionDialog({
         return;
       }
 
-      focusListHeadingOnCloseRef.current =
-        result.status === "completed" && !bulk;
+      focusListHeadingOnCloseRef.current = result.status === "completed" && !bulk;
       const refreshed = await refreshAfterAttempt();
       if (!refreshed) {
         focusListHeadingOnCloseRef.current = false;
@@ -410,8 +398,7 @@ export function SecuritySessionDialog({
     state === "reauthentication_rate_limited" ||
     state === "reauthentication_error";
   const reauthenticationError =
-    state === "reauthentication_rate_limited" ||
-    state === "reauthentication_error";
+    state === "reauthentication_rate_limited" || state === "reauthentication_error";
   const revocationError = state === "revocation_error";
   const refreshError = state === "refresh_error";
   const showRevocationAction =
@@ -426,11 +413,7 @@ export function SecuritySessionDialog({
     reauthenticationError;
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      disablePointerDismissal={pending}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange} disablePointerDismissal={pending}>
       <DialogTrigger
         render={
           <Button
@@ -457,25 +440,14 @@ export function SecuritySessionDialog({
               ? messages.reauthenticationTitle
               : bulk
                 ? messages.bulk.title
-                : replacePlaceholder(
-                  messages.title,
-                  "number",
-                  String(session.ordinal),
-                )}
+                : replacePlaceholder(messages.title, "number", String(session.ordinal))}
           </DialogTitle>
           {state === "reauthentication_required" ? (
-            <DialogDescription
-              ref={alertRef}
-              role="alert"
-              tabIndex={-1}
-              className="outline-none"
-            >
+            <DialogDescription ref={alertRef} role="alert" tabIndex={-1} className="outline-none">
               {messages.reauthenticationDescription}
             </DialogDescription>
           ) : reauthentication ? (
-            <DialogDescription>
-              {messages.reauthenticationDescription}
-            </DialogDescription>
+            <DialogDescription>{messages.reauthenticationDescription}</DialogDescription>
           ) : (
             <DialogDescription>
               {bulk ? messages.bulk.description : messages.description}
@@ -528,9 +500,7 @@ export function SecuritySessionDialog({
                   tabIndex={-1}
                   className="text-sm text-destructive outline-none"
                 >
-                  {refreshError
-                    ? messages.refreshFailed
-                    : messages.revocationFailed}
+                  {refreshError ? messages.refreshFailed : messages.revocationFailed}
                 </p>
               ) : pending ? (
                 <p
@@ -596,9 +566,7 @@ export function SecuritySessionDialog({
             disabled={pending}
             onClick={() => onOpenChange(false)}
           >
-            {state === "reauthentication_sent" || refreshError
-              ? messages.close
-              : messages.cancel}
+            {state === "reauthentication_sent" || refreshError ? messages.close : messages.cancel}
           </Button>
           {showRevocationAction ? (
             <Button

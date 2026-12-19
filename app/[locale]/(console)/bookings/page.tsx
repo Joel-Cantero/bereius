@@ -89,9 +89,7 @@ function SortableHead({
   const Icon = !active ? ChevronsUpDown : direction === "asc" ? ArrowUp : ArrowDown;
 
   return (
-    <TableHead
-      aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}
-    >
+    <TableHead aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}>
       <Link
         href={`?${params.toString()}`}
         className="inline-flex items-center gap-1 outline-none hover:underline focus-visible:underline"
@@ -111,9 +109,7 @@ export default async function BookingsPage({ params, searchParams }: BookingsPag
     await requireBookingActor();
   } catch (error) {
     if (error instanceof AuthorizationError) {
-      redirect(
-        `${getLoginPathForLocale(locale)}?callbackUrl=${encodeURIComponent("/bookings")}`,
-      );
+      redirect(`${getLoginPathForLocale(locale)}?callbackUrl=${encodeURIComponent("/bookings")}`);
     }
     throw error;
   }
@@ -176,11 +172,7 @@ export default async function BookingsPage({ params, searchParams }: BookingsPag
         })}
       </nav>
 
-      <QueueFilters
-        states={BOOKING_STATES}
-        search={filters.q ?? ""}
-        state={filters.state}
-      />
+      <QueueFilters states={BOOKING_STATES} search={filters.q ?? ""} state={filters.state} />
 
       {/* Filtering happens as the operator types, so the count is announced. */}
       <p role="status" className="text-sm text-muted-foreground">
@@ -190,9 +182,7 @@ export default async function BookingsPage({ params, searchParams }: BookingsPag
       {bookings.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {/* An empty queue and a filter that matches nothing need different advice. */}
-          {isBookingState(query.state) || query.q
-            ? t("queue.empty")
-            : t("queue.noneYet")}
+          {isBookingState(query.state) || query.q ? t("queue.empty") : t("queue.noneYet")}
         </p>
       ) : (
         <div className="overflow-hidden rounded-md border">
@@ -240,14 +230,11 @@ export default async function BookingsPage({ params, searchParams }: BookingsPag
                     >
                       {booking.customerName}
                     </Link>
-                    <span className="block text-xs text-muted-foreground">
-                      {booking.taxId}
-                    </span>
+                    <span className="block text-xs text-muted-foreground">{booking.taxId}</span>
                   </TableCell>
                   <TableCell>{dateFormat.format(booking.submittedAt)}</TableCell>
                   <TableCell className="whitespace-normal">
-                    {dateFormat.format(booking.startDate)} –{" "}
-                    {dateFormat.format(booking.endDate)}
+                    {dateFormat.format(booking.startDate)} – {dateFormat.format(booking.endDate)}
                   </TableCell>
                   <TableCell className="whitespace-normal">
                     {t("queue.people", { count: booking.headcount })}
@@ -256,10 +243,7 @@ export default async function BookingsPage({ params, searchParams }: BookingsPag
                     </span>
                   </TableCell>
                   <TableCell>
-                    <BookingStateBadge
-                      state={booking.state}
-                      label={t(`states.${booking.state}`)}
-                    />
+                    <BookingStateBadge state={booking.state} label={t(`states.${booking.state}`)} />
                   </TableCell>
                 </TableRow>
               ))}

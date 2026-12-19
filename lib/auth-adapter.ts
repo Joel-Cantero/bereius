@@ -2,11 +2,7 @@ import "server-only";
 
 import type { Adapter } from "next-auth/adapters";
 
-import {
-  Prisma,
-  UserStatus,
-  VerificationPurpose,
-} from "@/generated/prisma/client";
+import { Prisma, UserStatus, VerificationPurpose } from "@/generated/prisma/client";
 
 import { db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
@@ -42,10 +38,7 @@ export function hardenAdapter(adapter: Adapter): Adapter {
           expires: { gt: createdAt },
         },
         select: { id: true },
-        orderBy: [
-          { createdAt: { sort: "asc", nulls: "first" } },
-          { id: "asc" },
-        ],
+        orderBy: [{ createdAt: { sort: "asc", nulls: "first" } }, { id: "asc" }],
       });
       const evictionCount = Math.max(0, activeSessions.length - 19);
       if (evictionCount > 0) {
@@ -53,15 +46,12 @@ export function hardenAdapter(adapter: Adapter): Adapter {
           where: {
             userId: session.userId,
             id: {
-              in: activeSessions
-                .slice(0, evictionCount)
-                .map(({ id }) => id),
+              in: activeSessions.slice(0, evictionCount).map(({ id }) => id),
             },
           },
         });
       }
-      const authenticatedAt =
-        (session as { authenticatedAt?: Date }).authenticatedAt ?? createdAt;
+      const authenticatedAt = (session as { authenticatedAt?: Date }).authenticatedAt ?? createdAt;
       return transaction.session.create({
         data: { ...session, createdAt, authenticatedAt },
       });
@@ -151,12 +141,8 @@ export function hardenAdapter(adapter: Adapter): Adapter {
       return consumedByCode ?? null;
     }
 
-    const deletionAuthorization =
-      getAccountDeletionVerificationAuthorization();
-    if (
-      deletionAuthorization?.identifier === identifier &&
-      deletionAuthorization.token === token
-    ) {
+    const deletionAuthorization = getAccountDeletionVerificationAuthorization();
+    if (deletionAuthorization?.identifier === identifier && deletionAuthorization.token === token) {
       return db.$transaction(async (transaction) => {
         await transaction.$executeRaw(Prisma.sql`
           SELECT pg_advisory_xact_lock(hashtextextended(${identifier}, 0))
@@ -202,10 +188,7 @@ export function hardenAdapter(adapter: Adapter): Adapter {
     }
 
     const authorization = getSignupActivationAuthorization();
-    if (
-      authorization?.identifier === identifier &&
-      authorization.token === token
-    ) {
+    if (authorization?.identifier === identifier && authorization.token === token) {
       return db.$transaction(async (transaction) => {
         await transaction.$executeRaw(Prisma.sql`
           SELECT pg_advisory_xact_lock(hashtextextended(${identifier}, 0))

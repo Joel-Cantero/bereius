@@ -30,14 +30,8 @@ export function ReconciliationActions({
   dismissAction,
 }: ReconciliationActionsProps) {
   const t = useTranslations("BankMovements");
-  const [confirmState, confirmFormAction, confirmPending] = useActionState(
-    confirmAction,
-    IDLE,
-  );
-  const [dismissState, dismissFormAction, dismissPending] = useActionState(
-    dismissAction,
-    IDLE,
-  );
+  const [confirmState, confirmFormAction, confirmPending] = useActionState(confirmAction, IDLE);
+  const [dismissState, dismissFormAction, dismissPending] = useActionState(dismissAction, IDLE);
   const pending = confirmPending || dismissPending;
   const result =
     confirmState.status !== "idle"
@@ -85,7 +79,11 @@ export function ReconciliationActions({
             >
               {t("proposals.confirm")}
             </button>
-            <ProgressDialog open={confirmPending} title={t("payment.progressTitle")} description={t("payment.progressDescription")} />
+            <ProgressDialog
+              open={confirmPending}
+              title={t("payment.progressTitle")}
+              description={t("payment.progressDescription")}
+            />
           </form>
           <form action={dismissFormAction}>
             <input type="hidden" name="proposalId" value={proposal.id} />

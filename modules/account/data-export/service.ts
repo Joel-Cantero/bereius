@@ -1,10 +1,6 @@
 import "server-only";
 
-import {
-  Prisma,
-  UserStatus,
-  VerificationPurpose,
-} from "@/generated/prisma/client";
+import { Prisma, UserStatus, VerificationPurpose } from "@/generated/prisma/client";
 
 import { db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
@@ -64,9 +60,7 @@ interface ReadPersonalDataExportAuthorizationOptions {
 }
 
 function getCredentialLocale(locale: string | null): AccountLocale | null {
-  return locale === "en" || locale === "es" || locale === "ca"
-    ? locale
-    : null;
+  return locale === "en" || locale === "es" || locale === "ca" ? locale : null;
 }
 
 async function lockAccount(
@@ -126,11 +120,7 @@ export async function issuePersonalDataExport({
 
   try {
     const recipient = await db.$transaction(async (transaction) => {
-      await lockAccount(
-        transaction,
-        activeSession.normalizedEmail,
-        activeSession.userId,
-      );
+      await lockAccount(transaction, activeSession.normalizedEmail, activeSession.userId);
       const currentSession = await transaction.session.findUnique({
         where: { sessionToken },
         select: {
@@ -183,11 +173,7 @@ export async function issuePersonalDataExport({
     if (!delivery.accepted) throw new Error("provider rejected export email");
 
     const finalized = await db.$transaction(async (transaction) => {
-      await lockAccount(
-        transaction,
-        activeSession.normalizedEmail,
-        activeSession.userId,
-      );
+      await lockAccount(transaction, activeSession.normalizedEmail, activeSession.userId);
       const deliveredAt = now();
       const updated = await transaction.verificationToken.updateMany({
         where: {
@@ -366,11 +352,7 @@ function validateContribution(
     invalidContribution();
   }
 
-  if (
-    contribution.status === "included" &&
-    keys.length === 2 &&
-    keys.includes("data")
-  ) {
+  if (contribution.status === "included" && keys.length === 2 && keys.includes("data")) {
     assertJsonValue(contribution.data);
     return contribution as unknown as PersonalDataContribution;
   }
@@ -425,9 +407,7 @@ export async function readPersonalDataExportAuthorization({
     return { status: "absent" };
   }
   if (!session.dataExportAuthorization) return { status: "absent" };
-  if (
-    session.dataExportAuthorization.expiresAt.getTime() <= checkedAt.getTime()
-  ) {
+  if (session.dataExportAuthorization.expiresAt.getTime() <= checkedAt.getTime()) {
     return { status: "expired" };
   }
   return {
@@ -511,8 +491,7 @@ export async function generatePersonalDataExport({
         }
         if (
           !currentSession.dataExportAuthorization ||
-          currentSession.dataExportAuthorization.expiresAt.getTime() <=
-            clock.generatedAt.getTime()
+          currentSession.dataExportAuthorization.expiresAt.getTime() <= clock.generatedAt.getTime()
         ) {
           return { status: "not_ready" as const };
         }
@@ -534,10 +513,7 @@ export async function generatePersonalDataExport({
           let contribution: PersonalDataContribution;
           try {
             const declaration = registry.getDeclaration(contributor.namespace);
-            if (
-              !declaration ||
-              declaration.schemaVersion !== contributor.schemaVersion
-            ) {
+            if (!declaration || declaration.schemaVersion !== contributor.schemaVersion) {
               invalidContribution();
             }
             const context = Object.freeze({
@@ -563,8 +539,7 @@ export async function generatePersonalDataExport({
               declaration,
             );
             if (
-              canonicalJsonStringify(repeatedContribution) !==
-              canonicalJsonStringify(contribution)
+              canonicalJsonStringify(repeatedContribution) !== canonicalJsonStringify(contribution)
             ) {
               invalidContribution();
             }
@@ -617,9 +592,7 @@ export async function generatePersonalDataExport({
       },
     );
   } catch {
-    return auditOutcome
-      ? { status: "unavailable", auditOutcome }
-      : { status: "unavailable" };
+    return auditOutcome ? { status: "unavailable", auditOutcome } : { status: "unavailable" };
   } finally {
     clearTimeout(timeout);
   }

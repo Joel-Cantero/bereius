@@ -17,10 +17,7 @@ const CSRF_COOKIE_NAMES = [
 function constantTimeEqual(left: string, right: string) {
   const leftBuffer = Buffer.from(left);
   const rightBuffer = Buffer.from(right);
-  return (
-    leftBuffer.length === rightBuffer.length &&
-    timingSafeEqual(leftBuffer, rightBuffer)
-  );
+  return leftBuffer.length === rightBuffer.length && timingSafeEqual(leftBuffer, rightBuffer);
 }
 
 function readCsrfCookie(cookieHeader?: string) {
@@ -61,14 +58,9 @@ export function validateAuthCsrfToken({
 
   const cookieToken = cookieValue.slice(0, separator);
   const cookieHash = cookieValue.slice(separator + 1);
-  const expectedHash = createHash("sha256")
-    .update(`${cookieToken}${secret}`)
-    .digest("hex");
+  const expectedHash = createHash("sha256").update(`${cookieToken}${secret}`).digest("hex");
 
-  return (
-    constantTimeEqual(cookieHash, expectedHash) &&
-    constantTimeEqual(cookieToken, bodyToken)
-  );
+  return constantTimeEqual(cookieHash, expectedHash) && constantTimeEqual(cookieToken, bodyToken);
 }
 /**
  * Issues a double-submit token in NextAuth's cookie format, reusing a valid one,

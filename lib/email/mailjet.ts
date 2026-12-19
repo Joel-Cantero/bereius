@@ -39,9 +39,7 @@ function embeddedErrorCategory(value: unknown): EmailSendCategory {
       : [];
   });
   const distinctCodes = [...new Set(statusCodes)];
-  return distinctCodes.length === 1
-    ? classifyHttpStatus(distinctCodes[0]!)
-    : "unknown";
+  return distinctCodes.length === 1 ? classifyHttpStatus(distinctCodes[0]!) : "unknown";
 }
 
 function normalizeMailjetIdentifier(recipient: Record<string, unknown>) {
@@ -84,10 +82,7 @@ function normalizeMailjetResponse(
       result.Status === "error" ? embeddedErrorCategory(result.Errors) : "unknown",
     );
   }
-  if (
-    "Errors" in result &&
-    (!Array.isArray(result.Errors) || result.Errors.length > 0)
-  ) {
+  if ("Errors" in result && (!Array.isArray(result.Errors) || result.Errors.length > 0)) {
     return createSendResult("mailjet", "unknown");
   }
   if (!Array.isArray(result.To) || result.To.length !== 1) {
@@ -102,11 +97,7 @@ function normalizeMailjetResponse(
     return createSendResult("mailjet", "unknown");
   }
 
-  return createSendResult(
-    "mailjet",
-    "accepted",
-    normalizeMailjetIdentifier(recipient),
-  );
+  return createSendResult("mailjet", "accepted", normalizeMailjetIdentifier(recipient));
 }
 
 export function createMailjetProvider(
@@ -134,9 +125,7 @@ export function createMailjetProvider(
           },
         ],
       });
-      const authorization = Buffer.from(
-        `${config.apiKey}:${config.apiSecret}`,
-      ).toString("base64");
+      const authorization = Buffer.from(`${config.apiKey}:${config.apiSecret}`).toString("base64");
       const outcome = await executeProviderRequest({
         client,
         logicalUrl: MAILJET_SEND_URL,

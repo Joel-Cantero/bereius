@@ -5,28 +5,16 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 
 import { logger } from "@/lib/logger";
-import {
-  BankingAuthorizationError,
-  requireBankingActor,
-} from "@/modules/banking/authorization";
-import {
-  bankSyncRunIdSchema,
-  requestBankSyncInputSchema,
-} from "@/modules/banking/schema";
+import { BankingAuthorizationError, requireBankingActor } from "@/modules/banking/authorization";
+import { bankSyncRunIdSchema, requestBankSyncInputSchema } from "@/modules/banking/schema";
 import {
   BankSyncRequestError,
   processManualBankSyncPage,
   requestManualBankSync,
 } from "@/modules/banking/services/synchronization";
-import type {
-  BankSyncActionState,
-  BankSyncPageActionState,
-} from "@/modules/banking/types";
+import type { BankSyncActionState, BankSyncPageActionState } from "@/modules/banking/types";
 
-export type {
-  BankSyncActionState,
-  BankSyncPageActionState,
-} from "@/modules/banking/types";
+export type { BankSyncActionState, BankSyncPageActionState } from "@/modules/banking/types";
 
 export async function requestBankSyncAction(
   _previous: BankSyncActionState,
@@ -61,8 +49,7 @@ export async function requestBankSyncAction(
       runId: requested.runId,
     };
   } catch (error) {
-    let reason: Extract<BankSyncActionState, { status: "error" }>["reason"] =
-      "unknown";
+    let reason: Extract<BankSyncActionState, { status: "error" }>["reason"] = "unknown";
     if (error instanceof BankingAuthorizationError) reason = error.code;
     else if (error instanceof BankSyncRequestError) reason = error.code;
 
@@ -91,8 +78,7 @@ export async function advanceManualBankSyncPageAction(
     revalidatePath("/bookings/settings");
     return progress;
   } catch (error) {
-    let reason: Extract<BankSyncPageActionState, { status: "error" }>["reason"] =
-      "unknown";
+    let reason: Extract<BankSyncPageActionState, { status: "error" }>["reason"] = "unknown";
     if (error instanceof BankingAuthorizationError) reason = error.code;
 
     logger.error(

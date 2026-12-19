@@ -17,9 +17,7 @@ export const policyAcceptancesDataExportDeclaration: PersonalDataModuleDeclarati
 export const policyAcceptancesDataExportContributor: PersonalDataExportContributor = Object.freeze({
   namespace: policyAcceptancesDataExportDeclaration.namespace,
   schemaVersion: policyAcceptancesDataExportDeclaration.schemaVersion,
-  async contribute(
-    context: PersonalDataExportReadContext,
-  ): Promise<PersonalDataContribution> {
+  async contribute(context: PersonalDataExportReadContext): Promise<PersonalDataContribution> {
     context.signal.throwIfAborted();
     const acceptance = await context.transaction.policyAcceptance.findUnique({
       where: { userId: context.userId },

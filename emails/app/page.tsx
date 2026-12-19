@@ -59,17 +59,12 @@ export default async function CataloguePage() {
                   href={proof.path}
                   key={proof.key}
                 >
-                  <span className="proof-order">
-                    {String(proofIndex + 1).padStart(2, "0")}
-                  </span>
+                  <span className="proof-order">{String(proofIndex + 1).padStart(2, "0")}</span>
                   <span className="proof-copy">
                     <strong>{proof.subject}</strong>
                     <code>{proof.variant}</code>
                   </span>
-                  <span
-                    className="proof-classification"
-                    data-classification={proof.classification}
-                  >
+                  <span className="proof-classification" data-classification={proof.classification}>
                     {proof.classification === "operational" ? "Live" : "Future"}
                   </span>
                   <span className="proof-arrow" aria-hidden="true">

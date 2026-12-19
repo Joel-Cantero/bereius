@@ -1,16 +1,20 @@
 import { z } from "zod";
 
-export const googleCalendarConfigSchema = z.object({
-  calendarId: z.string().trim().min(1).max(255),
-}).strict();
+export const googleCalendarConfigSchema = z
+  .object({
+    calendarId: z.string().trim().min(1).max(255),
+  })
+  .strict();
 
-const googleServiceAccountSchema = z.object({
-  type: z.literal("service_account"),
-  client_email: z.email(),
-  private_key: z.string().min(1),
-  project_id: z.string().min(1).optional(),
-  token_uri: z.url().optional(),
-}).passthrough();
+const googleServiceAccountSchema = z
+  .object({
+    type: z.literal("service_account"),
+    client_email: z.email(),
+    private_key: z.string().min(1),
+    project_id: z.string().min(1).optional(),
+    token_uri: z.url().optional(),
+  })
+  .passthrough();
 
 export type GoogleServiceAccount = z.infer<typeof googleServiceAccountSchema>;
 

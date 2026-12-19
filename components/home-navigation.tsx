@@ -37,11 +37,7 @@ const languages = [
   { locale: "es", label: "ES" },
 ] as const;
 
-export function HomeNavigation({
-  authenticated,
-  locale,
-  labels,
-}: HomeNavigationProps) {
+export function HomeNavigation({ authenticated, locale, labels }: HomeNavigationProps) {
   const [isPending, startTransition] = useTransition();
   const { resolvedTheme, setTheme } = useTheme();
   const pathname = usePathname();
@@ -64,7 +60,9 @@ export function HomeNavigation({
             {labels.account ? (
               <NavigationMenuItem>
                 <NavigationMenuLink
-                  render={<Link href="/account" aria-current={isAccountRoute ? "page" : undefined} />}
+                  render={
+                    <Link href="/account" aria-current={isAccountRoute ? "page" : undefined} />
+                  }
                 >
                   {labels.account}
                 </NavigationMenuLink>
@@ -74,13 +72,7 @@ export function HomeNavigation({
               <NavigationMenuLink
                 aria-disabled={isPending}
                 className={cn(isPending && "pointer-events-none opacity-50")}
-                render={
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={logout}
-                  />
-                }
+                render={<button type="button" disabled={isPending} onClick={logout} />}
               >
                 {labels.logout}
               </NavigationMenuLink>

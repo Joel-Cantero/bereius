@@ -37,7 +37,12 @@ import { AuthorizationError, requireBookingActor } from "@/modules/booking/autho
 import { ContactSyncButton } from "@/modules/booking/components/contact-sync";
 import { CustomerChange } from "@/modules/booking/components/customer-change";
 import { resendQuoteAction } from "@/modules/booking/actions/quotes";
-import { AdvanceEditor, DecisionForm, PaymentForm, QuoteResendForm } from "@/modules/booking/components/decision-forms";
+import {
+  AdvanceEditor,
+  DecisionForm,
+  PaymentForm,
+  QuoteResendForm,
+} from "@/modules/booking/components/decision-forms";
 import { StayEditor, type StayEditorNotice } from "@/modules/booking/components/stay-editor";
 import { BookingHistory } from "@/modules/booking/components/history";
 import { BookingLifecycleStates } from "@/modules/booking/components/lifecycle-states";
@@ -55,7 +60,10 @@ import { retryGoogleCalendarBookingAction } from "@/modules/calendar/actions/boo
 import { BookingCalendarSyncStatus } from "@/modules/calendar/components/booking-calendar-sync-status";
 import { ConsolePage } from "@/components/console-page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BookingMoreActions, type BookingMoreActionsItem } from "@/modules/booking/components/booking-more-actions";
+import {
+  BookingMoreActions,
+  type BookingMoreActionsItem,
+} from "@/modules/booking/components/booking-more-actions";
 import { hasFailedStaySync, STAY_EDITABLE_STATES } from "@/modules/booking/services/stay-change";
 
 const LIFECYCLE_PATH = [
@@ -84,9 +92,7 @@ interface BookingDetailPageProps {
   params: Promise<{ locale: string; id: string }>;
 }
 
-export async function generateMetadata({
-  params,
-}: BookingDetailPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: BookingDetailPageProps): Promise<Metadata> {
   const locale = parseLoginLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "Bookings.detail" });
 
@@ -115,7 +121,10 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
 
   const t = await getTranslations({ locale, namespace: "Bookings" });
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
-  const dateTimeFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const dateTimeFormat = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
   const money = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" });
   const cents = (value: number | null) => (value === null ? null : money.format(value / 100));
 
@@ -124,31 +133,27 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
       ? booking.advanceCents + booking.depositCents
       : null;
 
-  const [contact, paymentCandidates, googleCalendarSync, confirmationMail, staySyncFailed] = await Promise.all([
-    inspectCustomerContact(booking.id),
-    booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation
-      ? listBookingPaymentCandidates(booking.id)
-      : Promise.resolve([]),
-    getGoogleCalendarBookingSyncView(booking.id),
-    getBookingConfirmationMailStatus(booking.id),
-    hasFailedStaySync(booking.id),
-  ]);
-  const linkedEstimate = booking.documents.find(
-    (document) => document.type === "ESTIMATE",
-  );
+  const [contact, paymentCandidates, googleCalendarSync, confirmationMail, staySyncFailed] =
+    await Promise.all([
+      inspectCustomerContact(booking.id),
+      booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation
+        ? listBookingPaymentCandidates(booking.id)
+        : Promise.resolve([]),
+      getGoogleCalendarBookingSyncView(booking.id),
+      getBookingConfirmationMailStatus(booking.id),
+      hasFailedStaySync(booking.id),
+    ]);
+  const linkedEstimate = booking.documents.find((document) => document.type === "ESTIMATE");
   const linkedEstimateId = linkedEstimate?.holdedId ?? null;
   const linkedEstimateNeedsRefresh =
     booking.state === "AWAITING_PAYMENT" &&
     linkedEstimate !== undefined &&
     amountToConfirm === null;
   const hasUnknownEstimateDelivery = booking.documents.some(
-    (document) =>
-      document.type === "ESTIMATE" && document.delivery?.status === "UNKNOWN",
+    (document) => document.type === "ESTIMATE" && document.delivery?.status === "UNKNOWN",
   );
   const reserveInvoiceIssuance = booking.documentIssuances[0]?.status;
-  const reserveInvoice = booking.documents.find(
-    (document) => document.type === "RESERVE_INVOICE",
-  );
+  const reserveInvoice = booking.documents.find((document) => document.type === "RESERVE_INVOICE");
   const reserveInvoiceDelivery = reserveInvoice?.delivery?.status;
   const reserveInvoiceWasSent =
     reserveInvoiceDelivery === "ACCEPTED" ||
@@ -169,13 +174,17 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     reserveInvoiceStatus === "reserveInvoiceBlocked" ||
     reserveInvoiceStatus === "reserveInvoiceUnknown" ||
     reserveInvoiceStatus === "reserveInvoiceDeliveryUnknown";
-  const canResendQuote = (!booking.bankPaymentOperation || booking.bankPaymentOperation.status === "COMPLETED") &&
+  const canResendQuote =
+    (!booking.bankPaymentOperation || booking.bankPaymentOperation.status === "COMPLETED") &&
     booking.state === "AWAITING_PAYMENT";
   const linkedEstimateUnsent =
     linkedEstimate !== undefined && !linkedEstimate.sentAt && !linkedEstimate.delivery;
-  const lastQuoteEvent = booking.operationEvents.findLast((event) =>
-    event.type === "QUOTE_REQUESTED" || event.type === "QUOTE_FAILED" ||
-    event.type === "ESTIMATE_APPROVED" || event.type === "DELIVERY_ACCEPTED"
+  const lastQuoteEvent = booking.operationEvents.findLast(
+    (event) =>
+      event.type === "QUOTE_REQUESTED" ||
+      event.type === "QUOTE_FAILED" ||
+      event.type === "ESTIMATE_APPROVED" ||
+      event.type === "DELIVERY_ACCEPTED",
   );
   const quoteProcessingFailed = canResendQuote && lastQuoteEvent?.type === "QUOTE_FAILED";
   // An estimate already names a Holded contact, so the customer is fixed from then on.
@@ -193,12 +202,15 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         )
       : null;
 
-  const calendarCreation = booking.googleCalendarEvent && booking.googleCalendarEvent.status !== "PENDING"
-    ? booking.auditEvents.find((event) => event.toState === "CONFIRMED")
-    : undefined;
+  const calendarCreation =
+    booking.googleCalendarEvent && booking.googleCalendarEvent.status !== "PENDING"
+      ? booking.auditEvents.find((event) => event.toState === "CONFIRMED")
+      : undefined;
   const calendarComplete = Boolean(calendar?.link || googleCalendarSync.status === "created");
   // An event this app created in Google Calendar already reserves the dates, so a manual link is redundant.
-  const showCalendarLink = Boolean(calendar && (calendar.link || googleCalendarSync.status !== "created"));
+  const showCalendarLink = Boolean(
+    calendar && (calendar.link || googleCalendarSync.status !== "created"),
+  );
   const needsAttention =
     staySyncFailed ||
     hasUnknownEstimateDelivery ||
@@ -213,16 +225,17 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     (booking.state === "CONFIRMED" && confirmationMail === "failed");
   const paymentOperationNeedsAttention = Boolean(
     booking.bankPaymentOperation &&
-      ["UNKNOWN", "BLOCKED", "FAILED"].includes(booking.bankPaymentOperation.status),
+    ["UNKNOWN", "BLOCKED", "FAILED"].includes(booking.bankPaymentOperation.status),
   );
   const progressSteps = [
     {
       id: "quote",
-      status: hasUnknownEstimateDelivery || quoteProcessingFailed
-        ? "needsAttention"
-        : linkedEstimate?.sentAt || linkedEstimate?.delivery?.status === "ACCEPTED"
-          ? "done"
-          : "pending",
+      status:
+        hasUnknownEstimateDelivery || quoteProcessingFailed
+          ? "needsAttention"
+          : linkedEstimate?.sentAt || linkedEstimate?.delivery?.status === "ACCEPTED"
+            ? "done"
+            : "pending",
     },
     {
       id: "payment",
@@ -234,19 +247,21 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     },
     {
       id: "calendar",
-      status: googleCalendarSync.status === "failed"
-        ? "needsAttention"
-        : calendarComplete || ["CANCELLED", "REJECTED"].includes(booking.state)
-          ? "done"
-          : "pending",
+      status:
+        googleCalendarSync.status === "failed"
+          ? "needsAttention"
+          : calendarComplete || ["CANCELLED", "REJECTED"].includes(booking.state)
+            ? "done"
+            : "pending",
     },
     {
       id: "confirmationMail",
-      status: confirmationMail === "failed"
-        ? "needsAttention"
-        : confirmationMail === "sent"
-          ? "done"
-          : "pending",
+      status:
+        confirmationMail === "failed"
+          ? "needsAttention"
+          : confirmationMail === "sent"
+            ? "done"
+            : "pending",
     },
     {
       id: "invoice",
@@ -262,170 +277,221 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
   const canCancel =
     ["AWAITING_PAYMENT", "CONFIRMED"].includes(booking.state) &&
     (!booking.bankPaymentOperation || booking.bankPaymentOperation.status === "COMPLETED");
-  const formatStay = (stay: z.infer<typeof stayDetails>["before"]) => t("operations.stayDetail", {
-    start: dateFormat.format(new Date(stay.startDate)),
-    end: dateFormat.format(new Date(stay.endDate)),
-    headcount: stay.headcount,
-  });
+  const formatStay = (stay: z.infer<typeof stayDetails>["before"]) =>
+    t("operations.stayDetail", {
+      start: dateFormat.format(new Date(stay.startDate)),
+      end: dateFormat.format(new Date(stay.endDate)),
+      headcount: stay.headcount,
+    });
   const stayChangeDetail = (details: unknown) => {
     const parsed = stayDetails.safeParse(details);
     return parsed.success
-      ? t("operations.stayChange", { before: formatStay(parsed.data.before), after: formatStay(parsed.data.after) })
+      ? t("operations.stayChange", {
+          before: formatStay(parsed.data.before),
+          after: formatStay(parsed.data.after),
+        })
       : null;
   };
-  const estimateSent = Boolean(linkedEstimate?.sentAt || linkedEstimate?.delivery?.status === "ACCEPTED");
-  const canEditStay = STAY_EDITABLE_STATES.includes(booking.state) &&
+  const estimateSent = Boolean(
+    linkedEstimate?.sentAt || linkedEstimate?.delivery?.status === "ACCEPTED",
+  );
+  const canEditStay =
+    STAY_EDITABLE_STATES.includes(booking.state) &&
     (!booking.bankPaymentOperation || booking.bankPaymentOperation.status === "COMPLETED") &&
     !(booking.state === "AWAITING_PAYMENT" && booking.payments.length > 0);
-  const stayNotices: StayEditorNotice[] = !linkedEstimate ? ["noEstimate"] : [
-    "estimate",
-    estimateSent ? "resend" : "noResend",
-    ...(booking.state === "AWAITING_PAYMENT" ? ["paymentWindow" as const] : []),
-    ...(["CONFIRMED", "INVOICED"].includes(booking.state) ? ["advanceKept" as const] : []),
-  ];
+  const stayNotices: StayEditorNotice[] = !linkedEstimate
+    ? ["noEstimate"]
+    : [
+        "estimate",
+        estimateSent ? "resend" : "noResend",
+        ...(booking.state === "AWAITING_PAYMENT" ? ["paymentWindow" as const] : []),
+        ...(["CONFIRMED", "INVOICED"].includes(booking.state) ? ["advanceKept" as const] : []),
+      ];
   if (googleCalendarSync.status === "created") stayNotices.push("calendar");
   if (calendar?.link) stayNotices.push("calendarLink");
-  const quoteActionLabel = t(!linkedEstimate ? "actions.generateQuote" : linkedEstimateUnsent ? "actions.sendQuote" : "actions.resendQuote");
+  const quoteActionLabel = t(
+    !linkedEstimate
+      ? "actions.generateQuote"
+      : linkedEstimateUnsent
+        ? "actions.sendQuote"
+        : "actions.resendQuote",
+  );
   const moreActions: BookingMoreActionsItem[] = [
-    ...(canEditStay ? [{
-      id: "stay",
-      label: t("stayEditor.title"),
-      title: t("stayEditor.title"),
-      description: t("stayEditor.description"),
-      icon: <CalendarDays aria-hidden="true" />,
-      content: (
-        <StayEditor
-          action={updateBookingStayAction.bind(null, booking.id, booking.updatedAt.toISOString())}
-          locale={locale}
-          notices={stayNotices}
-          stay={{
-            startDate: booking.startDate.toISOString().slice(0, 10),
-            endDate: booking.endDate.toISOString().slice(0, 10),
-            headcount: String(booking.headcount),
-          }}
-        />
-      ),
-    }] : []),
-    ...(canChangeCustomer ? [{
-      id: "customer",
-      label: t("customerChange.title"),
-      title: t("customerChange.title"),
-      description: t("customerChange.hint"),
-      content: (
-        <CustomerChange
-          key={booking.customer.taxId}
-          bookingRequestId={booking.id}
-          lookupAction={findCustomerAction}
-          changeAction={changeCustomerAction}
-        />
-      ),
-    }] : []),
-    ...(estimates !== null ? [{
-      id: "estimates",
-      label: t("holdedEstimates.title"),
-      title: t("holdedEstimates.title"),
-      description: t("holdedEstimates.hint"),
-      content: estimates.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("holdedEstimates.none")}</p>
-      ) : (
-        <ul className="flex flex-col gap-2 text-sm">
-          {estimates.map((estimate) => (
-            <li
-              key={estimate.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"
-            >
-              <span className="min-w-0">
-                <span className="font-medium">
-                  {estimate.number ?? t("holdedEstimates.unnumbered")}
-                </span>
-                {estimate.description ? ` · ${estimate.description}` : ""}
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  {[estimate.date, cents(estimate.totalCents)].filter(Boolean).join(" · ")}
-                </span>
-              </span>
-              <ContactSyncButton
-                action={linkEstimateAction}
+    ...(canEditStay
+      ? [
+          {
+            id: "stay",
+            label: t("stayEditor.title"),
+            title: t("stayEditor.title"),
+            description: t("stayEditor.description"),
+            icon: <CalendarDays aria-hidden="true" />,
+            content: (
+              <StayEditor
+                action={updateBookingStayAction.bind(
+                  null,
+                  booking.id,
+                  booking.updatedAt.toISOString(),
+                )}
+                locale={locale}
+                notices={stayNotices}
+                stay={{
+                  startDate: booking.startDate.toISOString().slice(0, 10),
+                  endDate: booking.endDate.toISOString().slice(0, 10),
+                  headcount: String(booking.headcount),
+                }}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(canChangeCustomer
+      ? [
+          {
+            id: "customer",
+            label: t("customerChange.title"),
+            title: t("customerChange.title"),
+            description: t("customerChange.hint"),
+            content: (
+              <CustomerChange
+                key={booking.customer.taxId}
                 bookingRequestId={booking.id}
-                holdedId={estimate.id}
-                label={t("holdedEstimates.link")}
+                lookupAction={findCustomerAction}
+                changeAction={changeCustomerAction}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(estimates !== null
+      ? [
+          {
+            id: "estimates",
+            label: t("holdedEstimates.title"),
+            title: t("holdedEstimates.title"),
+            description: t("holdedEstimates.hint"),
+            content:
+              estimates.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t("holdedEstimates.none")}</p>
+              ) : (
+                <ul className="flex flex-col gap-2 text-sm">
+                  {estimates.map((estimate) => (
+                    <li
+                      key={estimate.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"
+                    >
+                      <span className="min-w-0">
+                        <span className="font-medium">
+                          {estimate.number ?? t("holdedEstimates.unnumbered")}
+                        </span>
+                        {estimate.description ? ` · ${estimate.description}` : ""}
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          {[estimate.date, cents(estimate.totalCents)].filter(Boolean).join(" · ")}
+                        </span>
+                      </span>
+                      <ContactSyncButton
+                        action={linkEstimateAction}
+                        bookingRequestId={booking.id}
+                        holdedId={estimate.id}
+                        label={t("holdedEstimates.link")}
+                        variant="secondary"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ),
+          },
+        ]
+      : []),
+    ...(canResendQuote && !quoteProcessingFailed
+      ? [
+          {
+            id: "quote",
+            label: quoteActionLabel,
+            title: quoteActionLabel,
+            content: (
+              <QuoteResendForm
+                action={resendQuoteAction}
+                bookingRequestId={booking.id}
+                disabled={
+                  hasUnknownEstimateDelivery || linkedEstimate?.delivery?.status === "IN_FLIGHT"
+                }
+                label={quoteActionLabel}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(showCalendarLink && calendar
+      ? [
+          {
+            id: "calendar",
+            label: t("detail.menu.calendar"),
+            title: t("detail.menu.calendar"),
+            content: (
+              <BookingCalendarPanel
+                bookingRequestId={booking.id}
+                locale={locale}
+                canLink={booking.state === "CONFIRMED"}
+                view={calendar}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(booking.state === "IN_REVIEW"
+      ? [
+          {
+            id: "approveWithoutEmail",
+            label: t("actions.approveWithoutEmail"),
+            title: t("actions.approveWithoutEmail"),
+            content: (
+              <DecisionForm
+                action={approveBookingWithoutEmailAction}
+                showQuoteProgress
+                bookingRequestId={booking.id}
+                expectedFrom="IN_REVIEW"
+                label={t("actions.approveWithoutEmail")}
                 variant="secondary"
               />
-            </li>
-          ))}
-        </ul>
-      ),
-    }] : []),
-    ...(canResendQuote && !quoteProcessingFailed ? [{
-      id: "quote",
-      label: quoteActionLabel,
-      title: quoteActionLabel,
-      content: (
-        <QuoteResendForm
-          action={resendQuoteAction}
-          bookingRequestId={booking.id}
-          disabled={hasUnknownEstimateDelivery || linkedEstimate?.delivery?.status === "IN_FLIGHT"}
-          label={quoteActionLabel}
-        />
-      ),
-    }] : []),
-    ...(showCalendarLink && calendar ? [{
-      id: "calendar",
-      label: t("detail.menu.calendar"),
-      title: t("detail.menu.calendar"),
-      content: (
-        <BookingCalendarPanel
-          bookingRequestId={booking.id}
-          locale={locale}
-          canLink={booking.state === "CONFIRMED"}
-          view={calendar}
-        />
-      ),
-    }] : []),
-    ...(booking.state === "IN_REVIEW" ? [{
-      id: "approveWithoutEmail",
-      label: t("actions.approveWithoutEmail"),
-      title: t("actions.approveWithoutEmail"),
-      content: (
-        <DecisionForm
-          action={approveBookingWithoutEmailAction}
-          showQuoteProgress
-          bookingRequestId={booking.id}
-          expectedFrom="IN_REVIEW"
-          label={t("actions.approveWithoutEmail")}
-          variant="secondary"
-        />
-      ),
-    }, {
-      id: "reject",
-      label: t("actions.reject"),
-      title: t("actions.reject"),
-      destructive: true,
-      content: (
-        <DecisionForm
-          action={rejectBookingAction}
-          bookingRequestId={booking.id}
-          expectedFrom="IN_REVIEW"
-          label={t("actions.reject")}
-          requiresReason
-          variant="danger"
-        />
-      ),
-    }] : []),
-    ...(canCancel ? [{
-      id: "cancel",
-      label: t("actions.cancel"),
-      title: t("actions.cancel"),
-      destructive: true,
-      content: (
-        <DecisionForm
-          action={cancelBookingAction}
-          bookingRequestId={booking.id}
-          label={t("actions.cancel")}
-          requiresReason
-          variant="danger"
-        />
-      ),
-    }] : []),
+            ),
+          },
+          {
+            id: "reject",
+            label: t("actions.reject"),
+            title: t("actions.reject"),
+            destructive: true,
+            content: (
+              <DecisionForm
+                action={rejectBookingAction}
+                bookingRequestId={booking.id}
+                expectedFrom="IN_REVIEW"
+                label={t("actions.reject")}
+                requiresReason
+                variant="danger"
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(canCancel
+      ? [
+          {
+            id: "cancel",
+            label: t("actions.cancel"),
+            title: t("actions.cancel"),
+            destructive: true,
+            content: (
+              <DecisionForm
+                action={cancelBookingAction}
+                bookingRequestId={booking.id}
+                label={t("actions.cancel")}
+                requiresReason
+                variant="danger"
+              />
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -439,8 +505,10 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
             <h1 className="text-3xl font-semibold tracking-tight">{booking.customer.name}</h1>
             <p className="text-sm text-muted-foreground">
               {dateFormat.format(booking.startDate)} – {dateFormat.format(booking.endDate)}
-              {" · "}{t("queue.people", { count: booking.headcount })}
-              {" · "}{t(`board.${booking.boardType}`)}
+              {" · "}
+              {t("queue.people", { count: booking.headcount })}
+              {" · "}
+              {t(`board.${booking.boardType}`)}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -484,7 +552,9 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
             <CardContent className="flex flex-col gap-3">
               {staySyncFailed ? (
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <p role="alert" className="text-sm">{t("detail.staySyncFailed")}</p>
+                  <p role="alert" className="text-sm">
+                    {t("detail.staySyncFailed")}
+                  </p>
                   <QuoteResendForm
                     action={retryStaySyncAction}
                     bookingRequestId={booking.id}
@@ -493,10 +563,14 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                 </div>
               ) : null}
               {hasUnknownEstimateDelivery ? (
-                <p role="alert" className="text-sm">{t("detail.deliveryUnknown")}</p>
+                <p role="alert" className="text-sm">
+                  {t("detail.deliveryUnknown")}
+                </p>
               ) : quoteProcessingFailed ? (
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <p role="alert" className="text-sm">{t("errors.quote_processing_failed")}</p>
+                  <p role="alert" className="text-sm">
+                    {t("errors.quote_processing_failed")}
+                  </p>
                   <QuoteResendForm
                     action={resendQuoteAction}
                     bookingRequestId={booking.id}
@@ -508,7 +582,9 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
               ) : null}
               {linkedEstimateNeedsRefresh ? (
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <p role="alert" className="text-sm">{t("detail.incompleteLinkedEstimate")}</p>
+                  <p role="alert" className="text-sm">
+                    {t("detail.incompleteLinkedEstimate")}
+                  </p>
                   <ContactSyncButton
                     action={linkEstimateAction}
                     bookingRequestId={booking.id}
@@ -519,7 +595,9 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                 </div>
               ) : null}
               {reserveInvoiceNeedsAttention && reserveInvoiceStatus ? (
-                <p role="alert" className="text-sm">{t(`detail.${reserveInvoiceStatus}`)}</p>
+                <p role="alert" className="text-sm">
+                  {t(`detail.${reserveInvoiceStatus}`)}
+                </p>
               ) : null}
               {contact.status === "differs" || contact.status === "missing" ? (
                 <p role="status" className="text-sm">
@@ -529,7 +607,8 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                   </a>
                 </p>
               ) : null}
-              {booking.bankPaymentOperation && booking.bankPaymentOperation.status !== "COMPLETED" ? (
+              {booking.bankPaymentOperation &&
+              booking.bankPaymentOperation.status !== "COMPLETED" ? (
                 <PaymentOperationStatus
                   operation={booking.bankPaymentOperation}
                   resumeAction={resumeBankPaymentAction}
@@ -543,7 +622,10 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                 />
               ) : null}
               {booking.state === "CONFIRMED" && confirmationMail === "failed" ? (
-                <ConfirmationMailStatus bookingRequestId={booking.id} action={resendConfirmationMailAction} />
+                <ConfirmationMailStatus
+                  bookingRequestId={booking.id}
+                  action={resendConfirmationMailAction}
+                />
               ) : null}
             </CardContent>
           </Card>
@@ -570,7 +652,8 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                   status:
                     lifecycleIndex < 0
                       ? "upcoming"
-                      : index < lifecycleIndex || (state === "COMPLETED" && lifecycleIndex === index)
+                      : index < lifecycleIndex ||
+                          (state === "COMPLETED" && lifecycleIndex === index)
                         ? "completed"
                         : index === lifecycleIndex
                           ? "current"
@@ -625,7 +708,9 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                         booking.customer.postalCode,
                         booking.customer.city,
                         booking.customer.province,
-                      ].filter(Boolean).join(", ")}
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
                     </dd>
                   </>
                 ) : null}
@@ -650,20 +735,30 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                 {contact.status === "differs" ? (
                   <>
                     <details className="rounded-md border p-3">
-                      <summary className="cursor-pointer font-medium">{t("holdedContact.showDifferences")}</summary>
+                      <summary className="cursor-pointer font-medium">
+                        {t("holdedContact.showDifferences")}
+                      </summary>
                       <div className="mt-3 flex flex-col gap-3">
                         <table className="w-full text-left text-xs">
                           <thead>
                             <tr className="text-muted-foreground">
-                              <th scope="col" className="py-1">{t("holdedContact.field")}</th>
-                              <th scope="col" className="py-1">{t("holdedContact.ours")}</th>
-                              <th scope="col" className="py-1">{t("holdedContact.theirs")}</th>
+                              <th scope="col" className="py-1">
+                                {t("holdedContact.field")}
+                              </th>
+                              <th scope="col" className="py-1">
+                                {t("holdedContact.ours")}
+                              </th>
+                              <th scope="col" className="py-1">
+                                {t("holdedContact.theirs")}
+                              </th>
                             </tr>
                           </thead>
                           <tbody>
                             {contact.differences.map((difference) => (
                               <tr key={difference.field} className="border-t">
-                                <td className="py-1 text-muted-foreground">{t(`holdedContact.fields.${difference.field}`)}</td>
+                                <td className="py-1 text-muted-foreground">
+                                  {t(`holdedContact.fields.${difference.field}`)}
+                                </td>
                                 <td className="py-1">{difference.ours ?? "—"}</td>
                                 <td className="py-1">{difference.theirs ?? "—"}</td>
                               </tr>
@@ -699,14 +794,18 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
                       <dt className="text-muted-foreground">{t("detail.advance")}</dt>
                       <dd>
-                        {booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation && booking.advanceCents !== null ? (
+                        {booking.state === "AWAITING_PAYMENT" &&
+                        !booking.bankPaymentOperation &&
+                        booking.advanceCents !== null ? (
                           <AdvanceEditor
                             action={updateAdvanceAction}
                             bookingRequestId={booking.id}
                             amountLabel={cents(booking.advanceCents) ?? ""}
                             defaultAmount={(booking.advanceCents / 100).toFixed(2)}
                           />
-                        ) : cents(booking.advanceCents)}
+                        ) : (
+                          cents(booking.advanceCents)
+                        )}
                       </dd>
                       <dt className="text-muted-foreground">{t("detail.deposit")}</dt>
                       <dd>{cents(booking.depositCents)}</dd>
@@ -746,7 +845,9 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                 </div>
                 {booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation ? (
                   <details className="rounded-lg border p-3">
-                    <summary className="cursor-pointer text-sm font-medium">{t("actions.recordPayment")}</summary>
+                    <summary className="cursor-pointer text-sm font-medium">
+                      {t("actions.recordPayment")}
+                    </summary>
                     <div className="mt-4">
                       <PaymentForm action={recordPaymentAction} bookingRequestId={booking.id} />
                     </div>
@@ -766,36 +867,43 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                   <p className="text-sm text-muted-foreground">{t("detail.noDocuments")}</p>
                 ) : (
                   <ul className="divide-y text-sm">
-                    {booking.documents.filter((document) => document.type === "ESTIMATE" || document.documentNumber).map((document) => (
-                      <li key={document.id} className="flex flex-wrap items-center gap-2 py-3 first:pt-0 last:pb-0">
-                        <span className="font-medium">{t(`documentTypes.${document.type}`)}</span>
-                        {document.type === "ESTIMATE" ? (
-                          <>
-                            <Link
-                              href={`/contracts/${document.holdedId}`}
-                              className="hover:underline focus-visible:underline"
-                            >
-                              {document.documentNumber ?? t("detail.openEstimate")}
-                            </Link>
-                            <a
-                              href={holdedEstimateUrl(document.holdedId)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-muted-foreground hover:underline focus-visible:underline"
-                            >
-                              {t("detail.openInHolded")}
-                              <ExternalLink className="size-3.5" aria-hidden="true" />
-                            </a>
-                          </>
-                        ) : document.documentNumber ? (
-                          <span>{document.documentNumber}</span>
-                        ) : null}
-                      </li>
-                    ))}
+                    {booking.documents
+                      .filter((document) => document.type === "ESTIMATE" || document.documentNumber)
+                      .map((document) => (
+                        <li
+                          key={document.id}
+                          className="flex flex-wrap items-center gap-2 py-3 first:pt-0 last:pb-0"
+                        >
+                          <span className="font-medium">{t(`documentTypes.${document.type}`)}</span>
+                          {document.type === "ESTIMATE" ? (
+                            <>
+                              <Link
+                                href={`/contracts/${document.holdedId}`}
+                                className="hover:underline focus-visible:underline"
+                              >
+                                {document.documentNumber ?? t("detail.openEstimate")}
+                              </Link>
+                              <a
+                                href={holdedEstimateUrl(document.holdedId)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-muted-foreground hover:underline focus-visible:underline"
+                              >
+                                {t("detail.openInHolded")}
+                                <ExternalLink className="size-3.5" aria-hidden="true" />
+                              </a>
+                            </>
+                          ) : document.documentNumber ? (
+                            <span>{document.documentNumber}</span>
+                          ) : null}
+                        </li>
+                      ))}
                   </ul>
                 )}
                 {reserveInvoiceStatus && !reserveInvoiceNeedsAttention ? (
-                  <p role="status" className="text-sm text-muted-foreground">{t(`detail.${reserveInvoiceStatus}`)}</p>
+                  <p role="status" className="text-sm text-muted-foreground">
+                    {t(`detail.${reserveInvoiceStatus}`)}
+                  </p>
                 ) : null}
               </CardContent>
             </Card>
@@ -806,25 +914,40 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
               <BookingHistory
                 operations={[
                   ...booking.operationEvents.map((event) => ({
-                    id: event.id, type: event.type, failureCode: event.failureCode,
-                    createdAt: event.createdAt.toISOString(), timeLabel: dateTimeFormat.format(event.createdAt),
+                    id: event.id,
+                    type: event.type,
+                    failureCode: event.failureCode,
+                    createdAt: event.createdAt.toISOString(),
+                    timeLabel: dateTimeFormat.format(event.createdAt),
                     actorLabel: event.actor?.name ?? null,
                     detail: event.type === "STAY_CHANGED" ? stayChangeDetail(event.details) : null,
                   })),
-                  ...(calendarCreation ? [{
-                    id: `google-calendar:${calendarCreation.id}`, type: "GOOGLE_CALENDAR_EVENT_CREATED",
-                    createdAt: calendarCreation.createdAt.toISOString(), timeLabel: dateTimeFormat.format(calendarCreation.createdAt),
-                    actorLabel: calendarCreation.actor?.name ?? calendarCreation.actor?.email ?? null, failureCode: null,
-                  }] : []),
+                  ...(calendarCreation
+                    ? [
+                        {
+                          id: `google-calendar:${calendarCreation.id}`,
+                          type: "GOOGLE_CALENDAR_EVENT_CREATED",
+                          createdAt: calendarCreation.createdAt.toISOString(),
+                          timeLabel: dateTimeFormat.format(calendarCreation.createdAt),
+                          actorLabel:
+                            calendarCreation.actor?.name ?? calendarCreation.actor?.email ?? null,
+                          failureCode: null,
+                        },
+                      ]
+                    : []),
                 ]}
                 lifecycle={booking.auditEvents.map((event) => ({
-                  id: event.id, toState: event.toState, reason: event.reason,
-                  createdAt: event.createdAt.toISOString(), timeLabel: dateTimeFormat.format(event.createdAt),
-                  actorLabel: event.actor?.name ?? event.actor?.email ?? (
-                    event.fromState === "EXPIRED" && event.toState === "AWAITING_PAYMENT"
+                  id: event.id,
+                  toState: event.toState,
+                  reason: event.reason,
+                  createdAt: event.createdAt.toISOString(),
+                  timeLabel: dateTimeFormat.format(event.createdAt),
+                  actorLabel:
+                    event.actor?.name ??
+                    event.actor?.email ??
+                    (event.fromState === "EXPIRED" && event.toState === "AWAITING_PAYMENT"
                       ? t("detail.expiryRetired")
-                      : t("detail.systemActor")
-                  ),
+                      : t("detail.systemActor")),
                 }))}
               />
             </CardContent>

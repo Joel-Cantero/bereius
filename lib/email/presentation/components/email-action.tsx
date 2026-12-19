@@ -78,8 +78,7 @@ const codeStyle = {
   borderRadius: "6px",
   color: "#111827",
   display: "inline-block",
-  fontFamily:
-    "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
+  fontFamily: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
   fontSize: "26px",
   fontWeight: "700",
   letterSpacing: "4px",

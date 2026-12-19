@@ -122,8 +122,8 @@ export default function proxy(request: NextRequest) {
 
   const response =
     request.nextUrl.pathname.startsWith("/api/") || isResolvedLocaleRewrite
-    ? NextResponse.next({ request: { headers: requestHeaders } })
-    : intlMiddleware(requestForIntl);
+      ? NextResponse.next({ request: { headers: requestHeaders } })
+      : intlMiddleware(requestForIntl);
 
   response.headers.set(REQUEST_ID_HEADER, requestId);
   response.headers.set("Content-Security-Policy", policy);

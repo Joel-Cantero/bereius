@@ -1,6 +1,5 @@
 import "server-only";
 
-
 import type { UserRole } from "@/generated/prisma/enums";
 import { getCurrentSession } from "@/lib/session";
 import { db } from "@/lib/db";

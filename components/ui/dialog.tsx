@@ -1,46 +1,43 @@
-"use client"
+"use client";
 
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
-import { XIcon } from "lucide-react"
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { XIcon } from "lucide-react";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
 function Dialog(props: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
 }
 
 function DialogTrigger(props: DialogPrimitive.Trigger.Props) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
+  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
 }
 
 function DialogPortal(props: DialogPrimitive.Portal.Props) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
+  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
 }
 
 function DialogClose(props: DialogPrimitive.Close.Props) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
+  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
-function DialogBackdrop({
-  className,
-  ...props
-}: DialogPrimitive.Backdrop.Props) {
+function DialogBackdrop({ className, ...props }: DialogPrimitive.Backdrop.Props) {
   return (
     <DialogPrimitive.Backdrop
       data-slot="dialog-backdrop"
       className={cn(
         "fixed inset-0 z-50 bg-black/50 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 interface DialogContentProps extends DialogPrimitive.Popup.Props {
-  closeLabel: string
-  closeDisabled?: boolean
-  showCloseButton?: boolean
+  closeLabel: string;
+  closeDisabled?: boolean;
+  showCloseButton?: boolean;
 }
 
 function DialogContent({
@@ -62,7 +59,7 @@ function DialogContent({
           data-slot="dialog-content"
           className={cn(
             "relative max-h-[min(90dvh,48rem)] w-full max-w-lg overflow-y-auto rounded-t-lg border bg-background p-6 text-foreground shadow-lg outline-none transition-[opacity,transform] duration-200 data-ending-style:translate-y-4 data-ending-style:opacity-0 data-starting-style:translate-y-4 data-starting-style:opacity-0 sm:rounded-lg sm:data-ending-style:scale-95 sm:data-ending-style:translate-y-0 sm:data-starting-style:scale-95 sm:data-starting-style:translate-y-0 motion-reduce:transition-none",
-            className
+            className,
           )}
           {...props}
         >
@@ -79,17 +76,13 @@ function DialogContent({
         </DialogPrimitive.Popup>
       </DialogPrimitive.Viewport>
     </DialogPortal>
-  )
+  );
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<"header">) {
   return (
-    <header
-      data-slot="dialog-header"
-      className={cn("space-y-2 pr-10", className)}
-      {...props}
-    />
-  )
+    <header data-slot="dialog-header" className={cn("space-y-2 pr-10", className)} {...props} />
+  );
 }
 
 function DialogFooter({ className, ...props }: React.ComponentProps<"footer">) {
@@ -102,7 +95,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"footer">) {
       )}
       {...props}
     />
-  )
+  );
 }
 
 function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
@@ -112,20 +105,17 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
       className={cn("text-lg font-semibold text-foreground", className)}
       {...props}
     />
-  )
+  );
 }
 
-function DialogDescription({
-  className,
-  ...props
-}: DialogPrimitive.Description.Props) {
+function DialogDescription({ className, ...props }: DialogPrimitive.Description.Props) {
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn("text-sm text-muted-foreground", className)}
       {...props}
     />
-  )
+  );
 }
 
 export {
@@ -139,4 +129,4 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
-}
+};

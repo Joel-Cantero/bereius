@@ -7,9 +7,9 @@ export type Backend = ReturnType<typeof import("@aws-amplifygen3/backend-client-
 let backend: Promise<Backend> | undefined;
 
 export function getBackend(config: Config) {
-  return backend ??= import("@aws-amplifygen3/backend-client-js").then(({ createClient }) =>
+  return (backend ??= import("@aws-amplifygen3/backend-client-js").then(({ createClient }) =>
     createClient(config.baseUrl, config.publishableKey, { auth: { sessionStore: "cookie" } }),
-  );
+  ));
 }
 
 async function endBoundSession() {
@@ -17,7 +17,8 @@ async function endBoundSession() {
   if (!csrf.ok) return;
   const { csrfToken } = await csrf.json();
   await fetch("/api/auth/amplify", {
-    method: "DELETE", headers: { "content-type": "application/json" },
+    method: "DELETE",
+    headers: { "content-type": "application/json" },
     body: JSON.stringify({ csrfToken }),
   });
 }

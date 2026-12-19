@@ -24,9 +24,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function normalizeBrevoResponse(
-  response: ProviderHttpResponse,
-): NormalizedSendResult {
+function normalizeBrevoResponse(response: ProviderHttpResponse): NormalizedSendResult {
   if (response.status < 200 || response.status >= 300) {
     return createSendResult("brevo", classifyHttpStatus(response.status));
   }
@@ -57,7 +55,7 @@ function normalizeBrevoResponse(
     if (distinctIds.length > 1) {
       return createSendResult("brevo", "unknown");
     }
-    pluralId = parsed.messageIds.length === 1 ? distinctIds[0] ?? null : null;
+    pluralId = parsed.messageIds.length === 1 ? (distinctIds[0] ?? null) : null;
   }
   if (singularId && pluralId && singularId !== pluralId) {
     return createSendResult("brevo", "unknown");

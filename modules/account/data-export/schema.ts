@@ -60,17 +60,12 @@ export const personalDataExportCommandSchema = z
   })
   .strict();
 
-export const personalDataExportCredentialSchema = z.string().regex(
-  /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u,
-  "Invalid personal data export credential",
-);
+export const personalDataExportCredentialSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u, "Invalid personal data export credential");
 
 const callbackStateSchema = z.enum(["ready", "invalid", "rate_limited"]);
-const retryAfterSchema = z.coerce
-  .number()
-  .int()
-  .min(1)
-  .max(MAX_RETRY_AFTER_SECONDS);
+const retryAfterSchema = z.coerce.number().int().min(1).max(MAX_RETRY_AFTER_SECONDS);
 
 export function parsePersonalDataExportLocale(value: unknown): AccountLocale {
   return personalDataExportLocaleSchema.parse(value);
@@ -88,12 +83,8 @@ export function parsePersonalDataExportCallback(
     return null;
   }
 
-  const rawToken = personalDataExportCredentialSchema.safeParse(
-    searchParams.get("token"),
-  );
-  const locale = personalDataExportLocaleSchema.safeParse(
-    searchParams.get("locale"),
-  );
+  const rawToken = personalDataExportCredentialSchema.safeParse(searchParams.get("token"));
+  const locale = personalDataExportLocaleSchema.safeParse(searchParams.get("locale"));
   return rawToken.success && locale.success
     ? { rawToken: rawToken.data, locale: locale.data }
     : null;
@@ -112,9 +103,7 @@ export function parsePersonalDataExportCallbackNotice(
       : null;
   }
 
-  const retryAfter = retryAfterSchema.safeParse(
-    searchParams.get("retryAfter"),
-  );
+  const retryAfter = retryAfterSchema.safeParse(searchParams.get("retryAfter"));
   if (
     entries.length !== 2 ||
     entries.filter(([key]) => key === "exportState").length !== 1 ||

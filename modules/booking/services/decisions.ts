@@ -39,12 +39,15 @@ export async function approveBooking(command: ApprovalCommand): Promise<OutboxJo
   const sendQuote = command.sendQuote ?? true;
 
   const job = await db.$transaction(async (transaction) => {
-    await transitionBooking({
-      bookingRequestId: command.bookingRequestId,
-      to: "AWAITING_PAYMENT",
-      actorUserId: command.actorUserId,
-      expectedFrom: command.expectedFrom ?? "IN_REVIEW",
-    }, transaction);
+    await transitionBooking(
+      {
+        bookingRequestId: command.bookingRequestId,
+        to: "AWAITING_PAYMENT",
+        actorUserId: command.actorUserId,
+        expectedFrom: command.expectedFrom ?? "IN_REVIEW",
+      },
+      transaction,
+    );
 
     // A held quote opens the payment window when it is sent, not before.
     if (sendQuote) {
@@ -54,7 +57,12 @@ export async function approveBooking(command: ApprovalCommand): Promise<OutboxJo
       });
     }
 
-    return claimApprovalQuote(transaction, command.bookingRequestId, command.actorUserId, sendQuote);
+    return claimApprovalQuote(
+      transaction,
+      command.bookingRequestId,
+      command.actorUserId,
+      sendQuote,
+    );
   });
 
   logger.info(
@@ -78,13 +86,18 @@ export async function updateAdvance(command: UpdateAdvanceCommand): Promise<void
   // Only before payment: a confirmed booking was matched against the old amount.
   const updated = await db.bookingRequest.updateMany({
     where: {
-      id: command.bookingRequestId, state: "AWAITING_PAYMENT",
-      depositCents: { not: null }, bankPaymentOperation: null,
+      id: command.bookingRequestId,
+      state: "AWAITING_PAYMENT",
+      depositCents: { not: null },
+      bankPaymentOperation: null,
     },
     data: { advanceCents: command.advanceCents },
   });
   if (updated.count !== 1) {
-    throw new BookingTransitionError("state_changed", "The advance can only change while awaiting payment");
+    throw new BookingTransitionError(
+      "state_changed",
+      "The advance can only change while awaiting payment",
+    );
   }
 
   logger.info(
@@ -143,7 +156,10 @@ async function notifyClosure(
   const booking = await db.bookingRequest.findUnique({
     where: { id: bookingRequestId },
     select: {
-      startDate: true, endDate: true, headcount: true, boardType: true,
+      startDate: true,
+      endDate: true,
+      headcount: true,
+      boardType: true,
       customer: { select: { email: true, name: true } },
       documents: { where: { type: "ESTIMATE" }, take: 1, select: { documentNumber: true } },
     },
@@ -210,8 +226,15 @@ export async function recordTrustedPayment(
   if (!booking) {
     throw new PaymentError("unknown_booking", "Booking request not found");
   }
-  if (booking.state !== "AWAITING_PAYMENT" || booking.payments.length > 0 || booking.bankPaymentOperation) {
-    throw new BookingTransitionError("state_changed", "This booking already has a payment or is being processed");
+  if (
+    booking.state !== "AWAITING_PAYMENT" ||
+    booking.payments.length > 0 ||
+    booking.bankPaymentOperation
+  ) {
+    throw new BookingTransitionError(
+      "state_changed",
+      "This booking already has a payment or is being processed",
+    );
   }
 
   const expected = (booking.advanceCents ?? 0) + (booking.depositCents ?? 0);
@@ -223,8 +246,7 @@ export async function recordTrustedPayment(
     expected > 0 &&
     Number.isInteger(tolerancePercent) &&
     tolerancePercent >= 0 &&
-    BigInt(difference) * BigInt(100) <=
-      BigInt(expected) * BigInt(tolerancePercent);
+    BigInt(difference) * BigInt(100) <= BigInt(expected) * BigInt(tolerancePercent);
   if (!amountAccepted) {
     throw new PaymentError(
       "amount_mismatch",

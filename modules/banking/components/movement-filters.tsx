@@ -14,9 +14,7 @@ export interface MovementFiltersProps {
 }
 
 const SEARCH_DEBOUNCE_MS = 300;
-export function MovementFilters({
-  filters,
-}: MovementFiltersProps) {
+export function MovementFilters({ filters }: MovementFiltersProps) {
   const t = useTranslations("BankMovements");
   const pathname = usePathname();
   const router = useRouter();
@@ -49,16 +47,10 @@ export function MovementFilters({
   }
 
   return (
-    <form
-      method="get"
-      aria-busy={pending}
-      onSubmit={(event) => event.preventDefault()}
-    >
+    <form method="get" aria-busy={pending} onSubmit={(event) => event.preventDefault()}>
       <FieldGroup className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Field>
-          <FieldLabel htmlFor="movement-reconciliation">
-            {t("filters.reconciliation")}
-          </FieldLabel>
+          <FieldLabel htmlFor="movement-reconciliation">{t("filters.reconciliation")}</FieldLabel>
           <select
             id="movement-reconciliation"
             name="reconciliation"
@@ -94,9 +86,7 @@ export function MovementFilters({
         </Field>
 
         <Field className="sm:col-span-2 xl:col-span-2">
-          <FieldLabel htmlFor="movement-search">
-            {t("filters.search")}
-          </FieldLabel>
+          <FieldLabel htmlFor="movement-search">{t("filters.search")}</FieldLabel>
           <div className="flex gap-2">
             <Input
               id="movement-search"

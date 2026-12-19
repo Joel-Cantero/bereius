@@ -8,13 +8,13 @@
       "platform": { "hostedUi": { "enabled": true } },
       "plugins": {
         "magicLink": { "enabled": true },
-        "emailOtp": { "enabled": true }
-      }
-    }
+        "emailOtp": { "enabled": true },
+      },
+    },
   },
   "deploy": {
     "install": "pnpm install --frozen-lockfile --node-linker=hoisted",
     "build": "export pnpm_config_node_linker=hoisted && pnpm db:generate && pnpm exec adapter-nextjs",
-    "output_directory": ".amplify"
-  }
+    "output_directory": ".amplify",
+  },
 }

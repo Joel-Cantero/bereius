@@ -15,33 +15,23 @@ function digestScopeValue(value: string) {
   return createHash("sha256").update(value).digest("hex");
 }
 
-export function getPersonalDataExportRequestClientRateLimitKey(
-  clientIdentifier: string,
-) {
+export function getPersonalDataExportRequestClientRateLimitKey(clientIdentifier: string) {
   return `account:data-export:request:client:${digestScopeValue(clientIdentifier)}`;
 }
 
-export function getPersonalDataExportRequestAccountRateLimitKey(
-  normalizedEmail: string,
-) {
+export function getPersonalDataExportRequestAccountRateLimitKey(normalizedEmail: string) {
   return `account:data-export:request:account:${digestScopeValue(normalizedEmail.trim().toLowerCase())}`;
 }
 
-export function getPersonalDataExportConfirmationClientRateLimitKey(
-  clientIdentifier: string,
-) {
+export function getPersonalDataExportConfirmationClientRateLimitKey(clientIdentifier: string) {
   return `account:data-export:verify:client:${digestScopeValue(clientIdentifier)}`;
 }
 
-export function getPersonalDataExportGenerationSessionRateLimitKey(
-  sessionId: string,
-) {
+export function getPersonalDataExportGenerationSessionRateLimitKey(sessionId: string) {
   return `account:data-export:generate:session:${digestScopeValue(sessionId)}`;
 }
 
-export function consumePersonalDataExportRequestClientLimit(
-  clientIdentifier: string,
-) {
+export function consumePersonalDataExportRequestClientLimit(clientIdentifier: string) {
   return consumeSharedRateLimit({
     key: getPersonalDataExportRequestClientRateLimitKey(clientIdentifier),
     limit: PERSONAL_DATA_EXPORT_REQUEST_CLIENT_LIMIT,
@@ -50,9 +40,7 @@ export function consumePersonalDataExportRequestClientLimit(
   });
 }
 
-export function consumePersonalDataExportRequestAccountLimit(
-  normalizedEmail: string,
-) {
+export function consumePersonalDataExportRequestAccountLimit(normalizedEmail: string) {
   return consumeSharedRateLimit({
     key: getPersonalDataExportRequestAccountRateLimitKey(normalizedEmail),
     limit: PERSONAL_DATA_EXPORT_REQUEST_ACCOUNT_LIMIT,
@@ -61,9 +49,7 @@ export function consumePersonalDataExportRequestAccountLimit(
   });
 }
 
-export function consumePersonalDataExportConfirmationClientLimit(
-  clientIdentifier: string,
-) {
+export function consumePersonalDataExportConfirmationClientLimit(clientIdentifier: string) {
   return consumeSharedRateLimit({
     key: getPersonalDataExportConfirmationClientRateLimitKey(clientIdentifier),
     limit: PERSONAL_DATA_EXPORT_CONFIRMATION_CLIENT_LIMIT,
@@ -72,9 +58,7 @@ export function consumePersonalDataExportConfirmationClientLimit(
   });
 }
 
-export function consumePersonalDataExportGenerationSessionLimit(
-  sessionId: string,
-) {
+export function consumePersonalDataExportGenerationSessionLimit(sessionId: string) {
   return consumeSharedRateLimit({
     key: getPersonalDataExportGenerationSessionRateLimitKey(sessionId),
     limit: PERSONAL_DATA_EXPORT_GENERATION_SESSION_LIMIT,

@@ -3,13 +3,8 @@ import { NextRequest } from "next/server";
 import { getEnv } from "@/lib/env";
 import { readRequestSessionToken } from "@/lib/session";
 import { getRequestLogger } from "@/lib/logger";
-import {
-  getClientIdentifier,
-  resolveTrustedRequestOrigin,
-} from "@/lib/request-context";
-import {
-  consumePersonalDataExportConfirmationClientLimit,
-} from "@/modules/account/data-export/rate-limit";
+import { getClientIdentifier, resolveTrustedRequestOrigin } from "@/lib/request-context";
+import { consumePersonalDataExportConfirmationClientLimit } from "@/modules/account/data-export/rate-limit";
 import {
   getPersonalDataExportStatePath,
   parsePersonalDataExportCallback,
@@ -28,10 +23,7 @@ function redirectToState(
   retryAfter?: number,
 ) {
   const headers = new Headers({
-    Location: new URL(
-      getPersonalDataExportStatePath(locale, state, retryAfter),
-      origin,
-    ).toString(),
+    Location: new URL(getPersonalDataExportStatePath(locale, state, retryAfter), origin).toString(),
     "Cache-Control": "no-store",
     "Referrer-Policy": "no-referrer",
   });
@@ -70,9 +62,8 @@ export async function GET(request: NextRequest) {
   }
 
   const fallbackLocale =
-    personalDataExportLocaleSchema.safeParse(
-      request.nextUrl.searchParams.get("locale"),
-    ).data ?? "en";
+    personalDataExportLocaleSchema.safeParse(request.nextUrl.searchParams.get("locale")).data ??
+    "en";
   const clientLimit = await consumePersonalDataExportConfirmationClientLimit(
     getClientIdentifier(request),
   );
@@ -103,7 +94,7 @@ export async function GET(request: NextRequest) {
       ? "confirmation_completed"
       : result.status === "rate_limited"
         ? "confirmation_rate_limited"
-        : result.auditOutcome ?? "confirmation_rejected",
+        : (result.auditOutcome ?? "confirmation_rejected"),
   );
   return redirectToState(
     canonical.origin,

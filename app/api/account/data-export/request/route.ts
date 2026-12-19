@@ -4,13 +4,8 @@ import { validateAuthCsrfToken } from "@/lib/auth-csrf";
 import { getEnv } from "@/lib/env";
 import { readRequestSessionToken } from "@/lib/session";
 import { getRequestLogger } from "@/lib/logger";
-import {
-  getClientIdentifier,
-  resolveTrustedRequestOrigin,
-} from "@/lib/request-context";
-import {
-  consumePersonalDataExportRequestClientLimit,
-} from "@/modules/account/data-export/rate-limit";
+import { getClientIdentifier, resolveTrustedRequestOrigin } from "@/lib/request-context";
+import { consumePersonalDataExportRequestClientLimit } from "@/modules/account/data-export/rate-limit";
 import {
   getPersonalDataExportLoginPath,
   parsePersonalDataExportRequestBody,
@@ -112,12 +107,7 @@ export async function POST(request: NextRequest) {
   if (result.status === "rate_limited") {
     const retryAfter = result.retryAfter ?? 1;
     logOutcome("warn", "request_rate_limited");
-    return problem(
-      "rate_limited",
-      429,
-      { retryAfter },
-      { "Retry-After": String(retryAfter) },
-    );
+    return problem("rate_limited", 429, { retryAfter }, { "Retry-After": String(retryAfter) });
   }
   if (result.status === "unauthenticated") {
     logOutcome("warn", "request_failed");

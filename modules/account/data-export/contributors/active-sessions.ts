@@ -35,17 +35,11 @@ function compareNullableTimestamp(left: string | null, right: string | null) {
   return left < right ? -1 : 1;
 }
 
-function compareSessionProjections(
-  left: ActiveSessionProjection,
-  right: ActiveSessionProjection,
-) {
+function compareSessionProjections(left: ActiveSessionProjection, right: ActiveSessionProjection) {
   const leftObserved = left.observed;
   const rightObserved = right.observed;
   for (const key of ["createdAt", "expiresAt", "authenticatedAt"] as const) {
-    const compared = compareNullableTimestamp(
-      leftObserved[key],
-      rightObserved[key],
-    );
+    const compared = compareNullableTimestamp(leftObserved[key], rightObserved[key]);
     if (compared !== 0) return compared;
   }
   const leftCurrent = left.derived.current;
@@ -53,19 +47,13 @@ function compareSessionProjections(
   if (leftCurrent !== rightCurrent) return leftCurrent ? 1 : -1;
   const leftCanonical = canonicalJsonStringify(left);
   const rightCanonical = canonicalJsonStringify(right);
-  return leftCanonical < rightCanonical
-    ? -1
-    : leftCanonical > rightCanonical
-      ? 1
-      : 0;
+  return leftCanonical < rightCanonical ? -1 : leftCanonical > rightCanonical ? 1 : 0;
 }
 
 export const activeSessionsDataExportContributor: PersonalDataExportContributor = Object.freeze({
   namespace: activeSessionsDataExportDeclaration.namespace,
   schemaVersion: activeSessionsDataExportDeclaration.schemaVersion,
-  async contribute(
-    context: PersonalDataExportReadContext,
-  ): Promise<PersonalDataContribution> {
+  async contribute(context: PersonalDataExportReadContext): Promise<PersonalDataContribution> {
     context.signal.throwIfAborted();
     const sessions = await context.transaction.session.findMany({
       where: {

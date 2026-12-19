@@ -20,10 +20,7 @@ import {
   countNights,
   type ConfirmationAmounts,
 } from "@/modules/booking/services/pricing";
-import {
-  normalizeTaxId,
-  resolveIntegration,
-} from "@/modules/booking/services/settings";
+import { normalizeTaxId, resolveIntegration } from "@/modules/booking/services/settings";
 
 export const CONTACT_FIELDS = [
   "name",
@@ -123,11 +120,10 @@ function compare(
   customer: Record<ContactField, string | null>,
   contact: HoldedContact,
 ): ContactDifference[] {
-  return CONTACT_FIELDS.filter(
-    (field) =>
-      field === "country"
-        ? normalizedCountry(customer[field]) !== normalizedCountry(contact[field])
-        : !same(customer[field], contact[field]),
+  return CONTACT_FIELDS.filter((field) =>
+    field === "country"
+      ? normalizedCountry(customer[field]) !== normalizedCountry(contact[field])
+      : !same(customer[field], contact[field]),
   ).map((field) => ({ field, ours: customer[field], theirs: contact[field] }));
 }
 
@@ -144,9 +140,7 @@ async function connect(): Promise<HoldedClient | null> {
  * Reads the customer's Holded contact so an operator can see, before a document
  * is issued, whether the accounting system already knows them and agrees.
  */
-export async function inspectCustomerContact(
-  bookingRequestId: string,
-): Promise<ContactInspection> {
+export async function inspectCustomerContact(bookingRequestId: string): Promise<ContactInspection> {
   const { customer } = await loadCustomer(bookingRequestId);
   const client = await connect();
   if (!client) return { status: "no_key" };
@@ -192,7 +186,9 @@ export async function createCustomerContact(bookingRequestId: string): Promise<v
   const { customerId, customer } = await loadCustomer(bookingRequestId);
   const { secret } = await resolveIntegration("HOLDED");
 
-  const { id } = await createHoldedClient(secret, undefined, "booking.contacts").createContact(toInput(customer));
+  const { id } = await createHoldedClient(secret, undefined, "booking.contacts").createContact(
+    toInput(customer),
+  );
   await db.customer.update({ where: { id: customerId }, data: { holdedContactId: id } });
 
   logger.info(
@@ -239,10 +235,7 @@ async function readEstimateTerms(
   }
 
   const depositService = await client.readService(depositServiceId, { fresh: true });
-  const amounts = calculateConfirmationAmounts(
-    estimate.totalCents,
-    depositService.priceCents,
-  );
+  const amounts = calculateConfirmationAmounts(estimate.totalCents, depositService.priceCents);
   const estimateDate = estimate.date?.match(/^\d{4}-\d{2}-\d{2}$/u)
     ? new Date(`${estimate.date}T00:00:00.000Z`)
     : null;
@@ -267,7 +260,9 @@ async function recordEstimateLink(
 ): Promise<void> {
   const { bookingRequestId, terms } = command;
   await tx.$queryRaw`SELECT "id" FROM "BookingRequest" WHERE "id" = ${bookingRequestId} FOR UPDATE`;
-  if (await tx.bankPaymentOperation.findUnique({ where: { bookingRequestId }, select: { id: true } })) {
+  if (
+    await tx.bankPaymentOperation.findUnique({ where: { bookingRequestId }, select: { id: true } })
+  ) {
     throw new ContactSyncError("estimate_linked");
   }
   const document = {
@@ -371,9 +366,7 @@ export function contractEntryId(holdedId: string): string {
  * can still be paid, reconciled and invoiced like any other. The customer is
  * whoever the estimate's Holded contact is, never a choice of the operator.
  */
-export async function createBookingFromContract(
-  command: ContractBookingCommand,
-): Promise<string> {
+export async function createBookingFromContract(command: ContractBookingCommand): Promise<string> {
   // Rejects an impossible stay before anything reaches Holded.
   countNights(command.startDate, command.endDate);
 

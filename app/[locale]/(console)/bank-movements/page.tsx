@@ -6,10 +6,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Link } from "@/i18n/navigation";
 import { ConsolePage } from "@/components/console-page";
 import { noIndexMetadata } from "@/lib/seo";
-import {
-  BankingAuthorizationError,
-  requireBankingActor,
-} from "@/modules/banking/authorization";
+import { BankingAuthorizationError, requireBankingActor } from "@/modules/banking/authorization";
 import {
   confirmReconciliationProposalAction,
   dismissReconciliationProposalAction,
@@ -22,10 +19,7 @@ import {
   requestBankSyncAction,
 } from "@/modules/banking/actions/synchronization";
 import { MovementFilters } from "@/modules/banking/components/movement-filters";
-import {
-  formatMinorUnits,
-  MovementTable,
-} from "@/modules/banking/components/movement-table";
+import { formatMinorUnits, MovementTable } from "@/modules/banking/components/movement-table";
 import { SynchronizationControl } from "@/modules/banking/components/synchronization-control";
 import { bankMovementFiltersSchema } from "@/modules/banking/schema";
 import {
@@ -40,9 +34,7 @@ interface BankMovementsPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export async function generateMetadata(
-  props: BankMovementsPageProps,
-): Promise<Metadata> {
+export async function generateMetadata(props: BankMovementsPageProps): Promise<Metadata> {
   const locale = parseLoginLocale((await props.params).locale);
   const t = await getTranslations({ locale, namespace: "BankMovements" });
   return noIndexMetadata({ title: t("title"), description: t("description") });
@@ -92,10 +84,7 @@ function InvalidFilters({
   );
 }
 
-export default async function BankMovementsPage({
-  params,
-  searchParams,
-}: BankMovementsPageProps) {
+export default async function BankMovementsPage({ params, searchParams }: BankMovementsPageProps) {
   const locale = parseLoginLocale((await params).locale);
   setRequestLocale(locale);
 
@@ -150,16 +139,13 @@ export default async function BankMovementsPage({
     throw error;
   }
 
-  const pageCount = Math.max(
-    1,
-    Math.ceil(projection.totalRows / projection.pageSize),
-  );
+  const pageCount = Math.max(1, Math.ceil(projection.totalRows / projection.pageSize));
   const hasActiveFilters = Boolean(
     parsed.data.from ||
-      parsed.data.to ||
-      parsed.data.account ||
-      parsed.data.currency ||
-      parsed.data.q,
+    parsed.data.to ||
+    parsed.data.account ||
+    parsed.data.currency ||
+    parsed.data.q,
   );
 
   return (
@@ -176,9 +162,7 @@ export default async function BankMovementsPage({
         advanceAction={advanceManualBankSyncPageAction}
       />
 
-      <MovementFilters
-        filters={parsed.data}
-      />
+      <MovementFilters filters={parsed.data} />
 
       {projection.totals.length > 0 ? (
         <section aria-labelledby="movement-totals-heading" className="flex flex-col gap-2">
@@ -196,16 +180,9 @@ export default async function BankMovementsPage({
                   <dd className="font-medium">{totals.currency}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted-foreground">
-                    {t("totals.income")}
-                  </dt>
+                  <dt className="text-xs text-muted-foreground">{t("totals.income")}</dt>
                   <dd className="font-medium tabular-nums">
-                    {formatMinorUnits(
-                      totals.incomeMinor,
-                      totals.currency,
-                      locale,
-                      "never",
-                    )}
+                    {formatMinorUnits(totals.incomeMinor, totals.currency, locale, "never")}
                   </dd>
                 </div>
               </dl>

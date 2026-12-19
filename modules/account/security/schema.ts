@@ -82,12 +82,10 @@ export const accountSecurityBulkCommandSchema = z
   })
   .strict();
 
-const accountSecurityCallbackStateSchema = z.enum(
-  accountSecurityCallbackStates,
-);
-const accountSecurityCallbackTokenSchema = z.string().regex(
-  /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/,
-);
+const accountSecurityCallbackStateSchema = z.enum(accountSecurityCallbackStates);
+const accountSecurityCallbackTokenSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/);
 
 export function parseAccountSecurityLocale(value: unknown) {
   return accountSecurityLocaleSchema.parse(value);
@@ -109,9 +107,7 @@ export function parseAccountSecurityCallbackState(
   return parsed.success ? parsed.data : null;
 }
 
-export function parseAccountSecurityCallbackToken(
-  searchParams: URLSearchParams,
-) {
+export function parseAccountSecurityCallbackToken(searchParams: URLSearchParams) {
   const entries = [...searchParams.entries()];
   if (entries.length !== 1 || entries[0]?.[0] !== "token") return null;
 
