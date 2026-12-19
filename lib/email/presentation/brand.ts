@@ -50,6 +50,7 @@ function normalizedSingleLine(
   if (
     normalized.length === 0 ||
     normalized.length > maximumLength ||
+    // oxlint-disable-next-line no-control-regex -- rejects ASCII control characters on purpose
     /[\u0000-\u001f\u007f]/u.test(normalized)
   ) {
     invalidBrand(field);

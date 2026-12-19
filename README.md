@@ -91,7 +91,7 @@ pnpm dev                      # runs on http://localhost:3000
 ```
 
 `pnpm dev` starts the database in Docker via the `predev` hook, then launches Next.js. Run the
-quality checks (`pnpm lint`, `pnpm typecheck`, and `pnpm test`) before opening a pull request.
+quality checks (`pnpm lint`, `pnpm format:check`, `pnpm typecheck`, and `pnpm test`) before opening a pull request.
 Start feature branches from an up-to-date `origin/main` and document feature requirements under
 [`specs/`](./specs/). To change the schema, edit `prisma/schema.prisma` and run `pnpm db:migrate`.
 
@@ -101,7 +101,8 @@ Start feature branches from an up-to-date `origin/main` and document feature req
 |---|---|
 | `pnpm dev` | Start DB (via `predev`), run Next dev |
 | `pnpm build` / `pnpm start` | Production build / start |
-| `pnpm lint` · `pnpm typecheck` · `pnpm test` | Static checks and Node.js unit tests |
+| `pnpm lint` · `pnpm format:check` · `pnpm typecheck` · `pnpm test` | oxlint, oxfmt, TypeScript 7 and Node.js unit tests |
+| `pnpm format` | Format the code with oxfmt |
 | `pnpm audit:prod` / `pnpm test:preview` | Production audit / read-only health and database readiness check for the PR preview |
 | `pnpm db:migrate` / `db:deploy` | Create+apply (dev) / apply (prod) migrations |
 | `pnpm db:studio` | Prisma Studio |

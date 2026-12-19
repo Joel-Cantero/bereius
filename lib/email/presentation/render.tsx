@@ -70,6 +70,7 @@ const KNOWN_FORBIDDEN_REQUEST_FIELDS = new Set([
   "recipient",
 ]);
 const PLACEHOLDER_PATTERN = /\{([A-Za-z][A-Za-z0-9]*)\}/gu;
+// oxlint-disable-next-line no-control-regex -- rejects ASCII control characters on purpose
 const ASCII_CONTROL_PATTERN = /[\u0000-\u001f\u007f]/u;
 
 export class EmailPresentationError extends Error {

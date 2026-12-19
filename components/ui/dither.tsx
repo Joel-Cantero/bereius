@@ -1529,7 +1529,7 @@ export function Dither({
     if (!hub || !target) {
       if (hub) releaseHub(hub, null)
       // Without WebGL the effect falls back to CSS dots once, after mounting.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // oxlint-disable-next-line react/set-state-in-effect
       setStatus("dots")
       return
     }

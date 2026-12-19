@@ -103,7 +103,7 @@ export function startScheduler(): SchedulerHandle {
       for (const timer of timers) clearTimeout(timer);
       timers.clear();
       // Lets a running task finish rather than abandoning it mid-flight.
-      await Promise.allSettled([...inFlight]);
+      await Promise.allSettled(inFlight);
       logger.info({ event: "booking_scheduler_stopped" }, "booking scheduler stopped");
     },
   };

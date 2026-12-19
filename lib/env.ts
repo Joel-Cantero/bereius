@@ -132,6 +132,7 @@ const rawEnvSchema = z
     if (
       senderName.length === 0 ||
       senderName.length > 70 ||
+      // oxlint-disable-next-line no-control-regex -- rejects ASCII control characters on purpose
       /[\u0000-\u001f\u007f]/u.test(senderName)
     ) {
       context.addIssue({

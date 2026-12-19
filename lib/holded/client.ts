@@ -1399,7 +1399,7 @@ export function createHoldedClient(
           email: input.email,
           phone: input.phone ?? null,
           bill_address: {
-            ...(current.bill_address ?? {}),
+            ...current.bill_address,
             address: input.address ?? null,
             city: input.city ?? null,
             postal_code: input.postalCode ?? null,

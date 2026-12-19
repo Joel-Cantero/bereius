@@ -50,6 +50,7 @@ export type ProviderHttpClient = (
   init: RequestInit,
 ) => Promise<Response>;
 
+// oxlint-disable-next-line no-control-regex -- rejects ASCII control characters on purpose
 const noAsciiControls = (value: string) => !/[\u0000-\u001f\u007f]/u.test(value);
 
 const transactionalEmailSchema = z.object({
