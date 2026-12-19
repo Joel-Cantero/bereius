@@ -322,10 +322,9 @@ Deployment MUST be repeatable from Git.
 Requirements:
 
 - Builds MUST be reproducible from the repository.
-- CI MUST run lint, typecheck, automated tests, and a production build for every pull request.
+- Every pull request MUST pass CI lint, typecheck, and automated tests, and build successfully on the target deployment platform.
 - CI MUST audit production dependencies and fail on high or critical known vulnerabilities.
-- CI MUST enforce configured coverage thresholds.
-- Deployable HTTP applications MUST run an E2E smoke test against the production artifact in CI.
+- CI MUST run a read-only HTTP smoke test against the pull request's deployed preview.
 - Contributors SHOULD run lint, typecheck, and tests locally before opening a PR for early
   feedback; CI remains the authoritative merge gate.
 - Deployment SHOULD be automated through GitHub Actions or a documented command.

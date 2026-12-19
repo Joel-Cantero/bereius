@@ -10,7 +10,7 @@ The authoritative engineering policy lives in [Engineering principles](./docs/en
 - **Framework**: Next.js (App Router) + React in one full-stack `app`, including UI, server-side rendering (SSR), API routes, Server Actions, and authentication
 - **Database**: PostgreSQL via Prisma 7 (driver adapter)
 - **Validation**: Zod · **Auth**: NextAuth v4 stable · **Email**: Brevo or Mailjet over HTTPS
-- **Testing**: Vitest + jsdom + Testing Library + Playwright
+- **Testing**: Node.js test runner and read-only HTTP checks on Amplify Preview
 - **Logging**: Pino (structured JSON to stdout)
 - **Infra**: Docker + Docker Compose · Traefik ingress · Cloudflare Tunnel (home hosting)
 - **CI/CD**: GitHub Actions (GitHub-hosted CI + self-hosted deployment runner)
@@ -101,15 +101,12 @@ Start feature branches from an up-to-date `origin/main` and document feature req
 |---|---|
 | `pnpm dev` | Start DB (via `predev`), run Next dev |
 | `pnpm build` / `pnpm start` | Production build / start |
-| `pnpm lint` · `pnpm typecheck` · `pnpm test` | Static and unit/integration gates |
-| `pnpm audit:prod` / `pnpm test:e2e` | Production audit / isolated DB + migrations + build + deterministic standalone smoke tests |
+| `pnpm lint` · `pnpm typecheck` · `pnpm test` | Static checks and Node.js unit tests |
+| `pnpm audit:prod` / `pnpm test:preview` | Production audit / read-only health and database readiness check for the PR preview |
 | `pnpm db:migrate` / `db:deploy` | Create+apply (dev) / apply (prod) migrations |
 | `pnpm db:studio` | Prisma Studio |
 | `pnpm db:backup:dev` / `db:restore:dev` | Logical development DB backup / restore |
 | `COMPOSE_FILE=<file> pnpm db:backup` / `db:restore` | Backup / restore an explicitly selected Compose stack |
-
-The decorative home background is verified with WebGL and with WebGL unavailable
-in the browser suite rather than counted in Vitest's DOM-emulated coverage.
 
 ## Architecture
 
@@ -206,19 +203,14 @@ project; automated tests never use live credentials.
 Pushes to `main` trigger [CI](.github/workflows/ci.yml) for validation only. GitHub Actions no
 longer deploys to the self-hosted Raspberry Pi.
 
-The pull-request run validates the merge result, and its `Build` job records that validated tree.
-When the commit pushed to `main` has the same tree, CI can reuse that result. Any revision whose
-tree has not been validated is checked in full.
+Changes to `main` require an up-to-date pull request, a passing GitHub Actions `Build` check,
+and a successful native Amplify Preview deployment. CI runs lint, typecheck, Node.js unit tests,
+and the production dependency audit. On pull requests it checks `/api/health` on the preview
+reported for the PR head commit. These checks do not automate browser navigation, keyboard
+interaction, or accessibility.
 
-Production runs on AWS Amplify Gen 3, which tracks pushes to `main` independently of CI.
-Validate changes before pushing to `main`, then verify in Amplify that the matching revision
-is active and that the production health endpoint responds.
-
-CI requires lint, typecheck, unit/integration tests with coverage thresholds, a production
-dependency audit, a production build, and Playwright smoke tests for routing, CSP, request
-correlation, and database readiness against the standalone artifact. Transactional-email tests use
-a controlled local HTTP fixture that intercepts only the exact official provider URLs and
-exercises the real Auth.js database-session boundary without external traffic.
+AWS Amplify Gen 3 deploys production after the PR merges to `main`. Verify afterwards that
+the expected revision is active and that the production health endpoint responds.
 
 Application code may be reverted only while it remains compatible with the applied schema. Prisma
 migrations are forward-only: recover with a corrective migration in normal operation. For an
@@ -376,9 +368,6 @@ See the [bank payment recovery runbook](docs/bank-payment-reconciliation.md) and
   `pnpm db:restore:dev <file>` restores it. Other stacks require an explicit selection, for example
   `COMPOSE_FILE=docker-compose.prod.yml pnpm db:backup`. Restore deliberately refuses a non-empty
   database and runs transactionally, preventing mixed old/restored state.
-- **Restore verification**: the weekly/manual `Verify Backup And Restore` workflow starts the
-  production Compose database without publishing it, migrates it, creates a logical backup,
-  recreates its volume, restores it, and verifies a sentinel record.
 - **Healthcheck**: `GET /api/health` (used by the container healthcheck).
 
 ## Security and observability baseline
@@ -414,8 +403,8 @@ See the [bank payment recovery runbook](docs/bank-payment-reconciliation.md) and
   directories use `YYYYMMDD-english-feature-name`; use a distinct concise English suffix for each
   feature created on the same date. The template itself intentionally has no product-specific
   `specs/` directory.
-8. Before production, run the CI gate, the backup/restore verification workflow, and a deployment
-   healthcheck against the actual target environment.
+8. Before production, run the CI gate and verify that backups can be restored on the target platform.
+   Run a healthcheck against the deployed environment.
 
 ## Account Profile Behavior
 
