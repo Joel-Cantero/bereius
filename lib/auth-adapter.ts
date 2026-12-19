@@ -12,7 +12,6 @@ import {
   getLoginCodeAuthorization,
   publishVerificationToken,
 } from "@/modules/login/verification-context";
-import { getSignupActivationAuthorization } from "@/modules/signup/verification-context";
 
 function isPrismaRecordNotFound(error: unknown): boolean {
   return (
@@ -178,77 +177,6 @@ export function hardenAdapter(adapter: Adapter): Adapter {
           },
         });
         if (consumed.count !== 1) return null;
-
-        return {
-          identifier: storedToken.identifier,
-          token: storedToken.token,
-          expires: storedToken.expires,
-        };
-      });
-    }
-
-    const authorization = getSignupActivationAuthorization();
-    if (authorization?.identifier === identifier && authorization.token === token) {
-      return db.$transaction(async (transaction) => {
-        await transaction.$executeRaw(Prisma.sql`
-          SELECT pg_advisory_xact_lock(hashtextextended(${identifier}, 0))
-        `);
-        const storedToken = await transaction.verificationToken.findUnique({
-          where: { token },
-        });
-        if (
-          !storedToken ||
-          storedToken.identifier !== identifier ||
-          storedToken.token !== token ||
-          storedToken.purpose !== VerificationPurpose.SIGNUP ||
-          storedToken.expires.getTime() <= Date.now() ||
-          !storedToken.deliveredAt ||
-          !storedToken.proposedName ||
-          !storedToken.locale ||
-          !storedToken.termsVersion ||
-          !storedToken.privacyVersion ||
-          !storedToken.acceptedAt
-        ) {
-          return null;
-        }
-
-        const user = await transaction.user.findUnique({
-          where: { normalizedEmail: identifier },
-          select: { id: true, status: true },
-        });
-        if (!user || user.status !== UserStatus.PENDING) return null;
-
-        const consumed = await transaction.verificationToken.deleteMany({
-          where: {
-            identifier,
-            token,
-            purpose: VerificationPurpose.SIGNUP,
-          },
-        });
-        if (consumed.count !== 1) return null;
-
-        await transaction.user.update({
-          where: { id: user.id },
-          data: {
-            name: storedToken.proposedName,
-            status: UserStatus.ACTIVE,
-            emailVerified: new Date(),
-          },
-        });
-        await transaction.policyAcceptance.create({
-          data: {
-            userId: user.id,
-            termsVersion: storedToken.termsVersion,
-            privacyVersion: storedToken.privacyVersion,
-            acceptedAt: storedToken.acceptedAt,
-          },
-        });
-        await transaction.verificationToken.deleteMany({
-          where: {
-            identifier,
-            purpose: VerificationPurpose.SIGNUP,
-          },
-        });
 
         return {
           identifier: storedToken.identifier,

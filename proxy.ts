@@ -74,9 +74,7 @@ export default function proxy(request: NextRequest) {
     request.nextUrl.pathname === "/api/account/data-export" ||
     request.nextUrl.pathname.startsWith("/api/account/data-export/") ||
     request.nextUrl.pathname === "/api/account/security" ||
-    request.nextUrl.pathname.startsWith("/api/account/security/") ||
-    request.nextUrl.pathname === "/api/signup" ||
-    request.nextUrl.pathname.startsWith("/api/signup/");
+    request.nextUrl.pathname.startsWith("/api/account/security/");
   if (requiresCanonicalOrigin) {
     const configuredOrigin = process.env.NEXTAUTH_URL;
     let configured = Boolean(process.env.AMPLIFY_BACKEND_URL);

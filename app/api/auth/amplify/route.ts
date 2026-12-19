@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
   if (!csrfValid(input.data.csrfToken)) return reject(403);
   try {
     const amplify = await readAmplifySession(env.AMPLIFY, request.headers);
-    const result = await completeAmplifyAuth(amplify, input.data);
+    const result = await completeAmplifyAuth(amplify);
     if (result.status === "denied") return reject(403);
     log.info({ outcome: result.status }, "Amplify authentication completed");
     return NextResponse.json({ status: result.status });

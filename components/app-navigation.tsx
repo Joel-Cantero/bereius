@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Globe, LogIn, Moon, Sun, UserPlus } from "lucide-react";
+import { Check, Globe, LogIn, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { getPathname, Link, usePathname } from "@/i18n/navigation";
@@ -21,7 +21,6 @@ interface AppNavigationProps {
   labels: {
     ariaLabel: string;
     login: string;
-    signup: string;
     toggleTheme: string;
     language: string;
   };
@@ -43,28 +42,16 @@ export function AppNavigation({ authenticated, locale, labels }: AppNavigationPr
       <NavigationMenuList className="w-auto flex-nowrap justify-end">
         {/* Signed-in users reach their account through the console sidebar. */}
         {authenticated ? null : (
-          <>
-            <NavigationMenuItem>
-              <NavigationMenuLink
-                aria-label={labels.login}
-                className="size-9 justify-center p-0 min-[30rem]:h-auto min-[30rem]:w-auto min-[30rem]:justify-start min-[30rem]:p-2"
-                render={<Link href="/login" />}
-              >
-                <LogIn aria-hidden="true" />
-                <span className="sr-only min-[30rem]:not-sr-only">{labels.login}</span>
-              </NavigationMenuLink>
-            </NavigationMenuItem>
-            <NavigationMenuItem>
-              <NavigationMenuLink
-                aria-label={labels.signup}
-                className="size-9 justify-center p-0 min-[30rem]:h-auto min-[30rem]:w-auto min-[30rem]:justify-start min-[30rem]:p-2"
-                render={<Link href="/signup" />}
-              >
-                <UserPlus aria-hidden="true" />
-                <span className="sr-only min-[30rem]:not-sr-only">{labels.signup}</span>
-              </NavigationMenuLink>
-            </NavigationMenuItem>
-          </>
+          <NavigationMenuItem>
+            <NavigationMenuLink
+              aria-label={labels.login}
+              className="size-9 justify-center p-0 min-[30rem]:h-auto min-[30rem]:w-auto min-[30rem]:justify-start min-[30rem]:p-2"
+              render={<Link href="/login" />}
+            >
+              <LogIn aria-hidden="true" />
+              <span className="sr-only min-[30rem]:not-sr-only">{labels.login}</span>
+            </NavigationMenuLink>
+          </NavigationMenuItem>
         )}
         <li className="hidden h-9 items-center px-1 min-[30rem]:flex" aria-hidden="true">
           <span className="flex h-5">

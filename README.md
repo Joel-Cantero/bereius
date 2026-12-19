@@ -19,9 +19,9 @@ The authoritative engineering policy lives in [Engineering principles](./docs/en
 
 The separate [Amplify configuration](./amplify.jsonc) uses the passwordless
 [template](https://github.com/Joel-Cantero/amplify-next-template/tree/605443fe1838d37978797c57c5d25821386a3871)
-with one localized `/login` flow. Legacy `/signup` links redirect to `/login` in
-Amplify. New identities complete their profile and consent after verification;
-existing users sign in directly. Use `aws amplifygen3 local run` after
+with one localized `/login` flow. Registration is closed: legacy `/signup` links
+redirect to `/login`, and only identities already linked to an account can sign
+in; unknown identities are denied and never create users. Use `aws amplifygen3 local run` after
 `pnpm install --frozen-lockfile` and `pnpm db:generate`. Set only
 `AUTH_SECRET`; **omit `DATABASE_URL` and `NEXTAUTH_URL`** in Amplify.
 [`branding.ts`](./branding.ts) defines the hosted project name, support address,
@@ -157,7 +157,7 @@ from `PROJECT_NAME` / `APP_DOMAIN`. Production percent-encodes database credenti
 `DATABASE_URL`; for local development, encode reserved password characters in the URL yourself.
 `NEXTAUTH_URL` is the canonical external origin (`https://APP_DOMAIN` in production); Auth requests
 with a different `Host` or `X-Forwarded-Host` are rejected before NextAuth. `MAIL_ENABLED` is the
-single explicit gate for login, signup activation, and existing-account notices. When enabled,
+single explicit gate for login and account emails. When enabled,
 `MAIL_PROVIDER` must be `brevo` or `mailjet`, `MAIL_FROM` must be a verified bare address, and
 `MAIL_API_KEY` must be set. Mailjet also requires `MAIL_API_SECRET`. Provider endpoints are fixed in
 application code; no runtime endpoint override is supported. Each operation makes one bounded HTTP
@@ -168,8 +168,7 @@ be absolute HTTPS when set for enabled mail; it is ignored while mail is disable
 values are GitHub Variables, never Secrets. Next.js validates the applicable application and
 provider configuration during startup, and any malformed required value prevents the application
 from becoming ready rather than serving a partially configured instance.
-The hardened auth adapter refuses to create unknown users; registration remains a separate product
-flow that validates the application's required fields.
+The hardened auth adapter refuses to create unknown users, and there is no registration flow.
 Keep `TRUST_PROXY_HEADERS=false` unless Cloudflare is the exclusive route to the origin and the
 ingress overwrites `X-Forwarded-Host` and `CF-Connecting-IP` on every request. A private app network
 alone is insufficient because a publicly reachable Traefik instance can forward client-supplied
@@ -216,40 +215,26 @@ the expected revision is active and that the production health endpoint responds
 Application code may be reverted only while it remains compatible with the applied schema. Prisma
 migrations are forward-only: recover with a corrective migration in normal operation. For an
 incompatible or destructive change, restore a verified backup into a fresh database/volume and
-switch traffic only after validation; reverting Git does not reverse schema or data. Public signup
-does not introduce automatic or opportunistic pending-user deletion; retained `PENDING` accounts are
-part of forward recovery and must remain reusable by later valid submissions.
+switch traffic only after validation; reverting Git does not reverse schema or data.
 
-## Signup and login lifecycle
+## Login lifecycle
 
-- **Legacy Docker signup is explicit registration.** Signed-out visitors use `/signup`, `/es/signup`, or
-  `/ca/signup` and provide a validated name, normalized email, and one unchecked combined Terms and
-  Privacy acceptance. Signup is the only flow allowed to create a `PENDING` user.
-- **Login remains existing-user-only.** Ordinary email login resolves only `ACTIVE` users. Unknown
-  and pending addresses keep the same private accepted response but receive no login credential;
-  the Auth.js adapter's `createUser` method remains an unconditional failure.
-- **Mailbox activation owns the transition.** A pending signup receives one newest-only 15-minute
-  onboarding link. Its candidate name, locale, `2026-08-18-draft` policy versions, and server time
-  stay bound to that credential until atomic consumption activates the same user and inserts one
-  immutable policy acceptance. Auth.js alone creates the normal database session and cookie.
-- **Existing accounts are not modified.** Signup for an active address returns the same public
-  confirmation and privately sends a credential-free localized login notice. It does not change
-  profile, acceptance, token, or session data.
-- **Pending users are retained for recovery.** A later valid signup reuses the row and supersedes its
-  earlier candidate link. Isolated delivery failure removes the unusable newest token without
-  restoring its predecessor; the pending account remains safe to retry. No cleanup job deletes it.
-- **Limits and availability are shared.** Login and signup share PostgreSQL-backed limits of five
-  attempts per trusted client and three per normalized address in 15 minutes. Provider availability
-  is a recipient-independent metadata probe cached for 60 seconds; individual send outcomes never
-  change shared health.
+- **Registration is closed.** No page, API, or auth provider creates users. `/signup`, `/es/signup`,
+  and `/ca/signup` redirect to the localized login page.
+- **Login is existing-user-only.** Amplify sign-in opens a session only for an identity already
+  linked to an `ACTIVE` user; linked non-active users see a pending state, and unknown identities
+  are denied without attaching them to a user by email. Legacy Docker email login resolves only
+  `ACTIVE` users; unknown and pending addresses keep the same private accepted response but receive
+  no credential, and the Auth.js adapter's `createUser` method remains an unconditional failure.
+- **Limits and availability are shared.** Login uses PostgreSQL-backed limits of five attempts per
+  trusted client and three per normalized address in 15 minutes. Provider availability is a
+  recipient-independent metadata probe cached for 60 seconds; individual send outcomes never change
+  shared health.
 - **Policy content is product-owned development input.** English, Spanish, and Catalan Terms and
   Privacy Notice pages use the user-authorized `2026-08-18-draft` dummy content. Every page visibly
   identifies it as an unreviewed development draft and not legal advice. A reviewed replacement must
   update the source-controlled copy and version identifiers together; engineering does not determine
   legal sufficiency.
-- **Deployment reuses existing infrastructure.** Signup uses the selected HTTP provider, existing
-  `AUTH_SECRET`, canonical `NEXTAUTH_URL`, PostgreSQL database, and Auth.js database sessions. It adds
-  no runtime service, port, queue, custom session cookie, webhook, or delivery-status persistence.
 
 ## Booking pipeline
 
@@ -395,7 +380,7 @@ See the [bank payment recovery runbook](docs/bank-payment-reconciliation.md) and
   Cloudflare ingress contract above.
 4. Create `POSTGRES_PASSWORD`, `AUTH_SECRET`, and `MAIL_API_KEY` as GitHub Secrets. For Mailjet also
   create `MAIL_API_SECRET`. Configure `MAIL_ENABLED`, `MAIL_PROVIDER`, and `MAIL_FROM` as GitHub
-  Variables after verifying the sender and the login/signup lifecycle tests. Add the optional
+  Variables after verifying the sender and the login lifecycle tests. Add the optional
   `MAIL_LOGO_URL` Variable only for a shared absolute HTTPS email asset.
 5. Confirm the `traefik_network` exists on the target host and that the named ARM64 runner is online.
 6. Adapt locales, message catalogs, Auth.js providers, Prisma models, resource limits, retention,

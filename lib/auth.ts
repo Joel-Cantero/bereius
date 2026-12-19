@@ -29,8 +29,8 @@ function createInternalEmailProvider({
   maxAge,
   sendVerificationRequest,
 }: {
-  id: "email" | "signup" | "account-deletion";
-  name: "Email" | "Signup" | "Account deletion";
+  id: "email" | "account-deletion";
+  name: "Email" | "Account deletion";
   from: string;
   maxAge: number;
   sendVerificationRequest: (request: VerificationRequest) => Promise<void>;
@@ -118,18 +118,6 @@ function createLoginProvider(from: string, brand: EmailBrand) {
   });
 }
 
-function createSignupProvider(from: string) {
-  return createInternalEmailProvider({
-    id: "signup",
-    name: "Signup",
-    from,
-    maxAge: INTERNAL_TOKEN_MAX_AGE_SECONDS,
-    sendVerificationRequest: async () => {
-      throw new Error("Signup provider cannot initiate delivery");
-    },
-  });
-}
-
 function createAccountDeletionProvider(from: string) {
   return createInternalEmailProvider({
     id: "account-deletion",
@@ -210,7 +198,6 @@ export const authOptions: NextAuthOptions = {
   providers: env.MAIL.enabled
     ? [
         createLoginProvider(env.MAIL.fromEmail, env.MAIL.brand),
-        createSignupProvider(env.MAIL.fromEmail),
         createAccountDeletionProvider(env.MAIL.fromEmail),
       ]
     : [],

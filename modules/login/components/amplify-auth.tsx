@@ -4,12 +4,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { getPathname, Link } from "@/i18n/navigation";
 import type { Env } from "@/lib/env";
-import { POLICY_PATHS } from "@/modules/signup/policy";
 import { getBackend, type Backend } from "../amplify-client";
 import { loginEmailSchema } from "../schema";
 
@@ -23,23 +21,14 @@ export function AuthInitializer({ config }: { config: Config }) {
   return null;
 }
 
-async function complete(auth: Backend["auth"], destination: string, profile?: FormData) {
+async function complete(auth: Backend["auth"], destination: string) {
   const csrf = await fetch("/api/auth/csrf", { cache: "no-store" });
   if (!csrf.ok) return "failed";
   const { csrfToken } = await csrf.json();
   const response = await fetch("/api/auth/amplify", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(
-      profile
-        ? {
-            mode: "signup",
-            csrfToken,
-            name: profile.get("name"),
-            policyAccepted: profile.has("policy"),
-          }
-        : { mode: "login", csrfToken },
-    ),
+    body: JSON.stringify({ mode: "login", csrfToken }),
   });
   if (response.status === 403) {
     await auth.signOut();
@@ -47,7 +36,6 @@ async function complete(auth: Backend["auth"], destination: string, profile?: Fo
   }
   if (!response.ok) return response.status === 429 ? "limited" : "failed";
   const { status } = await response.json();
-  if (status === "profile" && !profile) return "profile";
   if (status === "authenticated") {
     // The Bereius session lives as long as this Amplify session, so keep it.
     location.assign(destination);
@@ -72,10 +60,9 @@ export function AmplifyAuth({
 }) {
   const t = useTranslations("AmplifyAuth");
   const login = useTranslations("Login");
-  const signup = useTranslations("Signup");
-  const [screen, setScreen] = useState<
-    "checking" | "email" | "link" | "profile" | "pending" | "retry"
-  >("checking");
+  const [screen, setScreen] = useState<"checking" | "email" | "link" | "pending" | "retry">(
+    "checking",
+  );
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -109,29 +96,21 @@ export function AmplifyAuth({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    if (screen !== "email") return;
     setBusy(true);
     setError("");
     try {
       const { auth } = await getBackend(config);
-      if (screen === "email") {
-        const parsed = loginEmailSchema.safeParse(email);
-        if (!parsed.success) return setError(login("validation.email.invalid"));
-        const callback = new URL(getPathname({ locale, href: "/login" }), location.origin);
-        callback.searchParams.set("callbackUrl", destination);
-        const result = await auth.signIn.magicLink({
-          email: parsed.data,
-          callbackURL: callback.href,
-        });
-        if (result.error) return setError(t(result.error.status === 429 ? "limited" : "failed"));
-        setScreen("link");
-        return;
-      }
-      if (screen === "profile") {
-        const result = await complete(auth, destination, form);
-        if (result === "failed" || result === "limited" || result === "denied") setError(t(result));
-        else setScreen(result);
-      }
+      const parsed = loginEmailSchema.safeParse(email);
+      if (!parsed.success) return setError(login("validation.email.invalid"));
+      const callback = new URL(getPathname({ locale, href: "/login" }), location.origin);
+      callback.searchParams.set("callbackUrl", destination);
+      const result = await auth.signIn.magicLink({
+        email: parsed.data,
+        callbackURL: callback.href,
+      });
+      if (result.error) return setError(t(result.error.status === 429 ? "limited" : "failed"));
+      setScreen("link");
     } catch {
       setError(t("failed"));
     } finally {
@@ -156,9 +135,7 @@ export function AmplifyAuth({
                   ? t("pending")
                   : screen === "link"
                     ? t("linkSent", { email })
-                    : screen === "profile"
-                      ? t("profileIntro")
-                      : t("intro")}
+                    : t("intro")}
             </FieldDescription>
           </div>
           {screen === "email" && (
@@ -181,42 +158,17 @@ export function AmplifyAuth({
               />
             </Field>
           )}
-          {screen === "profile" && (
-            <>
-              <Field>
-                <FieldLabel htmlFor="name">{signup("fields.name.label")}</FieldLabel>
-                <Input name="name" id="name" autoComplete="name" required maxLength={80} />
-                <FieldDescription>{signup("fields.name.description")}</FieldDescription>
-              </Field>
-              <Field orientation="horizontal">
-                <Checkbox id="policy" name="policy" required />
-                <FieldLabel htmlFor="policy">
-                  {signup("fields.policy.labelPrefix")}{" "}
-                  <Link href={POLICY_PATHS.terms} target="_blank">
-                    {signup("fields.policy.terms")}
-                  </Link>{" "}
-                  {signup("fields.policy.and")}{" "}
-                  <Link href={POLICY_PATHS.privacy} target="_blank">
-                    {signup("fields.policy.privacy")}
-                  </Link>
-                </FieldLabel>
-              </Field>
-            </>
-          )}
           {error && (
             <p role="alert" className="text-destructive">
               {error}
             </p>
           )}
-          {(screen === "email" || screen === "profile") && (
+          {screen === "email" && (
             <Field>
               <Button type="submit" className="h-10 rounded-full" disabled={busy}>
-                {busy ? t("working") : screen === "email" ? t("sendLink") : t("saveProfile")}
+                {busy ? t("working") : t("sendLink")}
               </Button>
             </Field>
-          )}
-          {screen === "email" && (
-            <FieldDescription className="text-center">{t("signupNotice")}</FieldDescription>
           )}
           {screen === "link" && (
             <Button type="button" variant="outline" onClick={() => setScreen("email")}>
@@ -235,7 +187,7 @@ export function AmplifyAuth({
               {login("actions.backToLogin")}
             </Button>
           )}
-          {(screen === "profile" || screen === "retry") && (
+          {screen === "retry" && (
             <Button
               type="button"
               variant="outline"

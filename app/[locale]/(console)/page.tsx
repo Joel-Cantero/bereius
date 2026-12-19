@@ -39,15 +39,7 @@ export default async function Home({ params }: HomePageProps) {
 
     return (
       <main className="flex w-full flex-1 flex-col">
-        <HomeHero
-          labels={{
-            badge: t("badge"),
-            title: t("title"),
-            tagline: t("tagline"),
-            login: t("login"),
-            website: t("website"),
-          }}
-        />
+        <HomeHero productName={getEnv().BRAND.productName} labels={{ login: t("login") }} />
       </main>
     );
   }
