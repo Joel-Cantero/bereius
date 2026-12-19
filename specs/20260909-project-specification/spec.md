@@ -274,7 +274,7 @@ Commercial documents and operational notices travel by different paths, delibera
 | Acknowledgement of receipt | Gravity Forms notification | On submission, before the application has seen the entry |
 | Estimate and invoices | Holded, using its mail templates | Estimate on approval, reserve invoice after bank linkage, closing invoice after the stay; estimate and reserve-invoice copies follow the 2026-09-12 delegate policy |
 | Booking confirmation | Application, over SMTP as `hola@berea.cat` | When an operator confirms the payment match |
-| Rejection and cancellation notices | Application, over SMTP as `hola@berea.cat` | On the corresponding transition |
+| Rejection and cancellation notices | Application, over SMTP as `hola@berea.cat` | On the corresponding transition. The cancellation notice is written in Catalan and gives the operator's reason, the Holded estimate number when one exists, and the stay dates, headcount and board type |
 | Operator notifications | Application, over SMTP as `hola@berea.cat` | New request pending review, proposed payment match, consent about to expire |
 
 Holded owns document delivery because the templates, branding and attachments already live there.

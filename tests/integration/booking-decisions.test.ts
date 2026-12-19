@@ -714,5 +714,14 @@ describe.skipIf(!runIntegrationTests)("booking decisions integration", () => {
     });
     expect(events).toHaveLength(1);
     expect(events[0]!.reason).toBe("group called off the trip");
+    const mail = await db.integrationJob.findUniqueOrThrow({
+      where: { idempotencyKey: `${BOOKING_MAIL_JOB_KIND}:cancelled:${request.id}` },
+    });
+    expect(mail.payload).toMatchObject({
+      to: expect.stringMatching(/@example\.test$/),
+      subject: expect.stringMatching(/^Reserva cancel·lada: /),
+      text: expect.stringContaining("Motiu: group called off the trip"),
+    });
+    expect((mail.payload as { text: string }).text).toContain("- Persones: 40");
   });
 });

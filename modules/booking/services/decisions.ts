@@ -8,7 +8,7 @@ import {
   transitionBooking,
   type BookingTransactionClient,
 } from "@/modules/booking/services/lifecycle";
-import { sendBookingMail } from "@/modules/booking/services/mail";
+import { bookingCancelledMail, sendBookingMail } from "@/modules/booking/services/mail";
 import type { OutboxJob } from "@/modules/booking/services/outbox";
 import { claimApprovalQuote } from "@/modules/booking/services/quoting";
 import {
@@ -156,12 +156,32 @@ export async function cancelBooking(command: DecisionCommand): Promise<void> {
     });
   }
 
-  await notify(
-    command.bookingRequestId,
-    "cancelled",
-    "Your booking has been cancelled",
-    `Your booking has been cancelled. ${command.reason ?? ""}`.trim(),
-  );
+  await notifyCancellation(command.bookingRequestId, command.reason);
+}
+
+async function notifyCancellation(bookingRequestId: string, reason?: string): Promise<void> {
+  const booking = await db.bookingRequest.findUnique({
+    where: { id: bookingRequestId },
+    select: {
+      startDate: true, endDate: true, headcount: true, boardType: true,
+      customer: { select: { email: true, name: true } },
+      documents: { where: { type: "ESTIMATE" }, take: 1, select: { documentNumber: true } },
+    },
+  });
+  if (!booking) return;
+
+  await sendBookingMail(`cancelled:${bookingRequestId}`, {
+    to: booking.customer.email,
+    ...bookingCancelledMail({
+      customerName: booking.customer.name,
+      startDate: booking.startDate,
+      endDate: booking.endDate,
+      headcount: booking.headcount,
+      boardType: booking.boardType,
+      estimateNumber: booking.documents[0]?.documentNumber,
+      reason,
+    }),
+  });
 }
 
 export interface RecordPaymentCommand {

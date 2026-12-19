@@ -129,3 +129,44 @@ describe("booking confirmation mail", () => {
     expect(mail.text).not.toMatch(/Your booking/);
   });
 });
+
+describe("booking cancellation mail", () => {
+  it("writes the cancellation in Catalan with the reason, estimate number and stay details", async () => {
+    const { bookingCancelledMail } = await import("@/modules/booking/services/mail");
+
+    const mail = bookingCancelledMail({
+      customerName: "Grup d'exemple",
+      startDate: new Date("2027-03-12T00:00:00Z"),
+      endDate: new Date("2027-03-14T00:00:00Z"),
+      headcount: 40,
+      boardType: "FULL_BOARD",
+      estimateNumber: "P260042",
+      reason: "  El grup ha anul·lat el viatge  ",
+    });
+
+    expect(mail.subject).toBe("Reserva cancel·lada: 12 de març del 2027 – 14 de març del 2027");
+    expect(mail.text).toContain("Hola, Grup d'exemple:");
+    expect(mail.text).toContain("Motiu: El grup ha anul·lat el viatge\n");
+    expect(mail.text).toContain("- Pressupost: P260042");
+    expect(mail.text).toContain("- Persones: 40");
+    expect(mail.text).toContain("- Règim: Pensió completa");
+    expect(mail.text).not.toMatch(/Your booking/);
+  });
+
+  it("leaves out the reason and estimate lines when there are none", async () => {
+    const { bookingCancelledMail } = await import("@/modules/booking/services/mail");
+
+    const mail = bookingCancelledMail({
+      customerName: "Grup d'exemple",
+      startDate: new Date("2027-03-12T00:00:00Z"),
+      endDate: new Date("2027-03-14T00:00:00Z"),
+      headcount: 40,
+      boardType: "SELF_CATERING",
+      estimateNumber: null,
+      reason: "   ",
+    });
+
+    expect(mail.text).not.toContain("Motiu");
+    expect(mail.text).not.toContain("Pressupost");
+  });
+});

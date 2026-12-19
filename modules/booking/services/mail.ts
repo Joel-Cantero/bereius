@@ -74,6 +74,50 @@ export function bookingConfirmedMail(
   };
 }
 
+export interface BookingCancellationDetails {
+  customerName: string;
+  startDate: Date;
+  endDate: Date;
+  headcount: number;
+  boardType: BoardType;
+  /** Holded estimate number, when one was issued. */
+  estimateNumber?: string | null;
+  reason?: string | null;
+}
+
+export function bookingCancelledMail(
+  booking: BookingCancellationDetails,
+  options: { locale?: keyof typeof CATALOGS } = {},
+): Omit<BookingMailPayload, "to"> {
+  const locale = options.locale ?? BOOKING_MAIL_LOCALE;
+  const t = createTranslator({ locale, messages: CATALOGS[locale], namespace: "BookingMail.cancelled" });
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" });
+  const supportEmail = getEnv().BRAND.supportEmail?.trim() || undefined;
+  const estimateNumber = booking.estimateNumber?.trim();
+  const reason = booking.reason?.trim();
+  const lines = [
+    t("greeting", { name: booking.customerName }),
+    "",
+    t("intro"),
+    ...(reason ? ["", t("reason", { reason })] : []),
+    "",
+    t("details"),
+    ...(estimateNumber ? [`- ${t("estimate", { number: estimateNumber })}`] : []),
+    `- ${t("arrival", { date: date.format(booking.startDate) })}`,
+    `- ${t("departure", { date: date.format(booking.endDate) })}`,
+    `- ${t("headcount", { count: String(booking.headcount) })}`,
+    `- ${t("board", { board: t(booking.boardType === "SELF_CATERING" ? "selfCatering" : "fullBoard") })}`,
+    "",
+    ...(supportEmail ? [t("questions", { email: supportEmail }), ""] : []),
+    t("closing"),
+  ];
+  return {
+    subject: t("subject", { start: date.format(booking.startDate), end: date.format(booking.endDate) }),
+    text: lines.join("\n"),
+    ...(supportEmail ? { replyTo: supportEmail } : {}),
+  };
+}
+
 /**
  * Records a booking notification and sends it in the same request.
  *
