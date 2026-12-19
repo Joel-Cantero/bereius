@@ -8,7 +8,7 @@ import {
   transitionBooking,
   type BookingTransactionClient,
 } from "@/modules/booking/services/lifecycle";
-import { bookingCancelledMail, sendBookingMail } from "@/modules/booking/services/mail";
+import { bookingClosedMail, sendBookingMail } from "@/modules/booking/services/mail";
 import type { OutboxJob } from "@/modules/booking/services/outbox";
 import { claimApprovalQuote } from "@/modules/booking/services/quoting";
 import {
@@ -27,25 +27,6 @@ export interface DecisionCommand {
 export interface ApprovalCommand extends DecisionCommand {
   /** False leaves the estimate in Holded for review until it is sent on request. */
   sendQuote?: boolean;
-}
-
-async function notify(
-  bookingRequestId: string,
-  event: string,
-  subject: string,
-  text: string,
-): Promise<void> {
-  const booking = await db.bookingRequest.findUnique({
-    where: { id: bookingRequestId },
-    select: { customer: { select: { email: true } } },
-  });
-  if (!booking) return;
-
-  await sendBookingMail(`${event}:${bookingRequestId}`, {
-    to: booking.customer.email,
-    subject,
-    text,
-  });
 }
 
 /**
@@ -128,12 +109,7 @@ export async function rejectBooking(command: DecisionCommand): Promise<void> {
 
   // The n8n flow left this branch unconnected, so a rejected request simply
   // vanished and the requester was never told.
-  await notify(
-    command.bookingRequestId,
-    "rejected",
-    "Your booking request",
-    `We are sorry: we cannot confirm your booking. ${command.reason ?? ""}`.trim(),
-  );
+  await notifyClosure("rejected", command.bookingRequestId, command.reason);
 
   logger.info(
     { event: "booking_rejected", bookingRequestId: result.bookingRequestId },
@@ -156,10 +132,14 @@ export async function cancelBooking(command: DecisionCommand): Promise<void> {
     });
   }
 
-  await notifyCancellation(command.bookingRequestId, command.reason);
+  await notifyClosure("cancelled", command.bookingRequestId, command.reason);
 }
 
-async function notifyCancellation(bookingRequestId: string, reason?: string): Promise<void> {
+async function notifyClosure(
+  kind: "cancelled" | "rejected",
+  bookingRequestId: string,
+  reason?: string,
+): Promise<void> {
   const booking = await db.bookingRequest.findUnique({
     where: { id: bookingRequestId },
     select: {
@@ -170,9 +150,9 @@ async function notifyCancellation(bookingRequestId: string, reason?: string): Pr
   });
   if (!booking) return;
 
-  await sendBookingMail(`cancelled:${bookingRequestId}`, {
+  await sendBookingMail(`${kind}:${bookingRequestId}`, {
     to: booking.customer.email,
-    ...bookingCancelledMail({
+    ...bookingClosedMail(kind, {
       customerName: booking.customer.name,
       startDate: booking.startDate,
       endDate: booking.endDate,

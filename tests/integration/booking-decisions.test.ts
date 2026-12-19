@@ -378,6 +378,13 @@ describe.skipIf(!runIntegrationTests)("booking decisions integration", () => {
         where: { idempotencyKey: `${BOOKING_MAIL_JOB_KIND}:rejected:${request.id}` },
       }),
     ).resolves.toBe(1);
+    const mail = await db.integrationJob.findUniqueOrThrow({
+      where: { idempotencyKey: `${BOOKING_MAIL_JOB_KIND}:rejected:${request.id}` },
+    });
+    expect(mail.payload).toMatchObject({
+      subject: expect.stringMatching(/^Sol·licitud de reserva no acceptada: /),
+      text: expect.stringContaining("Motiu: dates unavailable"),
+    });
   });
 
   it("refuses a decision taken from a stale screen", async () => {

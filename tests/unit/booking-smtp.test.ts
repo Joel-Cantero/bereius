@@ -132,9 +132,9 @@ describe("booking confirmation mail", () => {
 
 describe("booking cancellation mail", () => {
   it("writes the cancellation in Catalan with the reason, estimate number and stay details", async () => {
-    const { bookingCancelledMail } = await import("@/modules/booking/services/mail");
+    const { bookingClosedMail } = await import("@/modules/booking/services/mail");
 
-    const mail = bookingCancelledMail({
+    const mail = bookingClosedMail("cancelled", {
       customerName: "Grup d'exemple",
       startDate: new Date("2027-03-12T00:00:00Z"),
       endDate: new Date("2027-03-14T00:00:00Z"),
@@ -154,9 +154,9 @@ describe("booking cancellation mail", () => {
   });
 
   it("leaves out the reason and estimate lines when there are none", async () => {
-    const { bookingCancelledMail } = await import("@/modules/booking/services/mail");
+    const { bookingClosedMail } = await import("@/modules/booking/services/mail");
 
-    const mail = bookingCancelledMail({
+    const mail = bookingClosedMail("cancelled", {
       customerName: "Grup d'exemple",
       startDate: new Date("2027-03-12T00:00:00Z"),
       endDate: new Date("2027-03-14T00:00:00Z"),
@@ -168,5 +168,24 @@ describe("booking cancellation mail", () => {
 
     expect(mail.text).not.toContain("Motiu");
     expect(mail.text).not.toContain("Pressupost");
+  });
+
+  it("writes the rejection in Catalan with the same stay context", async () => {
+    const { bookingClosedMail } = await import("@/modules/booking/services/mail");
+
+    const mail = bookingClosedMail("rejected", {
+      customerName: "Grup d'exemple",
+      startDate: new Date("2027-03-12T00:00:00Z"),
+      endDate: new Date("2027-03-14T00:00:00Z"),
+      headcount: 25,
+      boardType: "SELF_CATERING",
+      reason: "La casa ja està ocupada",
+    });
+
+    expect(mail.subject).toBe("Sol·licitud de reserva no acceptada: 12 de març del 2027 – 14 de març del 2027");
+    expect(mail.text).toContain("Motiu: La casa ja està ocupada");
+    expect(mail.text).toContain("- Persones: 25");
+    expect(mail.text).toContain("- Règim: Dret a cuina");
+    expect(mail.text).not.toMatch(/We are sorry/);
   });
 });

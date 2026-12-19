@@ -74,7 +74,7 @@ export function bookingConfirmedMail(
   };
 }
 
-export interface BookingCancellationDetails {
+export interface BookingClosureDetails {
   customerName: string;
   startDate: Date;
   endDate: Date;
@@ -85,12 +85,14 @@ export interface BookingCancellationDetails {
   reason?: string | null;
 }
 
-export function bookingCancelledMail(
-  booking: BookingCancellationDetails,
+/** Tells the customer a request was declined or a booking cancelled, with the stay for context. */
+export function bookingClosedMail(
+  kind: "cancelled" | "rejected",
+  booking: BookingClosureDetails,
   options: { locale?: keyof typeof CATALOGS } = {},
 ): Omit<BookingMailPayload, "to"> {
   const locale = options.locale ?? BOOKING_MAIL_LOCALE;
-  const t = createTranslator({ locale, messages: CATALOGS[locale], namespace: "BookingMail.cancelled" });
+  const t = createTranslator({ locale, messages: CATALOGS[locale], namespace: `BookingMail.${kind}` });
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" });
   const supportEmail = getEnv().BRAND.supportEmail?.trim() || undefined;
   const estimateNumber = booking.estimateNumber?.trim();
