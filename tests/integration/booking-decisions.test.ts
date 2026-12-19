@@ -15,7 +15,7 @@ import {
   rejectBooking,
   updateAdvance,
 } from "@/modules/booking/services/decisions";
-import { updateBookingStay } from "@/modules/booking/services/stay-change";
+import { hasFailedStaySync, STAY_CHANGE_JOB_KIND, updateBookingStay } from "@/modules/booking/services/stay-change";
 import {
   confirmBookingPaymentCandidate,
   confirmReconciliationProposal,
@@ -128,6 +128,7 @@ describe.skipIf(!runIntegrationTests)("booking decisions integration", () => {
           { idempotencyKey: reserveInvoiceJobKey(id) },
           { idempotencyKey: { startsWith: `${BOOKING_MAIL_JOB_KIND}:` } },
           { idempotencyKey: googleCalendarBookingJobKey(id) },
+          { idempotencyKey: { startsWith: `${STAY_CHANGE_JOB_KIND}:${id}:` } },
         ]),
       },
     });
@@ -216,6 +217,53 @@ describe.skipIf(!runIntegrationTests)("booking decisions integration", () => {
     });
     await expect(updateBookingStay({ ...command, acknowledgeOverlap: true }))
       .resolves.toMatchObject({ changed: true });
+  });
+
+  it("unlinks a manual calendar event when the dates change but not when only the headcount does", async () => {
+    const request = await booking();
+    const actor = await operator();
+    await db.calendarBookingLink.create({ data: {
+      bookingRequestId: request.id, sourceKey: "s".repeat(64), eventKey: "e".repeat(64), eventUid: "uid",
+      occurrenceId: "occ", eventTitle: "Fixture stay", eventStart: "2027-06-01", eventEnd: "2027-06-03",
+      allDay: true, bookingStartDate: request.startDate, bookingEndDate: request.endDate,
+    } });
+
+    await updateBookingStay({
+      bookingRequestId: request.id, actorUserId: actor.id, expectedUpdatedAt: request.updatedAt,
+      startDate: request.startDate, endDate: request.endDate, headcount: 45,
+    });
+    await expect(db.calendarBookingLink.count({ where: { bookingRequestId: request.id } })).resolves.toBe(1);
+
+    const current = await db.bookingRequest.findUniqueOrThrow({ where: { id: request.id } });
+    await updateBookingStay({
+      bookingRequestId: request.id, actorUserId: actor.id, expectedUpdatedAt: current.updatedAt,
+      startDate: request.startDate, endDate: new Date("2027-06-04T00:00:00.000Z"), headcount: 45,
+    });
+    await expect(db.calendarBookingLink.count({ where: { bookingRequestId: request.id } })).resolves.toBe(0);
+    await expect(db.calendarBookingAuditEvent.findMany({ where: { bookingRequestId: request.id } }))
+      .resolves.toMatchObject([{ action: "UNLINKED", actorUserId: actor.id, eventTitle: "Fixture stay" }]);
+  });
+
+  it("treats a stay job abandoned by an interrupted request as retryable, not running", async () => {
+    const request = await booking();
+    const actor = await operator();
+    const key = `${STAY_CHANGE_JOB_KIND}:${request.id}:interrupted`;
+    await db.integrationJob.create({ data: {
+      kind: STAY_CHANGE_JOB_KIND, idempotencyKey: key, payload: { bookingRequestId: request.id, send: false },
+    } });
+    const command = {
+      bookingRequestId: request.id, actorUserId: actor.id, expectedUpdatedAt: request.updatedAt,
+      startDate: request.startDate, endDate: request.endDate, headcount: 45,
+    };
+
+    await expect(hasFailedStaySync(request.id)).resolves.toBe(false);
+    await expect(updateBookingStay(command)).rejects.toMatchObject({ code: "busy" });
+
+    await db.integrationJob.update({ where: { idempotencyKey: key }, data: { createdAt: new Date(Date.now() - 16 * 60_000) } });
+    await expect(hasFailedStaySync(request.id)).resolves.toBe(true);
+    await expect(updateBookingStay(command)).resolves.toMatchObject({ changed: true });
+    await expect(db.integrationJob.findUniqueOrThrow({ where: { idempotencyKey: key } }))
+      .resolves.toMatchObject({ status: "SUCCEEDED", lastError: "superseded" });
   });
 
   it("refuses to edit while an awaiting-payment booking already has payments", async () => {

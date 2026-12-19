@@ -22,7 +22,7 @@ The ICS feed remains an independent read-only source. Google writes never modify
 - The booking history shows the creation of the event at the confirmation time, even if the event is later deleted by cancellation.
 - Cancellation deletes the linked event before the local booking transitions to CANCELLED. If Google is unreachable or access was revoked, the cancellation is refused and can be retried after access is restored.
 - Confirmed reservations are not backfilled.
-- Changing a booking's stay enqueues a `calendar.booking-event-update` job that patches the existing event's dates, title and description. It only runs when the event is `CREATED`; a failure records `lastFailureCode` and the booking detail offers a retry.
+- Changing a booking's stay records a `calendar.booking-event-update` job and runs it in the same request; it patches the existing event's dates, title and description. It only runs when the event is `CREATED`; a failure records `lastFailureCode` and the booking detail offers a retry, as it does for a job an interrupted request left unfinished for more than 15 minutes.
 
 ## Failure recovery
 

@@ -214,18 +214,22 @@ never writes to Gravity Forms. Dates must be real calendar days, departure must 
 and headcount must be a positive whole number within the same supported range as manual booking
 creation. A stale form must not overwrite another operator's edit.
 
-When the booking already has a Holded estimate, the change enqueues a durable job that reprices the
-stay, updates the same estimate in place (`ESTIMATE_UPDATED`) and resends it if it had been sent.
+When the booking already has a Holded estimate, the change records a job, run immediately within
+the same request, that reprices the stay, updates the same estimate in place (`ESTIMATE_UPDATED`)
+and resends it if it had been sent.
 An awaiting-payment booking gets a new payment deadline and its open bank-match proposals are
 invalidated; confirmed and invoiced bookings keep the advance already paid. When a Google Calendar
-event exists, a separate job moves it. Without an estimate, the approval actions use the saved stay
+event exists, a second job moves it in the same request. Changed dates unlink a manually linked
+ICS event and record the unlink in its audit trail; a headcount-only change keeps it. Without an
+estimate, the approval actions use the saved stay
 for contract wording and pricing; the contract describes the actual headcount even when the
 minimum billable headcount applies.
 
 Changed dates that overlap another awaiting-payment, confirmed or invoiced booking produce a
 warning listing the conflicts; the operator may save anyway. Edits are refused while an
 awaiting-payment booking has a recorded payment or a bank operation is still in progress. A failed
-estimate or calendar sync is shown under **Needs attention** with an explicit retry.
+estimate or calendar sync, or a job left unfinished for more than 15 minutes by an interrupted
+request, is shown under **Needs attention** with an explicit retry and no longer blocks a new edit.
 
 Deployment adds the `STAY_CHANGED` and `ESTIMATE_UPDATED` history events and an optional `details`
 column to PostgreSQL without rewriting booking data. Once operators have saved edits, a rollback

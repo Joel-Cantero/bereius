@@ -271,13 +271,16 @@ on approval. A bank-backed payment selection creates the linked reserve invoice.
   payment after their deadline.
 - **Edit the stay at any time.** From **Other actions → Edit stay**, operators can change the
   arrival, departure, or headcount of a booking in review, awaiting payment, confirmed or invoiced.
-  The history records the before and after values. If a Holded estimate exists, a durable job
+  The history records the before and after values. If a Holded estimate exists, the save
   reprices it, updates it in place and resends it when it had been sent; awaiting-payment bookings
   get a fresh payment deadline and their open bank proposals are invalidated, while confirmed
-  bookings keep the advance already paid. A created Google Calendar event is moved by a separate
-  job. Overlaps with other occupying bookings are shown as a warning that the operator can
-  acknowledge. Edits are refused while a payment is recorded on an awaiting-payment booking or a bank
-  operation is in flight; failed syncs appear in **Needs attention** with a retry.
+  bookings keep the advance already paid. A created Google Calendar event is moved too. Both run
+  inside the save request as recorded jobs, like quote generation; there is no background drain.
+  Changing the dates unlinks a manually linked ICS event, which described the old dates. Overlaps
+  with other occupying bookings are shown as a warning that the operator can acknowledge. Edits
+  are refused while a payment is recorded on an awaiting-payment booking or a bank operation is in
+  flight; failed syncs, and jobs left unfinished by an interrupted request for more than 15
+  minutes, appear in **Needs attention** with a retry.
 - **Quote generation starts immediately on approval.** The app first saves the approval, then
   claims that booking's durable job and waits for Holded while showing a progress dialog.
   A failed immediate attempt is recorded for operator review; it does not undo the approval.

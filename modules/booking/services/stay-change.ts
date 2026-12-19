@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { createHoldedClient, type HoldedClient } from "@/lib/holded/client";
 import { logger } from "@/lib/logger";
 import { BookingTransitionError } from "@/modules/booking/services/lifecycle";
-import { enqueueJob, reopenJob, runJobNow, type OutboxJob } from "@/modules/booking/services/outbox";
+import { enqueueJob, reopenJob, runJobNow, STALE_CLAIM_MS, type OutboxJob } from "@/modules/booking/services/outbox";
 import { operationFailureCode, recordBookingOperation } from "@/modules/booking/services/operations";
 import { paymentDeadlineFrom } from "@/modules/booking/services/payment-deadline";
 import {
@@ -47,6 +47,28 @@ function stayJobsOf(bookingRequestId: string) {
       kind: GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND,
       idempotencyKey: { startsWith: `${GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND}:${bookingRequestId}:` },
     },
+  ];
+}
+
+/**
+ * Stay jobs run inside the request that records them; nothing drains them later.
+ * One left PENDING or CLAIMED past the stale window belongs to a request that was
+ * cut off, so it is retryable like a failed one rather than still running.
+ */
+function unfinishedStayJobs(now: Date) {
+  const cutoff = new Date(now.getTime() - STALE_CLAIM_MS);
+  return [
+    { status: "DEAD" as const },
+    { status: "PENDING" as const, createdAt: { lt: cutoff } },
+    { status: "CLAIMED" as const, claimedAt: { lt: cutoff } },
+  ];
+}
+
+function runningStayJobs(now: Date) {
+  const cutoff = new Date(now.getTime() - STALE_CLAIM_MS);
+  return [
+    { status: "PENDING" as const, createdAt: { gte: cutoff } },
+    { status: "CLAIMED" as const, claimedAt: { gte: cutoff } },
   ];
 }
 
@@ -127,8 +149,9 @@ export async function updateBookingStay({
     const quoteJob = await transaction.integrationJob.findUnique({
       where: { idempotencyKey: quoteJobKey(bookingRequestId) }, select: { status: true },
     });
+    const now = new Date();
     const runningStayJob = await transaction.integrationJob.findFirst({
-      where: { status: { in: ["PENDING", "CLAIMED"] }, OR: stayJobsOf(bookingRequestId) },
+      where: { AND: [{ OR: stayJobsOf(bookingRequestId) }, { OR: runningStayJobs(now) }] },
       select: { id: true },
     });
     // A paid booking awaiting its calendar reservation would confirm the old stay.
@@ -198,7 +221,7 @@ export async function updateBookingStay({
     }
     // Only the newest change matters: its jobs read the current stay.
     await transaction.integrationJob.updateMany({
-      where: { status: "DEAD", OR: stayJobsOf(bookingRequestId) },
+      where: { AND: [{ OR: stayJobsOf(bookingRequestId) }, { OR: unfinishedStayJobs(now) }] },
       data: { status: "SUCCEEDED", lastError: "superseded" },
     });
 
@@ -348,18 +371,18 @@ export async function processStayChangeNow(bookingRequestId: string, jobKeys: st
   return uncertain && result === "synced" ? "delivery_unknown" : result;
 }
 
-export async function hasFailedStaySync(bookingRequestId: string): Promise<boolean> {
+export async function hasFailedStaySync(bookingRequestId: string, now: Date = new Date()): Promise<boolean> {
   const failed = await db.integrationJob.findFirst({
-    where: { status: "DEAD", OR: stayJobsOf(bookingRequestId) },
+    where: { AND: [{ OR: stayJobsOf(bookingRequestId) }, { OR: unfinishedStayJobs(now) }] },
     select: { id: true },
   });
   return failed !== null;
 }
 
-/** Reopens and reruns the failed jobs of the latest stay change. */
-export async function retryStayChangeSync(bookingRequestId: string): Promise<StaySyncResult | null> {
+/** Reopens and reruns the failed or abandoned jobs of the latest stay change. */
+export async function retryStayChangeSync(bookingRequestId: string, now: Date = new Date()): Promise<StaySyncResult | null> {
   const failed = await db.integrationJob.findMany({
-    where: { status: "DEAD", OR: stayJobsOf(bookingRequestId) },
+    where: { AND: [{ OR: stayJobsOf(bookingRequestId) }, { OR: unfinishedStayJobs(now) }] },
     orderBy: { createdAt: "asc" },
     select: { idempotencyKey: true, kind: true },
   });
