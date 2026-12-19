@@ -146,36 +146,6 @@
       "privacyLabel": "Privacy Notice",
       "legalLabel": "Sent by"
     },
-    "signupActivation": {
-      "subject": "Complete your {productName} signup",
-      "previewText": "Finish creating your account within 15 minutes.",
-      "heading": "Complete your signup",
-      "paragraphs": [
-        "Finish creating your account within 15 minutes.",
-        "This activation link can be used once."
-      ],
-      "actionLabel": "Complete signup",
-      "fallbackInstruction": "Or copy and paste this address into your browser:",
-      "supportLabel": "Questions? Contact",
-      "termsLabel": "Terms of Use",
-      "privacyLabel": "Privacy Notice",
-      "legalLabel": "Sent by"
-    },
-    "existingAccountSignupNotice": {
-      "subject": "A {productName} account already exists",
-      "previewText": "An account already exists for this email address.",
-      "heading": "An account already exists",
-      "paragraphs": [
-        "An account already exists for this email address. Sign in instead.",
-        "No new account or activation link was created."
-      ],
-      "actionLabel": "Sign in",
-      "fallbackInstruction": "Or copy and paste this address into your browser:",
-      "supportLabel": "Questions? Contact",
-      "termsLabel": "Terms of Use",
-      "privacyLabel": "Privacy Notice",
-      "legalLabel": "Sent by"
-    },
     "accountDeletionReauthentication": {
       "subject": "Confirm your {productName} account deletion",
       "previewText": "Authenticate before continuing account deletion.",
@@ -310,8 +280,8 @@
     }
   },
   "Metadata": {
-    "title": "Berea · Booking management",
-    "description": "Berea's internal tool for managing group bookings, quotes, payments and the calendar."
+    "title": "bereius",
+    "description": "Private access."
   },
   "Calendar": {
     "bookingLinks": {
@@ -465,17 +435,12 @@
     }
   },
   "HomePage": {
-    "badge": "Group house in the Alt Penedès",
-    "title": "Berea booking management",
-    "tagline": "Requests, quotes, payments and the house calendar, all in one place.",
-    "login": "Sign in",
-    "website": "Visit berea.cat",
+    "title": "Hi, how's it going? You know who I am, right?",
     "navigation": {
       "ariaLabel": "Account navigation",
       "skipToContent": "Skip to content",
       "account": "Account",
       "login": "Login",
-      "signup": "Sign up",
       "logout": "Log out",
       "toggleTheme": "Toggle dark mode",
       "language": "Select language"
@@ -698,15 +663,12 @@
     }
   },
   "AmplifyAuth": {
-    "title": "Sign in or create an account",
+    "title": "Sign in",
     "intro": "Receive a sign-in link by email. No password needed.",
     "email": "Email address",
     "sendLink": "Send me a sign-in link",
-    "signupNotice": "New here? Your account will be created after you verify your email.",
     "linkSent": "We sent a sign-in link to {email}. Open it to continue.",
     "changeEmail": "Use another email or send a new message",
-    "profileIntro": "One last step: tell us what to call you.",
-    "saveProfile": "Save and continue",
     "mainNavigation": "Main navigation",
     "signIn": "Sign in",
     "account": "My account",
@@ -786,105 +748,6 @@
       "invalidLink": {
         "title": "This sign-in link is not valid",
         "description": "Request a new sign-in link and use the latest email you receive."
-      }
-    }
-  },
-  "Signup": {
-    "page": {
-      "metadata": {
-        "title": "Sign up",
-        "description": "Create a passwordless account and verify your email address."
-      }
-    },
-    "form": {
-      "ariaLabel": "Email signup form"
-    },
-    "heading": {
-      "title": "Create your account",
-      "description": "Enter your name and email. You’ll receive the next step in your inbox."
-    },
-    "fields": {
-      "name": {
-        "label": "Name",
-        "placeholder": "Taylor Example",
-        "description": "Use letters, spaces, apostrophes, or hyphens."
-      },
-      "email": {
-        "label": "Email",
-        "placeholder": "name@example.com",
-        "description": "Use an email address you can open now."
-      },
-      "policy": {
-        "labelPrefix": "I accept the",
-        "terms": "terms of use",
-        "and": "and",
-        "privacy": "privacy notice",
-        "description": "Required to create an account."
-      }
-    },
-    "actions": {
-      "submitIdle": "Create account",
-      "submitPending": "Sending…",
-      "loginPrompt": "Already have an account?",
-      "login": "Sign in"
-    },
-    "states": {
-      "sending": "Sending your request…",
-      "accepted": "Check your email for the next step.",
-      "invalidRequest": "This request is no longer valid. Refresh the page and try again.",
-      "unavailable": "Signup is temporarily unavailable. Please try again later.",
-      "rateLimited": "Too many attempts. Try again in {seconds} seconds."
-    },
-    "summary": {
-      "title": "Please fix the errors below",
-      "description": "Review each field and try again."
-    },
-    "validation": {
-      "name": {
-        "required": "Enter your name.",
-        "max": "Name must be 80 characters or fewer.",
-        "invalid": "Use letters, spaces, apostrophes, or hyphens only."
-      },
-      "email": {
-        "invalid": "Enter a valid email address."
-      },
-      "policy": {
-        "required": "Accept the terms of use and privacy notice to continue."
-      },
-      "locale": {
-        "invalid": "Select a valid language and try again."
-      },
-      "form": {
-        "invalidSubmission": "Couldn’t process this submission. Review the form and try again."
-      }
-    },
-    "email": {
-      "onboarding": {
-        "subject": "Complete your {projectName} signup",
-        "intro": "Finish creating your account within 15 minutes.",
-        "action": "Complete signup"
-      },
-      "activeAccount": {
-        "subject": "A {projectName} account already exists",
-        "intro": "An account already exists for this email address. Sign in instead.",
-        "action": "Sign in"
-      }
-    },
-    "recovery": {
-      "invalidLink": {
-        "title": "This signup link is not valid",
-        "description": "Request a new signup email and use the latest link you receive.",
-        "action": "Request a new signup email"
-      },
-      "sessionConflict": {
-        "title": "Sign out before using this link",
-        "description": "Your current session was preserved. Sign out, then reopen the link from your email.",
-        "action": "Sign out"
-      },
-      "sessionFailed": {
-        "title": "Your account is ready",
-        "description": "Couldn’t start your session. Sign in with your verified email address.",
-        "action": "Sign in"
       }
     }
   },

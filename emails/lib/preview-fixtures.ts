@@ -47,11 +47,6 @@ function actionUrl(path: string) {
   return new URL(path, "https://preview.example.test").toString();
 }
 
-function loginUrl(locale: EmailLocale) {
-  const prefix = locale === "en" ? "" : `/${locale}`;
-  return `${PREVIEW_BRAND.canonicalOrigin}${prefix}/login`;
-}
-
 export function createPreviewRequest(
   variant: EmailVariant,
   locale: EmailLocale,
@@ -64,20 +59,6 @@ export function createPreviewRequest(
         brand: PREVIEW_BRAND,
         actionUrl: actionUrl("/actions/login-magic-link"),
         verificationCode: "7K2QM9XPTR",
-      });
-    case "signupActivation":
-      return Object.freeze({
-        variant,
-        locale,
-        brand: PREVIEW_BRAND,
-        actionUrl: actionUrl("/actions/signup-activation"),
-      });
-    case "existingAccountSignupNotice":
-      return Object.freeze({
-        variant,
-        locale,
-        brand: PREVIEW_BRAND,
-        actionUrl: loginUrl(locale),
       });
     case "accountDeletionReauthentication":
       return Object.freeze({

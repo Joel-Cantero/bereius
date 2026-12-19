@@ -154,36 +154,6 @@
       "privacyLabel": "Aviso de privacidad",
       "legalLabel": "Enviado por"
     },
-    "signupActivation": {
-      "subject": "Completa tu registro en {productName}",
-      "previewText": "Termina de crear tu cuenta en un plazo de 15 minutos.",
-      "heading": "Completa tu registro",
-      "paragraphs": [
-        "Termina de crear tu cuenta en un plazo de 15 minutos.",
-        "Este enlace de activación solo se puede usar una vez."
-      ],
-      "actionLabel": "Completar registro",
-      "fallbackInstruction": "O copia y pega esta dirección en el navegador:",
-      "supportLabel": "¿Tienes preguntas? Contacta con",
-      "termsLabel": "Términos de uso",
-      "privacyLabel": "Aviso de privacidad",
-      "legalLabel": "Enviado por"
-    },
-    "existingAccountSignupNotice": {
-      "subject": "Ya existe una cuenta de {productName}",
-      "previewText": "Ya existe una cuenta para esta dirección de correo.",
-      "heading": "Ya existe una cuenta",
-      "paragraphs": [
-        "Ya existe una cuenta para esta dirección de correo. Inicia sesión.",
-        "No se ha creado ninguna cuenta ni enlace de activación nuevos."
-      ],
-      "actionLabel": "Iniciar sesión",
-      "fallbackInstruction": "O copia y pega esta dirección en el navegador:",
-      "supportLabel": "¿Tienes preguntas? Contacta con",
-      "termsLabel": "Términos de uso",
-      "privacyLabel": "Aviso de privacidad",
-      "legalLabel": "Enviado por"
-    },
     "accountDeletionReauthentication": {
       "subject": "Confirma la eliminación de tu cuenta de {productName}",
       "previewText": "Autentícate antes de continuar con la eliminación de la cuenta.",
@@ -318,8 +288,8 @@
     }
   },
   "Metadata": {
-    "title": "Berea · Gestión de reservas",
-    "description": "Herramienta interna de Berea para gestionar reservas de grupos, presupuestos, pagos y calendario."
+    "title": "bereius",
+    "description": "Acceso privado."
   },
   "Calendar": {
     "bookingLinks": {
@@ -476,17 +446,12 @@
     }
   },
   "HomePage": {
-    "badge": "Casa de colonias en el Alt Penedès",
-    "title": "Gestión de reservas de Berea",
-    "tagline": "Solicitudes, presupuestos, pagos y calendario de la casa, todo en un solo lugar.",
-    "login": "Acceder",
-    "website": "Visita berea.cat",
+    "title": "Hola, ¿qué tal? Ya sabes quién soy, ¿verdad?",
     "navigation": {
       "ariaLabel": "Navegación de cuenta",
       "skipToContent": "Saltar al contenido",
       "account": "Cuenta",
       "login": "Iniciar sesión",
-      "signup": "Registrarse",
       "logout": "Cerrar sesión",
       "toggleTheme": "Cambiar modo oscuro",
       "language": "Seleccionar idioma"
@@ -709,15 +674,12 @@
     }
   },
   "AmplifyAuth": {
-    "title": "Entrar o crear una cuenta",
+    "title": "Iniciar sesión",
     "intro": "Recibe un enlace de acceso en tu correo. No necesitas contraseña.",
     "email": "Correo electrónico",
     "sendLink": "Enviar un enlace de acceso",
-    "signupNotice": "Si es tu primera vez, crearemos tu cuenta al verificar el correo.",
     "linkSent": "Hemos enviado un enlace a {email}. Ábrelo para continuar.",
     "changeEmail": "Usar otro correo o solicitar un nuevo mensaje",
-    "profileIntro": "Un último paso: dinos cómo quieres que te llamemos.",
-    "saveProfile": "Guardar y continuar",
     "mainNavigation": "Navegación principal",
     "signIn": "Acceder",
     "account": "Mi cuenta",
@@ -797,105 +759,6 @@
       "invalidLink": {
         "title": "Este enlace de acceso no es válido",
         "description": "Solicita un enlace nuevo y utiliza el correo más reciente que recibas."
-      }
-    }
-  },
-  "Signup": {
-    "page": {
-      "metadata": {
-        "title": "Registro",
-        "description": "Crea una cuenta sin contraseña y verifica tu correo electrónico."
-      }
-    },
-    "form": {
-      "ariaLabel": "Formulario de registro por correo"
-    },
-    "heading": {
-      "title": "Crea tu cuenta",
-      "description": "Introduce tu nombre y correo. Te enviaremos el siguiente paso a tu bandeja de entrada."
-    },
-    "fields": {
-      "name": {
-        "label": "Nombre",
-        "placeholder": "Taylor Ejemplo",
-        "description": "Usa letras, espacios, apóstrofes o guiones."
-      },
-      "email": {
-        "label": "Correo electrónico",
-        "placeholder": "nombre@ejemplo.com",
-        "description": "Usa una dirección de correo que puedas abrir ahora."
-      },
-      "policy": {
-        "labelPrefix": "Acepto los",
-        "terms": "términos de uso",
-        "and": "y el",
-        "privacy": "aviso de privacidad",
-        "description": "Es obligatorio para crear una cuenta."
-      }
-    },
-    "actions": {
-      "submitIdle": "Crear cuenta",
-      "submitPending": "Enviando…",
-      "loginPrompt": "¿Ya tienes una cuenta?",
-      "login": "Inicia sesión"
-    },
-    "states": {
-      "sending": "Enviando tu solicitud…",
-      "accepted": "Revisa tu correo para continuar.",
-      "invalidRequest": "Esta solicitud ya no es válida. Actualiza la página y vuelve a intentarlo.",
-      "unavailable": "El registro no está disponible temporalmente. Inténtalo más tarde.",
-      "rateLimited": "Demasiados intentos. Vuelve a intentarlo en {seconds} segundos."
-    },
-    "summary": {
-      "title": "Corrige los errores indicados",
-      "description": "Revisa cada campo e inténtalo de nuevo."
-    },
-    "validation": {
-      "name": {
-        "required": "Introduce tu nombre.",
-        "max": "El nombre debe tener 80 caracteres o menos.",
-        "invalid": "Usa solo letras, espacios, apóstrofes o guiones."
-      },
-      "email": {
-        "invalid": "Introduce un correo electrónico válido."
-      },
-      "policy": {
-        "required": "Acepta los términos de uso y el aviso de privacidad para continuar."
-      },
-      "locale": {
-        "invalid": "Selecciona un idioma válido y vuelve a intentarlo."
-      },
-      "form": {
-        "invalidSubmission": "No hemos podido procesar esta solicitud. Revisa el formulario y vuelve a intentarlo."
-      }
-    },
-    "email": {
-      "onboarding": {
-        "subject": "Completa tu registro en {projectName}",
-        "intro": "Termina de crear tu cuenta en un plazo de 15 minutos.",
-        "action": "Completar registro"
-      },
-      "activeAccount": {
-        "subject": "Ya existe una cuenta de {projectName}",
-        "intro": "Ya existe una cuenta para esta dirección de correo. Inicia sesión.",
-        "action": "Iniciar sesión"
-      }
-    },
-    "recovery": {
-      "invalidLink": {
-        "title": "Este enlace de registro no es válido",
-        "description": "Solicita un nuevo correo de registro y usa el enlace más reciente que recibas.",
-        "action": "Solicitar un nuevo correo de registro"
-      },
-      "sessionConflict": {
-        "title": "Cierra la sesión antes de usar este enlace",
-        "description": "Hemos conservado tu sesión actual. Ciérrala y vuelve a abrir el enlace del correo.",
-        "action": "Cerrar sesión"
-      },
-      "sessionFailed": {
-        "title": "Tu cuenta está lista",
-        "description": "No hemos podido iniciar tu sesión. Accede con tu correo verificado.",
-        "action": "Iniciar sesión"
       }
     }
   },

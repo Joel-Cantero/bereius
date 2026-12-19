@@ -16,13 +16,11 @@ import { composeAccountDeletedBody } from "./templates/account-deleted";
 import { composeAccountSecurityReauthenticationBody } from "./templates/account-security-reauthentication";
 import { composeEmailChangedBody } from "./templates/email-changed";
 import { composeEmailChangeRequestedBody } from "./templates/email-change-requested";
-import { composeExistingAccountSignupNoticeBody } from "./templates/existing-account-signup-notice";
 import { composeGenericConfirmationBody } from "./templates/generic-confirmation";
 import { composeLoginMagicLinkBody } from "./templates/login-magic-link";
 import { composePersonalDataExportConfirmationBody } from "./templates/personal-data-export-confirmation";
 import { composePersonalDataExportReadyBody } from "./templates/personal-data-export-ready";
 import { composeSecurityAlertBody } from "./templates/security-alert";
-import { composeSignupActivationBody } from "./templates/signup-activation";
 import type {
   ActionLocalizedEmailCopy,
   EmailBrand,
@@ -109,12 +107,7 @@ function isFictionalHost(hostname: string): boolean {
   );
 }
 
-function validateActionUrl(
-  value: unknown,
-  variant: EmailVariant,
-  locale: EmailLocale,
-  brand: EmailBrand,
-): string {
+function validateActionUrl(value: unknown, variant: EmailVariant): string {
   if (typeof value !== "string" || value.length === 0 || value !== value.trim()) {
     presentationError("INVALID_INPUT", "actionUrl");
   }
@@ -137,14 +130,6 @@ function validateActionUrl(
   const definition = EMAIL_VARIANT_DEFINITIONS[variant];
   if (definition.classification === "preview-only" && !isFictionalHost(url.hostname)) {
     presentationError("INVALID_INPUT", "actionUrl");
-  }
-
-  if (variant === "existingAccountSignupNotice") {
-    const localePrefix = locale === "en" ? "" : `/${locale}`;
-    const expected = `${brand.canonicalOrigin}${localePrefix}/login`;
-    if (value !== expected) {
-      presentationError("INVALID_INPUT", "actionUrl");
-    }
   }
 
   return value;
@@ -268,7 +253,7 @@ export function validateEmailPresentationRequest(input: unknown): EmailPresentat
   const result: Record<string, unknown> = { variant, locale, brand };
   for (const key of definition.valueKeys) {
     if (key === "actionUrl") {
-      result.actionUrl = validateActionUrl(input.actionUrl, variant, locale, brand);
+      result.actionUrl = validateActionUrl(input.actionUrl, variant);
     } else if (key === "newEmail") {
       result.newEmail = validateNewEmail(input.newEmail);
     } else if (key === "occurredAt") {
@@ -494,14 +479,6 @@ export async function renderEmailPresentation(input: unknown): Promise<RenderedE
   switch (request.variant) {
     case "loginMagicLink": {
       const composition = composeLoginMagicLinkBody(request, localizedCopy);
-      return renderResolvedEmailContent(composition.request, composition.localizedCopy);
-    }
-    case "signupActivation": {
-      const composition = composeSignupActivationBody(request, localizedCopy);
-      return renderResolvedEmailContent(composition.request, composition.localizedCopy);
-    }
-    case "existingAccountSignupNotice": {
-      const composition = composeExistingAccountSignupNoticeBody(request, localizedCopy);
       return renderResolvedEmailContent(composition.request, composition.localizedCopy);
     }
     case "accountDeletionReauthentication": {

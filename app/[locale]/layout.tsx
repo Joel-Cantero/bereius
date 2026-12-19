@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { Geist, Geist_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -10,6 +10,8 @@ import { AuthInitializer } from "@/modules/login/components/amplify-auth";
 import { ThemeProvider } from "@/components/theme-provider";
 import { routing } from "@/i18n/routing";
 import { getEnv } from "@/lib/env";
+import { getCurrentSession } from "@/lib/session";
+import { getSessionUserId } from "@/modules/account/session";
 
 import "../globals.css";
 
@@ -63,8 +65,13 @@ export default async function LocaleLayout({
     notFound();
   }
   setRequestLocale(locale);
-  const { AMPLIFY, BRAND } = getEnv();
-  const brandCss = `:root{--primary:${BRAND.primaryColor};--primary-foreground:${BRAND.actionForeground};--ring:${BRAND.primaryColor};--sidebar-primary:${BRAND.primaryColor};--sidebar-primary-foreground:${BRAND.actionForeground}}`;
+  const { AMPLIFY } = getEnv();
+  const [messages, session] = await Promise.all([getMessages(), getCurrentSession()]);
+  // Signed-out visitors only receive the copy their client components need, so the
+  // page source never reveals the console's catalog.
+  const clientMessages = getSessionUserId(session)
+    ? messages
+    : { AmplifyAuth: messages.AmplifyAuth, Login: messages.Login };
 
   return (
     <html
@@ -73,7 +80,9 @@ export default async function LocaleLayout({
       suppressHydrationWarning
     >
       <head>
-        <style nonce={nonce}>{brandCss}</style>
+        {/* Runtime brand variables; see app/brand.css/route.ts. */}
+        {/* oxlint-disable-next-line next/no-css-tags */}
+        <link rel="stylesheet" href="/brand.css" precedence="high" />
       </head>
       <body className="min-h-full flex flex-col">
         <ThemeProvider
@@ -83,8 +92,7 @@ export default async function LocaleLayout({
           disableTransitionOnChange
           nonce={nonce}
         >
-          {/* Messages/locale are inherited from i18n/request.ts. */}
-          <NextIntlClientProvider>
+          <NextIntlClientProvider messages={clientMessages}>
             {AMPLIFY && <AuthInitializer config={AMPLIFY} />}
             {children}
           </NextIntlClientProvider>

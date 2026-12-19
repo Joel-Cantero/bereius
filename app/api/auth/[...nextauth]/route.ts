@@ -14,7 +14,6 @@ import { getAccountDeletionVerificationAuthorization } from "@/modules/account/d
 import { parseLoginEmail } from "@/modules/login/schema";
 import { findExistingLoginEmail, waitForAcceptedLogin } from "@/modules/login/service";
 import { runWithVerificationContext } from "@/modules/login/verification-context";
-import { getSignupActivationAuthorization } from "@/modules/signup/verification-context";
 
 type AuthRouteContext = {
   params: Promise<{ nextauth: string[] }>;
@@ -57,12 +56,6 @@ async function rejectUnauthorizedInternalProvider(request: NextRequest, context:
   const { nextauth = [] } = await context.params;
   const amplifyResponse = await amplifyAuthResponse(request, nextauth);
   if (amplifyResponse) return amplifyResponse;
-  if (nextauth[1] === "signup") {
-    if (nextauth[0] === "callback" && getSignupActivationAuthorization()) {
-      return null;
-    }
-    return Response.redirect(new URL("/signup?state=invalid_link", request.url), 302);
-  }
   if (nextauth[1] === "account-deletion") {
     if (nextauth[0] === "callback" && getAccountDeletionVerificationAuthorization()) {
       return null;

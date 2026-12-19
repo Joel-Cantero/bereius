@@ -9,30 +9,20 @@ import {
 import { authOptions, LOGIN_CHALLENGE_MAX_AGE_SECONDS } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { findAmplifyBoundSession } from "@/lib/session";
-import { profileNameSchema } from "@/lib/validation/profile-name";
-import { PRIVACY_NOTICE_VERSION, TERMS_VERSION } from "@/modules/signup/policy";
 import { loginEmailSchema } from "./schema";
 
-export const completionSchema = z.discriminatedUnion("mode", [
-  z.strictObject({ mode: z.literal("login"), csrfToken: z.string().min(1) }),
-  z.strictObject({
-    mode: z.literal("signup"),
-    csrfToken: z.string().min(1),
-    name: profileNameSchema,
-    policyAccepted: z.literal(true),
-  }),
-]);
+export const completionSchema = z.strictObject({
+  mode: z.literal("login"),
+  csrfToken: z.string().min(1),
+});
 
 /**
- * Links a verified Amplify identity to its Bereius account and binds a local
- * session to that exact Amplify session. Only a just-created Amplify session may
- * open a local one, so a browser whose session was revoked cannot reopen it later.
+ * Binds a local session to a verified Amplify identity that is already linked to
+ * a Bereius account. Registration is closed: unknown identities are denied and
+ * never create users. Only a just-created Amplify session may open a local one,
+ * so a browser whose session was revoked cannot reopen it later.
  */
-export async function completeAmplifyAuth(
-  amplify: AmplifySession | null,
-  input: z.infer<typeof completionSchema>,
-  now = new Date(),
-) {
+export async function completeAmplifyAuth(amplify: AmplifySession | null, now = new Date()) {
   const email = loginEmailSchema.safeParse(amplify?.user.email);
   if (!amplify?.user.emailVerified || !email.success) return { status: "denied" } as const;
   if (amplify.expiresAt <= now) return { status: "expired" } as const;
@@ -42,33 +32,8 @@ export async function completeAmplifyAuth(
     where: { provider_providerAccountId: identity },
     select: { user: { select: { id: true, normalizedEmail: true, status: true } } },
   });
-  if (!account) {
-    // Never attach an unrecognised identity to an existing operator by email.
-    const existing = await db.user.findUnique({
-      where: { normalizedEmail: email.data },
-      select: { id: true },
-    });
-    if (existing) return { status: "denied" } as const;
-    if (input.mode === "login") return { status: "profile" } as const;
-    await db.user.create({
-      data: {
-        email: email.data,
-        normalizedEmail: email.data,
-        name: input.name,
-        emailVerified: now,
-        status: "PENDING",
-        accounts: { create: { ...identity, type: "email" } },
-        policyAcceptance: {
-          create: {
-            acceptedAt: now,
-            termsVersion: TERMS_VERSION,
-            privacyVersion: PRIVACY_NOTICE_VERSION,
-          },
-        },
-      },
-    });
-    return { status: "pending" } as const;
-  }
+  // Never create users or attach an unrecognised identity to an operator by email.
+  if (!account) return { status: "denied" } as const;
   if (account.user.normalizedEmail !== email.data) return { status: "denied" } as const;
   if (account.user.status !== "ACTIVE") return { status: "pending" } as const;
 

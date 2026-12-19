@@ -1,8 +1,8 @@
-import { GalleryVerticalEndIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { AppNavigation } from "@/components/app-navigation";
 import { AmplifyNavigation } from "@/components/amplify-navigation";
+import { BrandLogo } from "@/components/brand-logo";
 import { Link } from "@/i18n/navigation";
 import { getCurrentSession } from "@/lib/session";
 import { parseLoginLocale } from "@/modules/login/schema";
@@ -39,12 +39,7 @@ export async function SiteHeader({ locale: localeInput, projectName, amplify }: 
             href="/"
             className="flex min-w-0 items-center gap-2.5 rounded-lg text-base font-semibold tracking-tight text-foreground outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <span
-              aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"
-            >
-              <GalleryVerticalEndIcon className="size-5" />
-            </span>
+            <BrandLogo className="size-9" />
             <span className="sr-only min-[400px]:not-sr-only min-[400px]:truncate">
               {projectName}
             </span>
@@ -55,7 +50,6 @@ export async function SiteHeader({ locale: localeInput, projectName, amplify }: 
             labels={{
               ariaLabel: t("ariaLabel"),
               login: t("login"),
-              signup: t("signup"),
               toggleTheme: t("toggleTheme"),
               language: t("language"),
             }}

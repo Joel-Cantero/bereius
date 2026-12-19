@@ -2,8 +2,6 @@ export const EMAIL_LOCALES = ["en", "es", "ca"] as const;
 
 export const EMAIL_VARIANTS = [
   "loginMagicLink",
-  "signupActivation",
-  "existingAccountSignupNotice",
   "accountDeletionReauthentication",
   "accountSecurityReauthentication",
   "personalDataExportConfirmation",
@@ -28,16 +26,6 @@ export const EMAIL_VARIANT_DEFINITIONS = {
     classification: "operational",
     actionMode: "credential",
     valueKeys: ["actionUrl", "verificationCode"],
-  },
-  signupActivation: {
-    classification: "operational",
-    actionMode: "credential",
-    valueKeys: ["actionUrl"],
-  },
-  existingAccountSignupNotice: {
-    classification: "operational",
-    actionMode: "credential-free",
-    valueKeys: ["actionUrl"],
   },
   accountDeletionReauthentication: {
     classification: "operational",

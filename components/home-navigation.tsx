@@ -24,7 +24,6 @@ interface HomeNavigationProps {
     ariaLabel: string;
     account?: string;
     login: string;
-    signup: string;
     logout: string;
     toggleTheme: string;
     language: string;
@@ -79,18 +78,9 @@ export function HomeNavigation({ authenticated, locale, labels }: HomeNavigation
             </NavigationMenuItem>
           </>
         ) : (
-          <>
-            <NavigationMenuItem>
-              <NavigationMenuLink render={<Link href="/login" />}>
-                {labels.login}
-              </NavigationMenuLink>
-            </NavigationMenuItem>
-            <NavigationMenuItem>
-              <NavigationMenuLink render={<Link href="/signup" />}>
-                {labels.signup}
-              </NavigationMenuLink>
-            </NavigationMenuItem>
-          </>
+          <NavigationMenuItem>
+            <NavigationMenuLink render={<Link href="/login" />}>{labels.login}</NavigationMenuLink>
+          </NavigationMenuItem>
         )}
         <li className="hidden h-9 items-center px-1 sm:flex" aria-hidden="true">
           <span className="flex h-5">

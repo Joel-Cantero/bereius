@@ -146,36 +146,6 @@
       "privacyLabel": "Avís de privacitat",
       "legalLabel": "Enviat per"
     },
-    "signupActivation": {
-      "subject": "Completa el teu registre a {productName}",
-      "previewText": "Acaba de crear el teu compte en un termini de 15 minuts.",
-      "heading": "Completa el teu registre",
-      "paragraphs": [
-        "Acaba de crear el teu compte en un termini de 15 minuts.",
-        "Aquest enllaç d'activació només es pot utilitzar una vegada."
-      ],
-      "actionLabel": "Completa el registre",
-      "fallbackInstruction": "O copia i enganxa aquesta adreça al navegador:",
-      "supportLabel": "Tens preguntes? Contacta amb",
-      "termsLabel": "Condicions d'ús",
-      "privacyLabel": "Avís de privacitat",
-      "legalLabel": "Enviat per"
-    },
-    "existingAccountSignupNotice": {
-      "subject": "Ja existeix un compte de {productName}",
-      "previewText": "Ja existeix un compte per a aquesta adreça electrònica.",
-      "heading": "Ja existeix un compte",
-      "paragraphs": [
-        "Ja existeix un compte per a aquesta adreça electrònica. Inicia la sessió.",
-        "No s'ha creat cap compte ni enllaç d'activació nous."
-      ],
-      "actionLabel": "Inicia sessió",
-      "fallbackInstruction": "O copia i enganxa aquesta adreça al navegador:",
-      "supportLabel": "Tens preguntes? Contacta amb",
-      "termsLabel": "Condicions d'ús",
-      "privacyLabel": "Avís de privacitat",
-      "legalLabel": "Enviat per"
-    },
     "accountDeletionReauthentication": {
       "subject": "Confirma l'eliminació del teu compte de {productName}",
       "previewText": "Autentica't abans de continuar amb l'eliminació del compte.",
@@ -310,8 +280,8 @@
     }
   },
   "Metadata": {
-    "title": "Berea · Gestió de reserves",
-    "description": "Eina interna de Berea per gestionar reserves de grups, pressupostos, pagaments i calendari."
+    "title": "bereius",
+    "description": "Accés privat."
   },
   "Calendar": {
     "bookingLinks": {
@@ -468,17 +438,12 @@
     }
   },
   "HomePage": {
-    "badge": "Casa de colònies a l’Alt Penedès",
-    "title": "Gestió de reserves de Berea",
-    "tagline": "Sol·licituds, pressupostos, pagaments i calendari de la casa, tot en un sol lloc.",
-    "login": "Accedir",
-    "website": "Visita berea.cat",
+    "title": "Hola, què tal? Ja saps qui soc, oi?",
     "navigation": {
       "ariaLabel": "Navegació del compte",
       "skipToContent": "Salta al contingut",
       "account": "Compte",
       "login": "Inicia sessió",
-      "signup": "Registra't",
       "logout": "Tanca la sessió",
       "toggleTheme": "Canvia el mode fosc",
       "language": "Selecciona l'idioma"
@@ -701,15 +666,12 @@
     }
   },
   "AmplifyAuth": {
-    "title": "Entrar o crear un compte",
+    "title": "Iniciar sessió",
     "intro": "Rep un enllaç d'accés al teu correu. No necessites contrasenya.",
     "email": "Correu electrònic",
     "sendLink": "Enviar un enllaç d'accés",
-    "signupNotice": "Si és el primer cop, crearem el teu compte quan verifiquis el correu.",
     "linkSent": "Hem enviat un enllaç a {email}. Obre'l per continuar.",
     "changeEmail": "Fer servir un altre correu o demanar un altre missatge",
-    "profileIntro": "Un últim pas: digues-nos com vols que et diguem.",
-    "saveProfile": "Desar i continuar",
     "mainNavigation": "Navegació principal",
     "signIn": "Accedir",
     "account": "El meu compte",
@@ -789,105 +751,6 @@
       "invalidLink": {
         "title": "Aquest enllaç d'accés no és vàlid",
         "description": "Sol·licita un enllaç nou i utilitza el correu més recent que rebis."
-      }
-    }
-  },
-  "Signup": {
-    "page": {
-      "metadata": {
-        "title": "Registre",
-        "description": "Crea un compte sense contrasenya i verifica el teu correu electrònic."
-      }
-    },
-    "form": {
-      "ariaLabel": "Formulari de registre per correu"
-    },
-    "heading": {
-      "title": "Crea el teu compte",
-      "description": "Introdueix el teu nom i correu. T'enviarem el pas següent a la safata d'entrada."
-    },
-    "fields": {
-      "name": {
-        "label": "Nom",
-        "placeholder": "Taylor Exemple",
-        "description": "Utilitza lletres, espais, apòstrofs o guions."
-      },
-      "email": {
-        "label": "Correu electrònic",
-        "placeholder": "nom@exemple.com",
-        "description": "Utilitza una adreça de correu que puguis obrir ara."
-      },
-      "policy": {
-        "labelPrefix": "Accepto les",
-        "terms": "condicions d'ús",
-        "and": "i",
-        "privacy": "l'avís de privacitat",
-        "description": "És obligatori per crear un compte."
-      }
-    },
-    "actions": {
-      "submitIdle": "Crea el compte",
-      "submitPending": "Enviant…",
-      "loginPrompt": "Ja tens un compte?",
-      "login": "Inicia sessió"
-    },
-    "states": {
-      "sending": "Enviant la teva sol·licitud…",
-      "accepted": "Revisa el correu per continuar.",
-      "invalidRequest": "Aquesta sol·licitud ja no és vàlida. Actualitza la pàgina i torna-ho a provar.",
-      "unavailable": "El registre no està disponible temporalment. Torna-ho a provar més tard.",
-      "rateLimited": "Massa intents. Torna-ho a provar d'aquí a {seconds} segons."
-    },
-    "summary": {
-      "title": "Corregeix els errors indicats",
-      "description": "Revisa cada camp i torna-ho a provar."
-    },
-    "validation": {
-      "name": {
-        "required": "Introdueix el teu nom.",
-        "max": "El nom ha de tenir 80 caràcters o menys.",
-        "invalid": "Utilitza només lletres, espais, apòstrofs o guions."
-      },
-      "email": {
-        "invalid": "Introdueix un correu electrònic vàlid."
-      },
-      "policy": {
-        "required": "Accepta les condicions d'ús i l'avís de privacitat per continuar."
-      },
-      "locale": {
-        "invalid": "Selecciona un idioma vàlid i torna-ho a provar."
-      },
-      "form": {
-        "invalidSubmission": "No hem pogut processar aquesta sol·licitud. Revisa el formulari i torna-ho a provar."
-      }
-    },
-    "email": {
-      "onboarding": {
-        "subject": "Completa el teu registre a {projectName}",
-        "intro": "Acaba de crear el teu compte en un termini de 15 minuts.",
-        "action": "Completa el registre"
-      },
-      "activeAccount": {
-        "subject": "Ja existeix un compte de {projectName}",
-        "intro": "Ja existeix un compte per a aquesta adreça electrònica. Inicia la sessió.",
-        "action": "Inicia sessió"
-      }
-    },
-    "recovery": {
-      "invalidLink": {
-        "title": "Aquest enllaç de registre no és vàlid",
-        "description": "Sol·licita un correu de registre nou i utilitza l'enllaç més recent que rebis.",
-        "action": "Sol·licita un correu de registre nou"
-      },
-      "sessionConflict": {
-        "title": "Tanca la sessió abans d'utilitzar aquest enllaç",
-        "description": "Hem conservat la sessió actual. Tanca-la i torna a obrir l'enllaç del correu.",
-        "action": "Tanca la sessió"
-      },
-      "sessionFailed": {
-        "title": "El teu compte està preparat",
-        "description": "No hem pogut iniciar la sessió. Accedeix amb el correu verificat.",
-        "action": "Inicia sessió"
       }
     }
   },
