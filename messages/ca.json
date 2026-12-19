@@ -438,6 +438,7 @@
     }
   },
   "HomePage": {
+    "title": "Hola, què tal? Ja saps qui soc, oi?",
     "login": "Accedir",
     "navigation": {
       "ariaLabel": "Navegació del compte",
