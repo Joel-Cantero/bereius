@@ -8,8 +8,7 @@ import {
   type SerializedPersonalDataExport,
 } from "@/modules/account/data-export/types";
 
-const NAMESPACE_PATTERN =
-  /^[a-z][A-Za-z0-9]*(?:\.[a-z][A-Za-z0-9]*)*$/u;
+const NAMESPACE_PATTERN = /^[a-z][A-Za-z0-9]*(?:\.[a-z][A-Za-z0-9]*)*$/u;
 const UNAVAILABLE_REASON_PATTERN = /^[a-z][a-z0-9_]*$/u;
 
 export class PersonalDataExportSerializationError extends Error {
@@ -41,11 +40,7 @@ function assertVersion(version: number) {
 }
 
 function canonicalize(value: unknown, ancestors: Set<object>): JsonValue {
-  if (
-    value === null ||
-    typeof value === "boolean" ||
-    typeof value === "string"
-  ) {
+  if (value === null || typeof value === "boolean" || typeof value === "string") {
     return value;
   }
   if (typeof value === "number") {
@@ -105,10 +100,7 @@ function stringifyCanonical(value: JsonValue): string {
   }
   return `{${Object.keys(value)
     .sort()
-    .map(
-      (key) =>
-        `${JSON.stringify(key)}:${stringifyCanonical(value[key] as JsonValue)}`,
-    )
+    .map((key) => `${JSON.stringify(key)}:${stringifyCanonical(value[key] as JsonValue)}`)
     .join(",")}}`;
 }
 
@@ -137,9 +129,7 @@ function validateIncludedEntry(entry: PersonalDataExportIncludedManifestEntry) {
   assertVersion(entry.schemaVersion);
 }
 
-function validateUnavailableEntry(
-  entry: PersonalDataExportUnavailableManifestEntry,
-) {
+function validateUnavailableEntry(entry: PersonalDataExportUnavailableManifestEntry) {
   if (
     Reflect.ownKeys(entry).length !== 3 ||
     !("namespace" in entry) ||
@@ -150,10 +140,7 @@ function validateUnavailableEntry(
   }
   assertNamespace(entry.namespace);
   assertVersion(entry.schemaVersion);
-  if (
-    entry.reason.length > 64 ||
-    !UNAVAILABLE_REASON_PATTERN.test(entry.reason)
-  ) {
+  if (entry.reason.length > 64 || !UNAVAILABLE_REASON_PATTERN.test(entry.reason)) {
     serializationError();
   }
 }
@@ -170,9 +157,7 @@ function validateSection(section: PersonalDataExportSection) {
   return toCanonicalJsonValue(section.data);
 }
 
-function normalizeEnvelope(
-  envelope: PersonalDataExportEnvelopeV1,
-): PersonalDataExportEnvelopeV1 {
+function normalizeEnvelope(envelope: PersonalDataExportEnvelopeV1): PersonalDataExportEnvelopeV1 {
   const generatedAt = new Date(envelope.generatedAt);
   if (
     envelope.schemaVersion !== PERSONAL_DATA_EXPORT_ENVELOPE_SCHEMA_VERSION ||
@@ -181,10 +166,7 @@ function normalizeEnvelope(
   ) {
     serializationError();
   }
-  if (
-    Reflect.ownKeys(envelope).length !== 4 ||
-    Reflect.ownKeys(envelope.manifest).length !== 2
-  ) {
+  if (Reflect.ownKeys(envelope).length !== 4 || Reflect.ownKeys(envelope.manifest).length !== 2) {
     serializationError();
   }
 

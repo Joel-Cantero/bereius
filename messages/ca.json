@@ -1,28 +1,134 @@
 {
-  "BookingMail": { "confirmed": {"subject": "Reserva confirmada: {start} – {end}", "greeting": "Hola, {name}:", "intro": "Hem rebut el pagament de {amount} i la vostra reserva està confirmada.", "details": "Dades de l'estada:", "arrival": "Entrada: {date}", "departure": "Sortida: {date}", "headcount": "Persones: {count}", "board": "Règim: {board}", "selfCatering": "Dret a cuina", "fullBoard": "Pensió completa", "invoice": "Rebreu la factura de la bestreta en un correu a part.", "questions": "Si teniu qualsevol dubte, escriviu-nos a {email}.", "closing": "Fins aviat!", "testNotice": "[Prova] Exemple del correu que rep el client quan es confirma una reserva."}, "cancelled": {"subject": "Reserva cancel·lada: {start} – {end}", "greeting": "Hola, {name}:", "intro": "Us confirmem que hem cancel·lat la vostra reserva.", "reason": "Motiu: {reason}", "details": "Dades de la reserva cancel·lada:", "estimate": "Pressupost: {number}", "arrival": "Entrada: {date}", "departure": "Sortida: {date}", "headcount": "Persones: {count}", "board": "Règim: {board}", "selfCatering": "Dret a cuina", "fullBoard": "Pensió completa", "questions": "Si teniu qualsevol dubte, escriviu-nos a {email}.", "closing": "Salutacions cordials,"}, "rejected": {"subject": "Sol·licitud de reserva no acceptada: {start} – {end}", "greeting": "Hola, {name}:", "intro": "Lamentem comunicar-vos que no podem acceptar la vostra sol·licitud de reserva.", "reason": "Motiu: {reason}", "details": "Dades de la sol·licitud:", "estimate": "Pressupost: {number}", "arrival": "Entrada: {date}", "departure": "Sortida: {date}", "headcount": "Persones: {count}", "board": "Règim: {board}", "selfCatering": "Dret a cuina", "fullBoard": "Pensió completa", "questions": "Si teniu qualsevol dubte, escriviu-nos a {email}.", "closing": "Salutacions cordials,"} },
+  "BookingMail": {
+    "confirmed": {
+      "subject": "Reserva confirmada: {start} – {end}",
+      "greeting": "Hola, {name}:",
+      "intro": "Hem rebut el pagament de {amount} i la vostra reserva està confirmada.",
+      "details": "Dades de l'estada:",
+      "arrival": "Entrada: {date}",
+      "departure": "Sortida: {date}",
+      "headcount": "Persones: {count}",
+      "board": "Règim: {board}",
+      "selfCatering": "Dret a cuina",
+      "fullBoard": "Pensió completa",
+      "invoice": "Rebreu la factura de la bestreta en un correu a part.",
+      "questions": "Si teniu qualsevol dubte, escriviu-nos a {email}.",
+      "closing": "Fins aviat!",
+      "testNotice": "[Prova] Exemple del correu que rep el client quan es confirma una reserva."
+    },
+    "cancelled": {
+      "subject": "Reserva cancel·lada: {start} – {end}",
+      "greeting": "Hola, {name}:",
+      "intro": "Us confirmem que hem cancel·lat la vostra reserva.",
+      "reason": "Motiu: {reason}",
+      "details": "Dades de la reserva cancel·lada:",
+      "estimate": "Pressupost: {number}",
+      "arrival": "Entrada: {date}",
+      "departure": "Sortida: {date}",
+      "headcount": "Persones: {count}",
+      "board": "Règim: {board}",
+      "selfCatering": "Dret a cuina",
+      "fullBoard": "Pensió completa",
+      "questions": "Si teniu qualsevol dubte, escriviu-nos a {email}.",
+      "closing": "Salutacions cordials,"
+    },
+    "rejected": {
+      "subject": "Sol·licitud de reserva no acceptada: {start} – {end}",
+      "greeting": "Hola, {name}:",
+      "intro": "Lamentem comunicar-vos que no podem acceptar la vostra sol·licitud de reserva.",
+      "reason": "Motiu: {reason}",
+      "details": "Dades de la sol·licitud:",
+      "estimate": "Pressupost: {number}",
+      "arrival": "Entrada: {date}",
+      "departure": "Sortida: {date}",
+      "headcount": "Persones: {count}",
+      "board": "Règim: {board}",
+      "selfCatering": "Dret a cuina",
+      "fullBoard": "Pensió completa",
+      "questions": "Si teniu qualsevol dubte, escriviu-nos a {email}.",
+      "closing": "Salutacions cordials,"
+    }
+  },
   "Customers": {
-    "title": "Clients", "search": "Cerca clients", "empty": "Cap client", "unavailable": "WordPress no està disponible o no està configurat.",
-    "bookingDirectory": "Clients de les reserves", "bookingDirectoryDescription": "Clients registrats a les sol·licituds de reserva. Les dades fiscals es mantenen a la reserva.",
-    "bookingSearch": "Cerca per nom, NIF o correu", "bookingEmpty": "No hi ha clients que coincideixin amb la cerca.", "invalidSearch": "La cerca no és vàlida; esborra-la i torna-ho a provar.",
-    "bookingCount": "{count, plural, one {# client} other {# clients}}", "bookingNoStay": "Cap estada",
-    "bookingColumns": { "customer": "Client", "bookings": "Reserves", "lastStay": "Última estada" }, "openBooking": "Obre la reserva",
+    "title": "Clients",
+    "search": "Cerca clients",
+    "empty": "Cap client",
+    "unavailable": "WordPress no està disponible o no està configurat.",
+    "bookingDirectory": "Clients de les reserves",
+    "bookingDirectoryDescription": "Clients registrats a les sol·licituds de reserva. Les dades fiscals es mantenen a la reserva.",
+    "bookingSearch": "Cerca per nom, NIF o correu",
+    "bookingEmpty": "No hi ha clients que coincideixin amb la cerca.",
+    "invalidSearch": "La cerca no és vàlida; esborra-la i torna-ho a provar.",
+    "bookingCount": "{count, plural, one {# client} other {# clients}}",
+    "bookingNoStay": "Cap estada",
+    "bookingColumns": { "customer": "Client", "bookings": "Reserves", "lastStay": "Última estada" },
+    "openBooking": "Obre la reserva",
     "pagination": { "previous": "Anterior", "next": "Següent", "page": "Pàgina {page} de {pages}" },
     "wordpressTools": "Clients i delegats de WordPress",
     "wordpressDescription": "Configura la connexió i gestiona la sincronització de clients de WordPress.",
-    "selectCustomer": "Cap client seleccionat", "delegates": "Delegats", "noDelegates": "Cap delegat", "invite": "Convida un delegat",
-    "settings": "Connexió WordPress", "origin": "Origen HTTPS", "username": "Usuari de servei", "password": "Contrasenya d'aplicació",
-    "synchronization": "Sincronització", "writesEnabled": "Permet actualitzar principals", "automaticSync": "Sincronització diària",
-    "save": "Desa", "verify": "Verifica la connexió", "preview": "Simula", "apply": "Sincronitza", "history": "Historial", "noRuns": "Cap execució",
-    "close": "Tanca", "cancel": "Cancel·la", "revoke": "Revoca l'accés", "resend": "Reenvia la invitació", "reinvite": "Torna a convidar",
-    "revokeTitle": "Revocar l'accés?", "revokeBody": "El delegat perdrà l'accés immediatament. El compte es conservarà.", "review": "Revisió pendent", "runFailed": "L'execució no s'ha completat.",
-    "fields": { "first_name": "Nom", "last_name": "Cognoms", "email": "Correu electrònic", "phone": "Telèfon" },
+    "selectCustomer": "Cap client seleccionat",
+    "delegates": "Delegats",
+    "noDelegates": "Cap delegat",
+    "invite": "Convida un delegat",
+    "settings": "Connexió WordPress",
+    "origin": "Origen HTTPS",
+    "username": "Usuari de servei",
+    "password": "Contrasenya d'aplicació",
+    "synchronization": "Sincronització",
+    "writesEnabled": "Permet actualitzar principals",
+    "automaticSync": "Sincronització diària",
+    "save": "Desa",
+    "verify": "Verifica la connexió",
+    "preview": "Simula",
+    "apply": "Sincronitza",
+    "history": "Historial",
+    "noRuns": "Cap execució",
+    "close": "Tanca",
+    "cancel": "Cancel·la",
+    "revoke": "Revoca l'accés",
+    "resend": "Reenvia la invitació",
+    "reinvite": "Torna a convidar",
+    "revokeTitle": "Revocar l'accés?",
+    "revokeBody": "El delegat perdrà l'accés immediatament. El compte es conservarà.",
+    "review": "Revisió pendent",
+    "runFailed": "L'execució no s'ha completat.",
+    "fields": {
+      "first_name": "Nom",
+      "last_name": "Cognoms",
+      "email": "Correu electrònic",
+      "phone": "Telèfon"
+    },
     "statuses": { "pending": "Invitació pendent", "active": "Actiu", "revoked": "Revocat" },
-    "projection": { "queued": "Holded pendent", "retrying": "Holded en reintent", "idle": "Sense projecció pendent" },
-    "outcomes": { "saved": "Desat", "verified": "Connexió verificada", "completed": "Execució completada" },
+    "projection": {
+      "queued": "Holded pendent",
+      "retrying": "Holded en reintent",
+      "idle": "Sense projecció pendent"
+    },
+    "outcomes": {
+      "saved": "Desat",
+      "verified": "Connexió verificada",
+      "completed": "Execució completada"
+    },
     "modes": { "PREVIEW": "Simulació", "APPLY": "Sincronització" },
     "runStatuses": { "RUNNING": "En curs", "SUCCEEDED": "Completada", "FAILED": "Fallida" },
-    "changes": { "create": "Creacions", "update": "Actualitzacions", "unchanged": "Sense canvis", "conflict": "Conflictes", "orphan_review": "Absents de Holded" },
-    "errors": { "invalid": "Revisa les dades del formulari.", "forbidden": "Cal una sessió d'administrador.", "connection": "No s'ha pogut confirmar l'operació.", "unknown": "Resultat desconegut. No s'ha repetit l'enviament.", "writes_disabled": "Les escriptures no estan habilitades o la connexió no està verificada.", "preview_required": "Cal una simulació recent amb aquesta configuració.", "sync_busy": "Ja hi ha una sincronització en curs.", "rate_limited": "S'ha arribat al límit temporal d'operacions.", "settings_changed": "La configuració ha canviat durant l'execució." }
+    "changes": {
+      "create": "Creacions",
+      "update": "Actualitzacions",
+      "unchanged": "Sense canvis",
+      "conflict": "Conflictes",
+      "orphan_review": "Absents de Holded"
+    },
+    "errors": {
+      "invalid": "Revisa les dades del formulari.",
+      "forbidden": "Cal una sessió d'administrador.",
+      "connection": "No s'ha pogut confirmar l'operació.",
+      "unknown": "Resultat desconegut. No s'ha repetit l'enviament.",
+      "writes_disabled": "Les escriptures no estan habilitades o la connexió no està verificada.",
+      "preview_required": "Cal una simulació recent amb aquesta configuració.",
+      "sync_busy": "Ja hi ha una sincronització en curs.",
+      "rate_limited": "S'ha arribat al límit temporal d'operacions.",
+      "settings_changed": "La configuració ha canviat durant l'execució."
+    }
   },
   "Email": {
     "loginMagicLink": {
@@ -209,9 +315,38 @@
   },
   "Calendar": {
     "bookingLinks": {
-      "title": "Vinculació al calendari", "event": "Esdeveniment", "choose": "Selecciona un esdeveniment", "unnamed": "Sense descripció", "confirm": "Confirmo aquesta vinculació", "link": "Vincula al calendari", "unlink": "Desvincula", "manageLink": "Gestiona la vinculació", "noCandidates": "No hi ha esdeveniments disponibles per a aquestes dates.", "openCalendar": "Obre el calendari", "confirmed": "Reserva confirmada", "needsReview": "Cal revisar", "history": "Historial de vinculació", "linked": "Vinculat", "unlinked": "Desvinculat", "operator": "Operador",
-      "review": { "changed": "Cal revisar: l’esdeveniment o la reserva han canviat.", "missing": "Cal revisar: l’esdeveniment vinculat ja no apareix al calendari.", "source_changed": "Cal revisar: la font del calendari ha canviat.", "unverified": "No s’ha pogut verificar el vincle. Es conserva la reserva." },
-      "errors": { "unauthenticated": "Cal iniciar sessió.", "forbidden": "No tens permís per fer aquesta acció.", "invalid": "Selecciona un esdeveniment i confirma la vinculació.", "state_changed": "La reserva, el vincle o l’esdeveniment han canviat. Actualitza la pàgina i torna-ho a provar.", "conflict": "La reserva o l’esdeveniment ja tenen un vincle. Actualitza la pàgina.", "unavailable": "No es pot consultar el calendari en aquest moment.", "not_configured": "El calendari encara no està configurat.", "unknown": "No s’ha pogut completar la vinculació." }
+      "title": "Vinculació al calendari",
+      "event": "Esdeveniment",
+      "choose": "Selecciona un esdeveniment",
+      "unnamed": "Sense descripció",
+      "confirm": "Confirmo aquesta vinculació",
+      "link": "Vincula al calendari",
+      "unlink": "Desvincula",
+      "manageLink": "Gestiona la vinculació",
+      "noCandidates": "No hi ha esdeveniments disponibles per a aquestes dates.",
+      "openCalendar": "Obre el calendari",
+      "confirmed": "Reserva confirmada",
+      "needsReview": "Cal revisar",
+      "history": "Historial de vinculació",
+      "linked": "Vinculat",
+      "unlinked": "Desvinculat",
+      "operator": "Operador",
+      "review": {
+        "changed": "Cal revisar: l’esdeveniment o la reserva han canviat.",
+        "missing": "Cal revisar: l’esdeveniment vinculat ja no apareix al calendari.",
+        "source_changed": "Cal revisar: la font del calendari ha canviat.",
+        "unverified": "No s’ha pogut verificar el vincle. Es conserva la reserva."
+      },
+      "errors": {
+        "unauthenticated": "Cal iniciar sessió.",
+        "forbidden": "No tens permís per fer aquesta acció.",
+        "invalid": "Selecciona un esdeveniment i confirma la vinculació.",
+        "state_changed": "La reserva, el vincle o l’esdeveniment han canviat. Actualitza la pàgina i torna-ho a provar.",
+        "conflict": "La reserva o l’esdeveniment ja tenen un vincle. Actualitza la pàgina.",
+        "unavailable": "No es pot consultar el calendari en aquest moment.",
+        "not_configured": "El calendari encara no està configurat.",
+        "unknown": "No s’ha pogut completar la vinculació."
+      }
     },
     "title": "Calendari",
     "description": "Calendari de reserves",
@@ -273,7 +408,10 @@
     },
     "links": {
       "home": { "label": "Inici", "description": "Pendents, cobraments i properes arribades." },
-      "bookings": { "label": "Reserves", "description": "Revisa sol·licituds i gestiona les estades." },
+      "bookings": {
+        "label": "Reserves",
+        "description": "Revisa sol·licituds i gestiona les estades."
+      },
       "customers": { "label": "Clients", "description": "Directori de clients de reserves." },
       "calendar": {
         "label": "Calendari",
@@ -1079,7 +1217,22 @@
     }
   },
   "Bookings": {
-    "confirmationMail": {"title": "Correu de confirmació", "failed": "El client encara no ha rebut el correu de confirmació de la reserva.", "send": "Envia el correu de confirmació", "sent": "Correu de confirmació enviat al client.", "progressTitle": "Enviant el correu", "progressDescription": "Enviant la confirmació de la reserva al client.", "errors": {"unauthenticated": "Torna a iniciar sessió per enviar-lo.", "forbidden": "No tens permís per enviar aquest correu.", "invalid": "L'identificador de la reserva no és vàlid.", "state_changed": "Aquest correu ja no es pot enviar. Recarrega la pàgina.", "send_failed": "No s'ha pogut enviar el correu. Revisa la integració de correu i torna-ho a provar.", "unknown": "No s'ha pogut enviar el correu. Torna-ho a provar."}},
+    "confirmationMail": {
+      "title": "Correu de confirmació",
+      "failed": "El client encara no ha rebut el correu de confirmació de la reserva.",
+      "send": "Envia el correu de confirmació",
+      "sent": "Correu de confirmació enviat al client.",
+      "progressTitle": "Enviant el correu",
+      "progressDescription": "Enviant la confirmació de la reserva al client.",
+      "errors": {
+        "unauthenticated": "Torna a iniciar sessió per enviar-lo.",
+        "forbidden": "No tens permís per enviar aquest correu.",
+        "invalid": "L'identificador de la reserva no és vàlid.",
+        "state_changed": "Aquest correu ja no es pot enviar. Recarrega la pàgina.",
+        "send_failed": "No s'ha pogut enviar el correu. Revisa la integració de correu i torna-ho a provar.",
+        "unknown": "No s'ha pogut enviar el correu. Torna-ho a provar."
+      }
+    },
     "operations": {
       "stayDetail": "{start} – {end}, {headcount, plural, one {# persona} other {# persones}}",
       "stayChange": "{before} → {after}",
@@ -1129,7 +1282,13 @@
       "count": "{count, plural, one {# sol·licitud} other {# sol·licituds}}",
       "stateLabel": "Estat",
       "allStates": "Tots els estats",
-      "quickFilters": { "label": "Filtra les reserves", "all": "Totes", "review": "Rev. sol·licitud", "payment": "Esperant bestreta", "confirmed": "Confirmades" },
+      "quickFilters": {
+        "label": "Filtra les reserves",
+        "all": "Totes",
+        "review": "Rev. sol·licitud",
+        "payment": "Esperant bestreta",
+        "confirmed": "Confirmades"
+      },
       "refresh": "Actualitza les sol·licituds",
       "refreshing": "Actualitzant les sol·licituds…",
       "refreshResult": "{created, plural, one {# sol·licitud importada} other {# sol·licituds importades}}; {skipped, plural, one {# ja existent} other {# ja existents}}; {rejected, plural, one {# rebutjada} other {# rebutjades}}.",
@@ -1193,7 +1352,14 @@
       },
       "openPayments": "Ves als pagaments",
       "historyOlder": "Mostra {count, plural, one {# esdeveniment anterior} other {# esdeveniments anteriors}}",
-      "sectionNavigation": { "label": "Seccions de la reserva", "summary": "Resum", "calendar": "Calendari", "documents": "Documents", "payments": "Pagaments", "history": "Historial" },
+      "sectionNavigation": {
+        "label": "Seccions de la reserva",
+        "summary": "Resum",
+        "calendar": "Calendari",
+        "documents": "Documents",
+        "payments": "Pagaments",
+        "history": "Historial"
+      },
       "workflow": { "title": "Estat del procés" },
       "nextAction": {
         "title": "Proper pas",

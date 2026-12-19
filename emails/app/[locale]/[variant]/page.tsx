@@ -5,10 +5,7 @@ import { cache, Suspense } from "react";
 
 import { renderEmailPresentation } from "../../../../lib/email/presentation";
 import { PreviewInspector } from "../../../components/preview-inspector";
-import {
-  findPreviewEntry,
-  previewManifest,
-} from "../../../lib/preview-manifest";
+import { findPreviewEntry, previewManifest } from "../../../lib/preview-manifest";
 
 interface DetailPageProps {
   params: Promise<{ locale: string; variant: string }>;
@@ -22,9 +19,7 @@ export function generateStaticParams() {
   return previewManifest.map(({ locale, variant }) => ({ locale, variant }));
 }
 
-export async function generateMetadata({
-  params,
-}: DetailPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: DetailPageProps): Promise<Metadata> {
   const { locale, variant } = await params;
   const entry = findPreviewEntry(locale, variant);
   if (!entry) return { title: "Proof not found" };
@@ -40,9 +35,7 @@ export default async function PreviewDetailPage({ params }: DetailPageProps) {
 
   const rendered = await renderPreviewEmail(entry.request);
   const proofNumber = previewManifest.findIndex(({ key }) => key === entry.key) + 1;
-  const localeEntries = previewManifest.filter(
-    (candidate) => candidate.variant === entry.variant,
-  );
+  const localeEntries = previewManifest.filter((candidate) => candidate.variant === entry.variant);
 
   return (
     <main className="detail-shell">

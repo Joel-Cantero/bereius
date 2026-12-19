@@ -21,8 +21,7 @@ export function createLogger(
   destination?: DestinationStream,
 ): Logger {
   const env = getEnv(envSource);
-  const level =
-    env.LOG_LEVEL ?? (envSource.NODE_ENV === "production" ? "info" : "debug");
+  const level = env.LOG_LEVEL ?? (envSource.NODE_ENV === "production" ? "info" : "debug");
 
   return pino(
     {
@@ -145,10 +144,7 @@ export function createLogger(
 
 export const logger = createLogger();
 
-export function getRequestLogger(
-  request: Request,
-  bindings: Record<string, unknown> = {},
-): Logger {
+export function getRequestLogger(request: Request, bindings: Record<string, unknown> = {}): Logger {
   return logger.child({
     ...bindings,
     requestId: getRequestId(request),

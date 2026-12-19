@@ -10,10 +10,7 @@ import {
 } from "@/lib/auth-login-code-rate-limit";
 import { getEnv } from "@/lib/env";
 import { getRequestLogger } from "@/lib/logger";
-import {
-  getClientIdentifier,
-  resolveTrustedRequestOrigin,
-} from "@/lib/request-context";
+import { getClientIdentifier, resolveTrustedRequestOrigin } from "@/lib/request-context";
 import { consumeSharedRateLimit } from "@/lib/shared-rate-limit";
 import { hashLoginCode, loginCodeHashesMatch } from "@/modules/login/code-token";
 import {
@@ -34,14 +31,8 @@ const ROUTE = "/api/auth/login/code";
 
 const SESSION_COOKIE_PATTERN = /^(__Secure-)?next-auth\.session-token=/u;
 
-function logOutcome(
-  request: NextRequest,
-  outcome: "accepted" | "rejected" | "throttled",
-) {
-  getRequestLogger(request, { route: ROUTE }).info(
-    { outcome },
-    "login code validation",
-  );
+function logOutcome(request: NextRequest, outcome: "accepted" | "rejected" | "throttled") {
+  getRequestLogger(request, { route: ROUTE }).info({ outcome }, "login code validation");
 }
 
 async function rejected(request: NextRequest, startedAt: number) {
@@ -50,10 +41,7 @@ async function rejected(request: NextRequest, startedAt: number) {
   return Response.json({ status: "invalid_code" }, { status: 400 });
 }
 
-function throttled(
-  request: NextRequest,
-  retryAfterSeconds: number,
-) {
+function throttled(request: NextRequest, retryAfterSeconds: number) {
   logOutcome(request, "throttled");
   return Response.json(
     { status: "rate_limited", retryAfter: retryAfterSeconds },
@@ -173,8 +161,8 @@ export async function POST(request: NextRequest) {
 
   // Auth.js also sets non-session cookies on a failed callback, so only a real
   // session token proves the challenge was consumed.
-  const sessionCookies = (authResponse?.headers.getSetCookie() ?? []).filter(
-    (cookie) => SESSION_COOKIE_PATTERN.test(cookie),
+  const sessionCookies = (authResponse?.headers.getSetCookie() ?? []).filter((cookie) =>
+    SESSION_COOKIE_PATTERN.test(cookie),
   );
   if (sessionCookies.length === 0) {
     return await rejected(request, startedAt);

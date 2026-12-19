@@ -31,9 +31,9 @@ export function readAccountSessionToken(cookieHeader?: string | null) {
     const separator = part.indexOf("=");
     if (separator < 0) continue;
     const name = part.slice(0, separator).trim();
-    if (!ACCOUNT_SESSION_COOKIE_NAMES.includes(
-      name as (typeof ACCOUNT_SESSION_COOKIE_NAMES)[number],
-    )) {
+    if (
+      !ACCOUNT_SESSION_COOKIE_NAMES.includes(name as (typeof ACCOUNT_SESSION_COOKIE_NAMES)[number])
+    ) {
       continue;
     }
 
@@ -56,8 +56,7 @@ export function isRecentlyAuthenticated(
   const authenticationTime = authenticatedAt.getTime();
   const checkedAt = now.getTime();
   return (
-    authenticationTime <= checkedAt &&
-    authenticationTime >= checkedAt - RECENT_AUTHENTICATION_MS
+    authenticationTime <= checkedAt && authenticationTime >= checkedAt - RECENT_AUTHENTICATION_MS
   );
 }
 
@@ -87,11 +86,7 @@ export async function resolveActiveAccountSession(
     },
   });
 
-  if (
-    !session ||
-    session.expires.getTime() <= now.getTime() ||
-    session.user.status !== "ACTIVE"
-  ) {
+  if (!session || session.expires.getTime() <= now.getTime() || session.user.status !== "ACTIVE") {
     return null;
   }
 
@@ -101,9 +96,6 @@ export async function resolveActiveAccountSession(
     userId: session.userId,
     email: session.user.email,
     normalizedEmail: session.user.normalizedEmail,
-    recentlyAuthenticated: isRecentlyAuthenticated(
-      session.authenticatedAt,
-      now,
-    ),
+    recentlyAuthenticated: isRecentlyAuthenticated(session.authenticatedAt, now),
   };
 }

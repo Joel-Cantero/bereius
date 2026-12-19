@@ -4,13 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Field,
   FieldContent,
@@ -35,10 +29,7 @@ type SignupUiState =
 type SignupField = "name" | "email" | "policyAccepted";
 type SignupErrors = Partial<Record<SignupField, string>>;
 
-export type SignupRecoveryState =
-  | "invalid_link"
-  | "session_conflict"
-  | "session_failed";
+export type SignupRecoveryState = "invalid_link" | "session_conflict" | "session_failed";
 
 export interface SignupFormMessages {
   ariaLabel: string;
@@ -123,8 +114,7 @@ export function SignupForm({
 
   if (recoveryState) {
     const signupPath = "/signup";
-    const localizedSignupPath =
-      locale === "en" ? signupPath : `/${locale}${signupPath}`;
+    const localizedSignupPath = locale === "en" ? signupPath : `/${locale}${signupPath}`;
     const recovery = {
       invalid_link: {
         title: messages.invalidLinkTitle,
@@ -156,21 +146,15 @@ export function SignupForm({
           <CardDescription>{recovery.description}</CardDescription>
         </CardHeader>
         <CardContent role="alert">
-            {"authAction" in recovery ? (
-              <a
-                href={recovery.href}
-                className={buttonVariants({ className: "w-full" })}
-              >
-                {recovery.action}
-              </a>
-            ) : (
-              <Link
-                href={recovery.href}
-                className={buttonVariants({ className: "w-full" })}
-              >
-                {recovery.action}
-              </Link>
-            )}
+          {"authAction" in recovery ? (
+            <a href={recovery.href} className={buttonVariants({ className: "w-full" })}>
+              {recovery.action}
+            </a>
+          ) : (
+            <Link href={recovery.href} className={buttonVariants({ className: "w-full" })}>
+              {recovery.action}
+            </Link>
+          )}
         </CardContent>
       </Card>
     );
@@ -260,9 +244,7 @@ export function SignupForm({
         focusField(result.field);
       } else if (result.status === "rate_limited") {
         setState("rateLimited");
-        setStatusMessage(
-          messages.rateLimited.replaceAll("{seconds}", String(result.retryAfter)),
-        );
+        setStatusMessage(messages.rateLimited.replaceAll("{seconds}", String(result.retryAfter)));
       } else if (result.status === "unavailable") {
         setState("unavailable");
         setStatusMessage(messages.unavailable);
@@ -292,7 +274,10 @@ export function SignupForm({
       <CardContent>
         <form aria-label={messages.ariaLabel} onSubmit={submit} noValidate>
           <FieldGroup>
-            <Field data-invalid={Boolean(errors.name) || undefined} data-disabled={pending || undefined}>
+            <Field
+              data-invalid={Boolean(errors.name) || undefined}
+              data-disabled={pending || undefined}
+            >
               <FieldLabel htmlFor="signup-name">{messages.nameLabel}</FieldLabel>
               <Input
                 ref={nameRef}
@@ -313,13 +298,14 @@ export function SignupForm({
                 {messages.nameDescription}
               </FieldDescription>
               <div className="min-h-5">
-                {errors.name ? (
-                  <FieldError id="signup-name-error">{errors.name}</FieldError>
-                ) : null}
+                {errors.name ? <FieldError id="signup-name-error">{errors.name}</FieldError> : null}
               </div>
             </Field>
 
-            <Field data-invalid={Boolean(errors.email) || undefined} data-disabled={pending || undefined}>
+            <Field
+              data-invalid={Boolean(errors.email) || undefined}
+              data-disabled={pending || undefined}
+            >
               <FieldLabel htmlFor="signup-email">{messages.emailLabel}</FieldLabel>
               <Input
                 ref={emailRef}
@@ -380,9 +366,7 @@ export function SignupForm({
                 </FieldDescription>
                 <div className="min-h-10">
                   {errors.policyAccepted ? (
-                    <FieldError id="signup-policy-error">
-                      {errors.policyAccepted}
-                    </FieldError>
+                    <FieldError id="signup-policy-error">{errors.policyAccepted}</FieldError>
                   ) : null}
                 </div>
               </FieldContent>

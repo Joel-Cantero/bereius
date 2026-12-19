@@ -4,30 +4,18 @@ import { z } from "zod";
 
 import type { IntegrationProvider } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
-import {
-  openSecret,
-  sealSecret,
-} from "@/lib/booking/secrets";
-import {
-  createHoldedClient,
-  HoldedError,
-  type HoldedOption,
-} from "@/lib/holded/client";
+import { openSecret, sealSecret } from "@/lib/booking/secrets";
+import { createHoldedClient, HoldedError, type HoldedOption } from "@/lib/holded/client";
 import { logger } from "@/lib/logger";
 import { wordpressConfigSchema } from "@/modules/customers/schema";
 import { googleCalendarConfigSchema } from "@/modules/calendar/schema";
-import {
-  DEFAULT_GRAVITY_FORM_FIELDS,
-  gravityFormFieldMapSchema,
-} from "@/modules/booking/schema";
+import { DEFAULT_GRAVITY_FORM_FIELDS, gravityFormFieldMapSchema } from "@/modules/booking/schema";
 
 const gravityFormsConfigSchema = z
   .object({
-    apiUrl: z
-      .url()
-      .refine((value) => new URL(value).protocol === "https:", {
-        message: "apiUrl must be HTTPS",
-      }),
+    apiUrl: z.url().refine((value) => new URL(value).protocol === "https:", {
+      message: "apiUrl must be HTTPS",
+    }),
     formId: z.string().regex(/^\d+$/u),
     consumerKey: z.string().min(1),
     // Configurable so a rebuilt form does not need a code change.
@@ -57,31 +45,31 @@ const holdedConfigSchema = z.preprocess(
   },
   z
     .object({
-    // Optional so the API key can be saved first and the identifiers chosen
-    // afterwards, once they can be offered as dropdowns. Quoting refuses to run
-    // until they are present.
-    advanceServiceId: z.string().min(1).optional(),
-    depositServiceId: z.string().min(1).optional(),
-    // Holded publishes no catalogue for mail templates, so the screen cannot
-    // offer a choice. Kept only so an already stored value survives a save.
-    mailTemplateId: z.string().min(1).optional(),
-    paymentMethodId: z.string().min(1).optional(),
-    language: z.string().min(2).max(5).default("ca"),
-    /** Service identifier per rate SKU, e.g. `dc40` or `pc80`. */
-    serviceIdsBySku: z.record(
-      z.string().regex(/^(?:dc|pc)(?:30|40|60|80)$/u),
-      z.string().min(1),
-    ),
-    /** Billed to these customers whatever their headcount and board type. */
-    negotiatedServiceId: z.string().min(1).optional(),
-    negotiatedTaxIds: z.array(z.string().min(1)).default([]),
+      // Optional so the API key can be saved first and the identifiers chosen
+      // afterwards, once they can be offered as dropdowns. Quoting refuses to run
+      // until they are present.
+      advanceServiceId: z.string().min(1).optional(),
+      depositServiceId: z.string().min(1).optional(),
+      // Holded publishes no catalogue for mail templates, so the screen cannot
+      // offer a choice. Kept only so an already stored value survives a save.
+      mailTemplateId: z.string().min(1).optional(),
+      paymentMethodId: z.string().min(1).optional(),
+      language: z.string().min(2).max(5).default("ca"),
+      /** Service identifier per rate SKU, e.g. `dc40` or `pc80`. */
+      serviceIdsBySku: z.record(z.string().regex(/^(?:dc|pc)(?:30|40|60|80)$/u), z.string().min(1)),
+      /** Billed to these customers whatever their headcount and board type. */
+      negotiatedServiceId: z.string().min(1).optional(),
+      negotiatedTaxIds: z.array(z.string().min(1)).default([]),
     })
     .strict(),
 );
 
 /** Casing and punctuation vary between Holded and the form; the identity does not. */
 export function normalizeTaxId(value: string): string {
-  return value.trim().toUpperCase().replace(/[\s.-]/gu, "");
+  return value
+    .trim()
+    .toUpperCase()
+    .replace(/[\s.-]/gu, "");
 }
 
 const bookingMailConfigSchema = z
@@ -212,9 +200,7 @@ export async function saveIntegrationSettings<P extends IntegrationProvider>(
   });
 }
 
-export async function markIntegrationVerified(
-  provider: IntegrationProvider,
-): Promise<void> {
+export async function markIntegrationVerified(provider: IntegrationProvider): Promise<void> {
   await db.integrationSettings.update({
     where: { provider },
     data: { verifiedAt: new Date() },
@@ -240,11 +226,7 @@ export async function readIntegrationConfig(
     : null;
 }
 
-export type HoldedCatalogueStatus =
-  | "ok"
-  | "no_key"
-  | "unauthorized"
-  | "unavailable";
+export type HoldedCatalogueStatus = "ok" | "no_key" | "unauthorized" | "unavailable";
 
 export interface HoldedCatalogues {
   status: HoldedCatalogueStatus;
@@ -288,8 +270,7 @@ export async function readHoldedCatalogues(): Promise<HoldedCatalogues> {
     };
   } catch (error) {
     const refused =
-      error instanceof HoldedError &&
-      (error.code === "unauthorized" || error.code === "not_found");
+      error instanceof HoldedError && (error.code === "unauthorized" || error.code === "not_found");
 
     logger.warn(
       {
@@ -321,10 +302,7 @@ export async function resolveIntegration<P extends IntegrationProvider>(
   });
 
   if (!row || !row.secretCiphertext || !row.secretIv || !row.secretAuthTag) {
-    throw new IntegrationSettingsError(
-      "not_configured",
-      `${provider} is not configured`,
-    );
+    throw new IntegrationSettingsError("not_configured", `${provider} is not configured`);
   }
 
   const parsed = CONFIG_SCHEMAS[provider].safeParse(row.config);

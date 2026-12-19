@@ -1,12 +1,5 @@
-export {
-  EmailBrandValidationError,
-  validateEmailBrand,
-} from "./brand";
-export {
-  EMAIL_LOCALES,
-  EMAIL_VARIANT_DEFINITIONS,
-  EMAIL_VARIANTS,
-} from "./constants";
+export { EmailBrandValidationError, validateEmailBrand } from "./brand";
+export { EMAIL_LOCALES, EMAIL_VARIANT_DEFINITIONS, EMAIL_VARIANTS } from "./constants";
 export {
   OPERATIONAL_EMAIL_VARIANTS,
   PREVIEW_ONLY_EMAIL_VARIANTS,

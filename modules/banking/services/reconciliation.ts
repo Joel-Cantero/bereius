@@ -44,14 +44,31 @@ export async function reconcileBankMovements(
       tx.bankMovement.findMany({
         where: { id: { in: uniqueMovementIds } },
         select: {
-          id: true, holdedMovementId: true, direction: true, amountMinor: true,
-          currency: true, narrative: true, bookingDate: true,
-          payment: { select: { id: true, bookingRequestId: true, amountCents: true, receivedAt: true, reference: true } },
+          id: true,
+          holdedMovementId: true,
+          direction: true,
+          amountMinor: true,
+          currency: true,
+          narrative: true,
+          bookingDate: true,
+          payment: {
+            select: {
+              id: true,
+              bookingRequestId: true,
+              amountCents: true,
+              receivedAt: true,
+              reference: true,
+            },
+          },
           paymentOperation: { select: { id: true } },
-          proposals: { select: {
-            id: true, status: true, bookingRequestId: true,
-            bookingRequest: { select: matchingBookingSelect },
-          } },
+          proposals: {
+            select: {
+              id: true,
+              status: true,
+              bookingRequestId: true,
+              bookingRequest: { select: matchingBookingSelect },
+            },
+          },
         },
       }),
       tx.bookingRequest.findMany({
@@ -62,77 +79,115 @@ export async function reconcileBankMovements(
     const proposalsToCreate: Array<{ movementId: string; bookingRequestId: string }> = [];
     const proposalsToInvalidate: string[] = [];
     const correctionIncidents: Array<{
-      runId: string; code: "CONFIRMED_MATCH_CHANGED"; pageNumber: number;
-      itemIndex: null; holdedMovementId: string;
+      runId: string;
+      code: "CONFIRMED_MATCH_CHANGED";
+      pageNumber: number;
+      itemIndex: null;
+      holdedMovementId: string;
     }> = [];
     for (const movement of movements) {
       const existingByBooking = new Map(
         movement.proposals.map((proposal) => [proposal.bookingRequestId, proposal]),
       );
       for (const proposal of movement.proposals) {
-        const confirmedMatch = movement.payment !== null &&
+        const confirmedMatch =
+          movement.payment !== null &&
           movement.payment.bookingRequestId === proposal.bookingRequestId &&
           movement.amountMinor === BigInt(movement.payment.amountCents) &&
-          movement.direction === "INCOME" && movement.currency === "EUR" &&
+          movement.direction === "INCOME" &&
+          movement.currency === "EUR" &&
           movement.bookingDate.getTime() === movement.payment.receivedAt.getTime() &&
           movement.narrative === movement.payment.reference;
-        if (proposal.status === "PENDING" && !movement.paymentOperation &&
-            (movement.payment !== null || proposal.bookingRequest.state !== "AWAITING_PAYMENT" ||
-            !isAutomaticReconciliationMatch(movement, proposal.bookingRequest))) {
+        if (
+          proposal.status === "PENDING" &&
+          !movement.paymentOperation &&
+          (movement.payment !== null ||
+            proposal.bookingRequest.state !== "AWAITING_PAYMENT" ||
+            !isAutomaticReconciliationMatch(movement, proposal.bookingRequest))
+        ) {
           proposalsToInvalidate.push(proposal.id);
         }
-        if (proposal.status === "CONFIRMED" &&
-            !confirmedMatch && incidentContext) {
+        if (proposal.status === "CONFIRMED" && !confirmedMatch && incidentContext) {
           correctionIncidents.push({
-            runId: incidentContext.runId, code: "CONFIRMED_MATCH_CHANGED",
-            pageNumber: incidentContext.pageNumber, itemIndex: null,
+            runId: incidentContext.runId,
+            code: "CONFIRMED_MATCH_CHANGED",
+            pageNumber: incidentContext.pageNumber,
+            itemIndex: null,
             holdedMovementId: movement.holdedMovementId,
           });
         }
       }
       if (movement.payment || movement.paymentOperation) continue;
       for (const booking of candidateBookings) {
-        if (!existingByBooking.has(booking.id) && isAutomaticReconciliationMatch(movement, booking)) {
+        if (
+          !existingByBooking.has(booking.id) &&
+          isAutomaticReconciliationMatch(movement, booking)
+        ) {
           proposalsToCreate.push({ movementId: movement.id, bookingRequestId: booking.id });
         }
       }
     }
     const [created, invalidated] = await Promise.all([
       proposalsToCreate.length
-        ? tx.bankReconciliationProposal.createMany({ data: proposalsToCreate, skipDuplicates: true })
+        ? tx.bankReconciliationProposal.createMany({
+            data: proposalsToCreate,
+            skipDuplicates: true,
+          })
         : Promise.resolve({ count: 0 }),
       proposalsToInvalidate.length
         ? tx.bankReconciliationProposal.updateMany({
-          where: { id: { in: proposalsToInvalidate }, status: "PENDING" },
-          data: { status: "INVALIDATED", invalidatedAt: new Date(), invalidationCode: "MOVEMENT_INELIGIBLE" },
-        }) : Promise.resolve({ count: 0 }),
+            where: { id: { in: proposalsToInvalidate }, status: "PENDING" },
+            data: {
+              status: "INVALIDATED",
+              invalidatedAt: new Date(),
+              invalidationCode: "MOVEMENT_INELIGIBLE",
+            },
+          })
+        : Promise.resolve({ count: 0 }),
     ]);
-    if (correctionIncidents.length) await tx.bankSyncIncident.createMany({ data: correctionIncidents });
-    return { createdCount: created.count, invalidatedCount: invalidated.count, incidentCount: correctionIncidents.length };
+    if (correctionIncidents.length)
+      await tx.bankSyncIncident.createMany({ data: correctionIncidents });
+    return {
+      createdCount: created.count,
+      invalidatedCount: invalidated.count,
+      incidentCount: correctionIncidents.length,
+    };
   };
   return transaction ? apply(transaction) : db.$transaction(apply);
 }
 
 export async function confirmReconciliationProposal(command: {
-  proposalId: string; actorUserId: string; now?: Date;
+  proposalId: string;
+  actorUserId: string;
+  now?: Date;
 }): Promise<{ bookingRequestId: string; operationId: string }> {
-  const proposal = await db.bankReconciliationProposal.findUnique({ where: { id: command.proposalId } });
+  const proposal = await db.bankReconciliationProposal.findUnique({
+    where: { id: command.proposalId },
+  });
   if (!proposal) throw new ReconciliationError("not_found");
   if (proposal.status !== "PENDING") throw new ReconciliationError("proposal_changed");
   return beginBankPayment({
-    bookingRequestId: proposal.bookingRequestId, movementId: proposal.movementId,
-    actorUserId: command.actorUserId, strict: true,
+    bookingRequestId: proposal.bookingRequestId,
+    movementId: proposal.movementId,
+    actorUserId: command.actorUserId,
+    strict: true,
   });
 }
 
 export async function confirmBookingPaymentCandidate(command: {
-  bookingRequestId: string; movementId: string; actorUserId: string; now?: Date;
+  bookingRequestId: string;
+  movementId: string;
+  actorUserId: string;
+  now?: Date;
 }): Promise<{ bookingRequestId: string; operationId: string }> {
   return beginBankPayment(command);
 }
 
 export async function dismissBookingPaymentCandidate(command: {
-  bookingRequestId: string; movementId: string; actorUserId: string; now?: Date;
+  bookingRequestId: string;
+  movementId: string;
+  actorUserId: string;
+  now?: Date;
 }): Promise<void> {
   await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "BookingRequest" WHERE "id" = ${command.bookingRequestId} FOR UPDATE`;
@@ -144,31 +199,59 @@ export async function dismissBookingPaymentCandidate(command: {
       tx.bankMovement.findUnique({
         where: { id: command.movementId },
         select: {
-          direction: true, amountMinor: true, currency: true, narrative: true, bookingDate: true,
-          payment: { select: { id: true } }, paymentOperation: { select: { id: true } },
+          direction: true,
+          amountMinor: true,
+          currency: true,
+          narrative: true,
+          bookingDate: true,
+          payment: { select: { id: true } },
+          paymentOperation: { select: { id: true } },
         },
       }),
     ]);
     if (!booking || !movement) throw new ReconciliationError("not_found");
-    if (booking.bankPaymentOperation || movement.paymentOperation || movement.payment ||
-        !isBookingPaymentCandidate(movement, booking)) throw new ReconciliationError("movement_ineligible");
+    if (
+      booking.bankPaymentOperation ||
+      movement.paymentOperation ||
+      movement.payment ||
+      !isBookingPaymentCandidate(movement, booking)
+    )
+      throw new ReconciliationError("movement_ineligible");
     const proposal = await tx.bankReconciliationProposal.upsert({
-      where: { movementId_bookingRequestId: { movementId: command.movementId, bookingRequestId: command.bookingRequestId } },
-      update: {}, create: { movementId: command.movementId, bookingRequestId: command.bookingRequestId },
+      where: {
+        movementId_bookingRequestId: {
+          movementId: command.movementId,
+          bookingRequestId: command.bookingRequestId,
+        },
+      },
+      update: {},
+      create: { movementId: command.movementId, bookingRequestId: command.bookingRequestId },
     });
     if (proposal.status !== "PENDING") throw new ReconciliationError("proposal_changed");
     const dismissed = await tx.bankReconciliationProposal.updateMany({
       where: { id: proposal.id, status: "PENDING" },
-      data: { status: "DISMISSED", decidedById: command.actorUserId, decidedAt: command.now ?? new Date() },
+      data: {
+        status: "DISMISSED",
+        decidedById: command.actorUserId,
+        decidedAt: command.now ?? new Date(),
+      },
     });
     if (dismissed.count !== 1) throw new ReconciliationError("proposal_changed");
   });
 }
 
 export async function dismissReconciliationProposal(command: {
-  proposalId: string; actorUserId: string; now?: Date;
+  proposalId: string;
+  actorUserId: string;
+  now?: Date;
 }): Promise<void> {
-  const proposal = await db.bankReconciliationProposal.findUnique({ where: { id: command.proposalId } });
+  const proposal = await db.bankReconciliationProposal.findUnique({
+    where: { id: command.proposalId },
+  });
   if (!proposal) throw new ReconciliationError("not_found");
-  return dismissBookingPaymentCandidate({ ...command, bookingRequestId: proposal.bookingRequestId, movementId: proposal.movementId });
+  return dismissBookingPaymentCandidate({
+    ...command,
+    bookingRequestId: proposal.bookingRequestId,
+    movementId: proposal.movementId,
+  });
 }

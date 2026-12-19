@@ -2,10 +2,7 @@ import "server-only";
 
 import { resolveActiveAccountSession } from "@/modules/account/session";
 
-export {
-  readAccountSessionToken,
-  resolveActiveAccountSession,
-} from "@/modules/account/session";
+export { readAccountSessionToken, resolveActiveAccountSession } from "@/modules/account/session";
 export type { ActiveAccountSession } from "@/modules/account/session";
 
 export type AccountDeletionSession =
@@ -20,8 +17,7 @@ export type AccountDeletionSession =
     };
 
 export function expireAccountSessionCookies() {
-  const attributes =
-    "Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly";
+  const attributes = "Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly";
   return [
     `next-auth.session-token=; ${attributes}; SameSite=Lax`,
     `__Secure-next-auth.session-token=; ${attributes}; Secure; SameSite=Lax`,

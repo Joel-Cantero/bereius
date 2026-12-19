@@ -4,11 +4,28 @@ import { z } from "zod";
 
 import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
-import { BookingTransitionError, transitionBooking, type BookingTransactionClient } from "@/modules/booking/services/lifecycle";
-import { BOOKING_MAIL_JOB_KIND, bookingConfirmedMail, bookingConfirmedMailKey, sendRecordedBookingMail } from "@/modules/booking/services/mail";
-import { enqueueJob, reopenJob, runJobNow, type OutboxJob } from "@/modules/booking/services/outbox";
+import {
+  BookingTransitionError,
+  transitionBooking,
+  type BookingTransactionClient,
+} from "@/modules/booking/services/lifecycle";
+import {
+  BOOKING_MAIL_JOB_KIND,
+  bookingConfirmedMail,
+  bookingConfirmedMailKey,
+  sendRecordedBookingMail,
+} from "@/modules/booking/services/mail";
+import {
+  enqueueJob,
+  reopenJob,
+  runJobNow,
+  type OutboxJob,
+} from "@/modules/booking/services/outbox";
 import { resolveIntegration } from "@/modules/booking/services/settings";
-import { GOOGLE_CALENDAR_BOOKING_JOB_KIND, GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND } from "@/modules/calendar/constants";
+import {
+  GOOGLE_CALENDAR_BOOKING_JOB_KIND,
+  GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND,
+} from "@/modules/calendar/constants";
 import type { GoogleCalendarBookingSyncView } from "@/modules/calendar/types";
 import {
   deleteGoogleCalendarEvent,
@@ -28,11 +45,14 @@ export async function enqueueGoogleCalendarBookingSync(
   bookingRequestId: string,
   transaction: BookingTransactionClient,
 ): Promise<void> {
-  await enqueueJob({
-    kind: GOOGLE_CALENDAR_BOOKING_JOB_KIND,
-    idempotencyKey: googleCalendarBookingJobKey(bookingRequestId),
-    payload: { bookingRequestId },
-  }, transaction);
+  await enqueueJob(
+    {
+      kind: GOOGLE_CALENDAR_BOOKING_JOB_KIND,
+      idempotencyKey: googleCalendarBookingJobKey(bookingRequestId),
+      payload: { bookingRequestId },
+    },
+    transaction,
+  );
 }
 
 export async function getGoogleCalendarBookingSyncView(
@@ -53,10 +73,18 @@ export async function getGoogleCalendarBookingSyncView(
     return { status: "created", lastFailureCode: null, eventId: event.eventId };
   }
   if (job?.status === "DEAD") {
-    return { status: "failed", lastFailureCode: job.lastError ?? event?.lastFailureCode ?? "unknown", eventId: event?.eventId ?? null };
+    return {
+      status: "failed",
+      lastFailureCode: job.lastError ?? event?.lastFailureCode ?? "unknown",
+      eventId: event?.eventId ?? null,
+    };
   }
   if (job && ["PENDING", "CLAIMED"].includes(job.status)) {
-    return { status: "pending", lastFailureCode: event?.lastFailureCode ?? null, eventId: event?.eventId ?? null };
+    return {
+      status: "pending",
+      lastFailureCode: event?.lastFailureCode ?? null,
+      eventId: event?.eventId ?? null,
+    };
   }
   if (event?.status === "PENDING") {
     return { status: "pending", lastFailureCode: event.lastFailureCode, eventId: event.eventId };
@@ -70,7 +98,11 @@ async function finalizeConfirmation(bookingRequestId: string, eventId: string): 
     const booking = await tx.bookingRequest.findUnique({
       where: { id: bookingRequestId },
       include: {
-        payments: { orderBy: { createdAt: "asc" }, take: 1, select: { recordedById: true, amountCents: true } },
+        payments: {
+          orderBy: { createdAt: "asc" },
+          take: 1,
+          select: { recordedById: true, amountCents: true },
+        },
         customer: { select: { email: true, name: true } },
       },
     });
@@ -89,28 +121,42 @@ async function finalizeConfirmation(bookingRequestId: string, eventId: string): 
       where: { bookingRequestId },
       data: { status: "CREATED", syncedAt: confirmedAt, lastFailureCode: null },
     });
-    await transitionBooking({
-      bookingRequestId,
-      to: "CONFIRMED",
-      actorUserId: booking.payments[0].recordedById,
-      expectedFrom: "AWAITING_PAYMENT",
-    }, tx);
+    await transitionBooking(
+      {
+        bookingRequestId,
+        to: "CONFIRMED",
+        actorUserId: booking.payments[0].recordedById,
+        expectedFrom: "AWAITING_PAYMENT",
+      },
+      tx,
+    );
 
     await tx.bankReconciliationProposal.updateMany({
       where: { status: "PENDING", bookingRequestId },
-      data: { status: "INVALIDATED", invalidatedAt: confirmedAt, invalidationCode: "SIBLING_CONFIRMED" },
-    });
-    await enqueueJob({
-      kind: BOOKING_MAIL_JOB_KIND,
-      idempotencyKey: bookingConfirmedMailKey(bookingRequestId),
-      payload: {
-        to: booking.customer.email,
-        ...bookingConfirmedMail({
-          customerName: booking.customer.name, startDate: booking.startDate, endDate: booking.endDate,
-          headcount: booking.headcount, boardType: booking.boardType, amountCents: booking.payments[0].amountCents,
-        }),
+      data: {
+        status: "INVALIDATED",
+        invalidatedAt: confirmedAt,
+        invalidationCode: "SIBLING_CONFIRMED",
       },
-    }, tx);
+    });
+    await enqueueJob(
+      {
+        kind: BOOKING_MAIL_JOB_KIND,
+        idempotencyKey: bookingConfirmedMailKey(bookingRequestId),
+        payload: {
+          to: booking.customer.email,
+          ...bookingConfirmedMail({
+            customerName: booking.customer.name,
+            startDate: booking.startDate,
+            endDate: booking.endDate,
+            headcount: booking.headcount,
+            boardType: booking.boardType,
+            amountCents: booking.payments[0].amountCents,
+          }),
+        },
+      },
+      tx,
+    );
     return true;
   });
 }
@@ -141,7 +187,10 @@ export async function cancelGoogleCalendarBooking(
       select: { id: true, status: true },
     });
     if (job?.status === "CLAIMED") {
-      throw new BookingTransitionError("state_changed", "Google Calendar synchronization is in progress");
+      throw new BookingTransitionError(
+        "state_changed",
+        "Google Calendar synchronization is in progress",
+      );
     }
     if (job && (job.status === "PENDING" || job.status === "DEAD")) {
       const stopped = await tx.integrationJob.updateMany({
@@ -149,7 +198,10 @@ export async function cancelGoogleCalendarBooking(
         data: { status: "SUCCEEDED", lastError: null },
       });
       if (stopped.count !== 1) {
-        throw new BookingTransitionError("state_changed", "Google Calendar synchronization changed");
+        throw new BookingTransitionError(
+          "state_changed",
+          "Google Calendar synchronization changed",
+        );
       }
     }
     if (!booking.googleCalendarEvent && !job) return null;
@@ -167,9 +219,8 @@ export async function cancelGoogleCalendarBooking(
         prepared.event.eventId,
       );
     } catch (error) {
-      const failureCode = error instanceof GoogleCalendarError
-        ? error.code
-        : "calendar_delete_failed";
+      const failureCode =
+        error instanceof GoogleCalendarError ? error.code : "calendar_delete_failed";
       await db.googleCalendarBookingEvent.updateMany({
         where: { bookingRequestId, eventId: prepared.event.eventId },
         data: { lastFailureCode: failureCode },
@@ -185,7 +236,10 @@ export async function cancelGoogleCalendarBooking(
       select: { state: true, googleCalendarEvent: { select: { eventId: true } } },
     });
     if (!current || current.state !== prepared.state) {
-      throw new BookingTransitionError("state_changed", "Booking changed while Google Calendar was processing");
+      throw new BookingTransitionError(
+        "state_changed",
+        "Booking changed while Google Calendar was processing",
+      );
     }
     if (prepared.event) {
       if (current.googleCalendarEvent?.eventId !== prepared.event.eventId) {
@@ -196,13 +250,16 @@ export async function cancelGoogleCalendarBooking(
         data: { status: "DELETED", syncedAt: new Date(), lastFailureCode: null },
       });
     }
-    await transitionBooking({
-      bookingRequestId,
-      to: "CANCELLED",
-      actorUserId,
-      reason,
-      expectedFrom: prepared.state,
-    }, tx);
+    await transitionBooking(
+      {
+        bookingRequestId,
+        to: "CANCELLED",
+        actorUserId,
+        reason,
+        expectedFrom: prepared.state,
+      },
+      tx,
+    );
   });
   return true;
 }
@@ -221,7 +278,8 @@ async function loadOrCreateEventLink(
       googleCalendarEvent: true,
     },
   });
-  if (!booking || booking.state !== "AWAITING_PAYMENT" || booking.payments.length === 0) return null;
+  if (!booking || booking.state !== "AWAITING_PAYMENT" || booking.payments.length === 0)
+    return null;
   if (booking.googleCalendarEvent) return booking.googleCalendarEvent;
   return transaction.googleCalendarBookingEvent.create({
     data: {
@@ -256,18 +314,14 @@ export async function runGoogleCalendarBookingJob(job: OutboxJob): Promise<void>
   if (!link || link.status === "DELETED") return;
 
   try {
-    await ensureGoogleCalendarEvent(
-      { calendarId: link.calendarId },
-      integration.secret,
-      {
-        id: bookingRequestId,
-        customerName: initial.customer.name,
-        headcount: initial.headcount,
-        boardType: initial.boardType,
-        startDate: initial.startDate,
-        endDate: initial.endDate,
-      },
-    );
+    await ensureGoogleCalendarEvent({ calendarId: link.calendarId }, integration.secret, {
+      id: bookingRequestId,
+      customerName: initial.customer.name,
+      headcount: initial.headcount,
+      boardType: initial.boardType,
+      startDate: initial.startDate,
+      endDate: initial.endDate,
+    });
   } catch (error) {
     const failureCode = error instanceof GoogleCalendarError ? error.code : "calendar_sync_failed";
     await db.googleCalendarBookingEvent.updateMany({
@@ -279,7 +333,10 @@ export async function runGoogleCalendarBookingJob(job: OutboxJob): Promise<void>
 
   const confirmed = await finalizeConfirmation(bookingRequestId, link.eventId);
   if (confirmed) {
-    logger.info({ event: "google_calendar_booking_confirmed", bookingRequestId }, "booking event synchronized");
+    logger.info(
+      { event: "google_calendar_booking_confirmed", bookingRequestId },
+      "booking event synchronized",
+    );
     return;
   }
 
@@ -329,7 +386,10 @@ export async function reserveGoogleCalendarBookingNow(bookingRequestId: string):
   try {
     await runJobNow(googleCalendarBookingJobKey(bookingRequestId), runGoogleCalendarBookingJob);
   } catch {
-    logger.warn({ event: "google_calendar_booking_failed", bookingRequestId }, "calendar reservation failed");
+    logger.warn(
+      { event: "google_calendar_booking_failed", bookingRequestId },
+      "calendar reservation failed",
+    );
   }
   const booking = await db.bookingRequest.findUnique({
     where: { id: bookingRequestId },
@@ -340,7 +400,10 @@ export async function reserveGoogleCalendarBookingNow(bookingRequestId: string):
   return true;
 }
 /** One key per stay change, so each change leaves its own execution record. */
-export function googleCalendarBookingUpdateJobKey(bookingRequestId: string, changeId: string): string {
+export function googleCalendarBookingUpdateJobKey(
+  bookingRequestId: string,
+  changeId: string,
+): string {
   return `${GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND}:${bookingRequestId}:${changeId}`;
 }
 
@@ -350,7 +413,10 @@ export async function runGoogleCalendarBookingUpdateJob(job: OutboxJob): Promise
   const booking = await db.bookingRequest.findUnique({
     where: { id: bookingRequestId },
     select: {
-      startDate: true, endDate: true, headcount: true, boardType: true,
+      startDate: true,
+      endDate: true,
+      headcount: true,
+      boardType: true,
       customer: { select: { name: true } },
       googleCalendarEvent: { select: { calendarId: true, eventId: true, status: true } },
     },
@@ -380,5 +446,8 @@ export async function runGoogleCalendarBookingUpdateJob(job: OutboxJob): Promise
     where: { bookingRequestId, eventId: event.eventId, status: "CREATED" },
     data: { syncedAt: new Date(), lastFailureCode: null },
   });
-  logger.info({ event: "google_calendar_booking_updated", bookingRequestId }, "booking event updated");
+  logger.info(
+    { event: "google_calendar_booking_updated", bookingRequestId },
+    "booking event updated",
+  );
 }

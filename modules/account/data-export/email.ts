@@ -1,10 +1,7 @@
 import "server-only";
 
 import { sendTransactionalEmail } from "@/lib/email/index";
-import {
-  renderEmailPresentation,
-  type EmailBrand,
-} from "@/lib/email/presentation";
+import { renderEmailPresentation, type EmailBrand } from "@/lib/email/presentation";
 import { getEnv } from "@/lib/env";
 import { getPersonalDataExportVerificationUrl } from "@/modules/account/data-export/schema";
 import type { AccountLocale } from "@/modules/account/types";
@@ -30,9 +27,7 @@ export function buildPersonalDataExportEmail(
   }).then((content) => ({ recipient, locale, ...content }));
 }
 
-export function sendPersonalDataExportEmail(
-  options: PersonalDataExportEmailOptions,
-) {
+export function sendPersonalDataExportEmail(options: PersonalDataExportEmailOptions) {
   const mail = getEnv().MAIL;
   if (!mail.enabled) throw new Error("Transactional email is disabled");
   return buildPersonalDataExportEmail(options, mail.brand).then((message) =>

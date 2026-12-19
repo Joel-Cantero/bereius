@@ -23,11 +23,14 @@ function guard(request: NextRequest, route: string) {
   }
   if (!env.AMPLIFY) return { reject, error: reject(404) } as const;
   const origin = resolveTrustedRequestOrigin(request);
-  if (!origin || request.headers.get("origin") !== origin.origin) return { reject, error: reject(403) } as const;
-  const csrfValid = (token: string) => validateAuthCsrfToken({
-    bodyToken: token, secret: env.AUTH_SECRET,
-    cookieHeader: request.headers.get("cookie") ?? undefined,
-  });
+  if (!origin || request.headers.get("origin") !== origin.origin)
+    return { reject, error: reject(403) } as const;
+  const csrfValid = (token: string) =>
+    validateAuthCsrfToken({
+      bodyToken: token,
+      secret: env.AUTH_SECRET,
+      cookieHeader: request.headers.get("cookie") ?? undefined,
+    });
   return { env: { ...env, AMPLIFY: env.AMPLIFY }, log, reject, csrfValid } as const;
 }
 
@@ -36,7 +39,9 @@ export async function POST(request: NextRequest) {
   if (context.error) return context.error;
   const { env, log, reject, csrfValid } = context;
   const limit = await consumeSharedRateLimit({
-    key: `auth:amplify:${getClientIdentifier(request)}`, limit: 10, windowMs: 300_000,
+    key: `auth:amplify:${getClientIdentifier(request)}`,
+    limit: 10,
+    windowMs: 300_000,
   });
   if (!limit.allowed) return reject(429);
   const input = completionSchema.safeParse(await request.json().catch(() => null));

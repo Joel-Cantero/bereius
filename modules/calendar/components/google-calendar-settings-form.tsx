@@ -30,17 +30,20 @@ export function GoogleCalendarSettingsForm({
   const [state, save, pending] = useActionState(action, idle);
   const [testState, test, testing] = useActionState(onTest, idle);
   const canTest = configured || state.status === "saved";
-  const feedback = (result: SettingsActionState) => result.status === "idle" ? null : (
-    <p role={result.status === "error" ? "alert" : "status"} className="text-sm">
-      {result.status === "error"
-        ? errors(result.reason === "storage_unavailable" ? "unknown" : result.reason)
-        : settings(result.status === "verified" ? "verified" : "saved")}
-    </p>
-  );
+  const feedback = (result: SettingsActionState) =>
+    result.status === "idle" ? null : (
+      <p role={result.status === "error" ? "alert" : "status"} className="text-sm">
+        {result.status === "error"
+          ? errors(result.reason === "storage_unavailable" ? "unknown" : result.reason)
+          : settings(result.status === "verified" ? "verified" : "saved")}
+      </p>
+    );
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="google-calendar-settings-title">
-      <h2 id="google-calendar-settings-title" className="text-lg font-semibold">{t("title")}</h2>
+      <h2 id="google-calendar-settings-title" className="text-lg font-semibold">
+        {t("title")}
+      </h2>
       <form action={save} className="flex flex-col gap-4">
         <FieldGroup>
           <Field data-invalid={state.status === "error" && state.reason === "invalid"}>
@@ -74,7 +77,9 @@ export function GoogleCalendarSettingsForm({
             </p>
           </Field>
         </FieldGroup>
-        <p className="text-sm text-muted-foreground">{canTest ? settings("configured") : settings("notConfigured")}</p>
+        <p className="text-sm text-muted-foreground">
+          {canTest ? settings("configured") : settings("notConfigured")}
+        </p>
         <div>
           <Button type="submit" disabled={pending || testing}>
             <Save aria-hidden="true" data-icon="inline-start" />

@@ -2,10 +2,7 @@ import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
 
-import type {
-  JsonValue,
-  PersonalDataClassification,
-} from "@/modules/account/data-export/types";
+import type { JsonValue, PersonalDataClassification } from "@/modules/account/data-export/types";
 
 export interface PersonalDataModuleDeclaration {
   readonly namespace: string;
@@ -29,9 +26,7 @@ export type PersonalDataContribution =
 export interface PersonalDataExportContributor {
   readonly namespace: string;
   readonly schemaVersion: number;
-  contribute(
-    context: PersonalDataExportReadContext,
-  ): Promise<PersonalDataContribution>;
+  contribute(context: PersonalDataExportReadContext): Promise<PersonalDataContribution>;
 }
 
 export interface PersonalDataExportRegistry {

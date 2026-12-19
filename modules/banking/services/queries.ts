@@ -73,14 +73,12 @@ export function resolveBankIntegrationState(input: {
   if (input.latestRunStatus === "PARTIAL") return "partial";
   if (input.latestRunStatus === "FAILED") return "failed";
 
-  const active =
-    input.latestRunStatus === "QUEUED" || input.latestRunStatus === "RUNNING";
+  const active = input.latestRunStatus === "QUEUED" || input.latestRunStatus === "RUNNING";
   if (active && !input.latestSuccessfulAt) return "initial_active";
   if (active) return "healthy";
 
   if (!input.latestSuccessfulAt) return "stale";
-  return input.now.getTime() - input.latestSuccessfulAt.getTime() >
-    BANK_SYNC_INTERVAL_MS
+  return input.now.getTime() - input.latestSuccessfulAt.getTime() > BANK_SYNC_INTERVAL_MS
     ? "stale"
     : "healthy";
 }
@@ -102,7 +100,10 @@ export async function listBookingPaymentCandidates(
       },
     },
   });
-  const operation = await db.bankPaymentOperation.findUnique({ where: { bookingRequestId }, select: { id: true } });
+  const operation = await db.bankPaymentOperation.findUnique({
+    where: { bookingRequestId },
+    select: { id: true },
+  });
   if (!booking || booking.state !== "AWAITING_PAYMENT" || operation) {
     return [];
   }
@@ -152,10 +153,7 @@ export async function listBookingPaymentCandidates(
           ? movement.amountMinor - expected
           : expected - movement.amountMinor,
       currency: movement.currency as "EUR",
-      estimateReferenceFound: hasEstimateReference(
-        movement.narrative,
-        documentNumber,
-      ),
+      estimateReferenceFound: hasEstimateReference(movement.narrative, documentNumber),
     }))
     .sort((left, right) => {
       if (left.estimateReferenceFound !== right.estimateReferenceFound) {
@@ -188,22 +186,44 @@ export async function listMovementBookingCandidates(
     where: { id: movementId },
     include: { payment: true, paymentOperation: true },
   });
-  if (!movement || movement.payment || movement.paymentOperation ||
-      movement.direction !== "INCOME" || movement.currency !== "EUR") {
+  if (
+    !movement ||
+    movement.payment ||
+    movement.paymentOperation ||
+    movement.direction !== "INCOME" ||
+    movement.currency !== "EUR"
+  ) {
     throw new ReconciliationError("movement_ineligible");
   }
   const bookings = await db.bookingRequest.findMany({
     where: {
-      state: "AWAITING_PAYMENT", bankPaymentOperation: null, payments: { none: {} },
-      documents: { some: { type: "ESTIMATE", issuedAt: { lte: new Date(movement.bookingDate.getTime() + 86_399_999) } } },
+      state: "AWAITING_PAYMENT",
+      bankPaymentOperation: null,
+      payments: { none: {} },
+      documents: {
+        some: {
+          type: "ESTIMATE",
+          issuedAt: { lte: new Date(movement.bookingDate.getTime() + 86_399_999) },
+        },
+      },
       bankReconciliationProposals: {
         none: { movementId, status: { in: ["DISMISSED", "INVALIDATED"] } },
       },
     },
     select: {
-      id: true, state: true, decidedAt: true, advanceCents: true, depositCents: true,
-      startDate: true, endDate: true, customer: { select: { name: true } },
-      documents: { where: { type: "ESTIMATE" }, take: 1, select: { documentNumber: true, issuedAt: true } },
+      id: true,
+      state: true,
+      decidedAt: true,
+      advanceCents: true,
+      depositCents: true,
+      startDate: true,
+      endDate: true,
+      customer: { select: { name: true } },
+      documents: {
+        where: { type: "ESTIMATE" },
+        take: 1,
+        select: { documentNumber: true, issuedAt: true },
+      },
     },
   });
   const candidates = bookings
@@ -211,25 +231,38 @@ export async function listMovementBookingCandidates(
     .map((booking) => {
       const expected = expectedPaymentMinor(booking);
       return {
-        bookingRequestId: booking.id, customerName: booking.customer.name,
+        bookingRequestId: booking.id,
+        customerName: booking.customer.name,
         startDate: booking.startDate.toISOString().slice(0, 10),
         endDate: booking.endDate.toISOString().slice(0, 10),
         estimateNumber: estimateNumber(booking) ?? "",
         expectedAmountMinor: expected.toString(),
-        difference: movement.amountMinor >= expected ? movement.amountMinor - expected : expected - movement.amountMinor,
+        difference:
+          movement.amountMinor >= expected
+            ? movement.amountMinor - expected
+            : expected - movement.amountMinor,
         reference: hasEstimateReference(movement.narrative, estimateNumber(booking)),
       };
     })
-    .sort((a, b) => Number(b.reference) - Number(a.reference) ||
-      (a.difference === b.difference ? 0 : a.difference < b.difference ? -1 : 1) ||
-      a.startDate.localeCompare(b.startDate) || a.bookingRequestId.localeCompare(b.bookingRequestId));
+    .sort(
+      (a, b) =>
+        Number(b.reference) - Number(a.reference) ||
+        (a.difference === b.difference ? 0 : a.difference < b.difference ? -1 : 1) ||
+        a.startDate.localeCompare(b.startDate) ||
+        a.bookingRequestId.localeCompare(b.bookingRequestId),
+    );
   return {
-    status: "ready", total: candidates.length,
-    candidates: candidates.slice((page - 1) * BANK_PAYMENT_CANDIDATE_LIMIT, page * BANK_PAYMENT_CANDIDATE_LIMIT)
+    status: "ready",
+    total: candidates.length,
+    candidates: candidates
+      .slice((page - 1) * BANK_PAYMENT_CANDIDATE_LIMIT, page * BANK_PAYMENT_CANDIDATE_LIMIT)
       .map((candidate) => ({
-        bookingRequestId: candidate.bookingRequestId, customerName: candidate.customerName,
-        startDate: candidate.startDate, endDate: candidate.endDate,
-        estimateNumber: candidate.estimateNumber, expectedAmountMinor: candidate.expectedAmountMinor,
+        bookingRequestId: candidate.bookingRequestId,
+        customerName: candidate.customerName,
+        startDate: candidate.startDate,
+        endDate: candidate.endDate,
+        estimateNumber: candidate.estimateNumber,
+        expectedAmountMinor: candidate.expectedAmountMinor,
         differenceMinor: candidate.difference.toString(),
       })),
   };
@@ -260,69 +293,60 @@ export async function queryBankMovements(
 ): Promise<BankMovementPage> {
   const parsed = bankMovementFiltersSchema.parse(filters);
   const now = options.now ?? new Date();
-  const [
-    accountRows,
-    currencyRows,
-    activeAccount,
-    latestManualRun,
-    pendingProposalCount,
-  ] = await Promise.all([
-    db.holdedTreasuryAccount.findMany({
-      orderBy: [{ displayName: "asc" }, { holdedAccountId: "asc" }],
-      select: { holdedAccountId: true, displayName: true },
-    }),
-    db.bankMovement.findMany({
-      distinct: ["currency"],
-      orderBy: { currency: "asc" },
-      select: { currency: true },
-    }),
-    db.holdedTreasuryAccount.findFirst({
-      where: { active: true },
-      select: {
-        id: true,
-        lastSuccessfulAt: true,
-        syncRuns: {
-          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-          take: 1,
-          select: {
-            id: true,
-            status: true,
-            trigger: true,
-            pageCount: true,
-            itemCount: true,
-            insertedCount: true,
-            updatedCount: true,
-            unchangedCount: true,
-            incidentCount: true,
-            attemptCount: true,
-            failureCode: true,
-            createdAt: true,
-            startedAt: true,
-            nextAttemptAt: true,
-            finishedAt: true,
-            incidents: {
-              orderBy: [
-                { pageNumber: "asc" },
-                { itemIndex: "asc" },
-                { id: "asc" },
-              ],
-              select: {
-                code: true,
-                pageNumber: true,
-                itemIndex: true,
+  const [accountRows, currencyRows, activeAccount, latestManualRun, pendingProposalCount] =
+    await Promise.all([
+      db.holdedTreasuryAccount.findMany({
+        orderBy: [{ displayName: "asc" }, { holdedAccountId: "asc" }],
+        select: { holdedAccountId: true, displayName: true },
+      }),
+      db.bankMovement.findMany({
+        distinct: ["currency"],
+        orderBy: { currency: "asc" },
+        select: { currency: true },
+      }),
+      db.holdedTreasuryAccount.findFirst({
+        where: { active: true },
+        select: {
+          id: true,
+          lastSuccessfulAt: true,
+          syncRuns: {
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: 1,
+            select: {
+              id: true,
+              status: true,
+              trigger: true,
+              pageCount: true,
+              itemCount: true,
+              insertedCount: true,
+              updatedCount: true,
+              unchangedCount: true,
+              incidentCount: true,
+              attemptCount: true,
+              failureCode: true,
+              createdAt: true,
+              startedAt: true,
+              nextAttemptAt: true,
+              finishedAt: true,
+              incidents: {
+                orderBy: [{ pageNumber: "asc" }, { itemIndex: "asc" }, { id: "asc" }],
+                select: {
+                  code: true,
+                  pageNumber: true,
+                  itemIndex: true,
+                },
               },
             },
           },
         },
-      },
-    }),
-    db.bankSyncRun.findFirst({
-      where: { trigger: "MANUAL", account: { active: true } },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      select: { createdAt: true },
-    }),
-    db.bankReconciliationProposal.count({ where: { status: "PENDING" } }),
-  ]);
+      }),
+      db.bankSyncRun.findFirst({
+        where: { trigger: "MANUAL", account: { active: true } },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { createdAt: true },
+      }),
+      db.bankReconciliationProposal.count({ where: { status: "PENDING" } }),
+    ]);
   const accounts = accountRows.map((account) => ({
     id: account.holdedAccountId,
     name: account.displayName,
@@ -330,13 +354,9 @@ export async function queryBankMovements(
   const currencies = currencyRows.map(({ currency }) => currency);
   const latestRun = activeAccount?.syncRuns[0] ?? null;
   const manualRefreshAvailableAt = latestManualRun
-    ? new Date(
-        latestManualRun.createdAt.getTime() + BANK_SYNC_MANUAL_COOLDOWN_MS,
-      )
+    ? new Date(latestManualRun.createdAt.getTime() + BANK_SYNC_MANUAL_COOLDOWN_MS)
     : null;
-  const manualCooldownActive = Boolean(
-    manualRefreshAvailableAt && manualRefreshAvailableAt > now,
-  );
+  const manualCooldownActive = Boolean(manualRefreshAvailableAt && manualRefreshAvailableAt > now);
   const synchronization: BankSynchronizationSummary = {
     configured: Boolean(activeAccount),
     latestRun: latestRun
@@ -356,8 +376,7 @@ export async function queryBankMovements(
           startedAt: latestRun.startedAt?.toISOString() ?? null,
           nextAttemptAt: latestRun.nextAttemptAt?.toISOString() ?? null,
           finishedAt: latestRun.finishedAt?.toISOString() ?? null,
-          retryEligible:
-            latestRun.status === "PARTIAL" || latestRun.status === "FAILED",
+          retryEligible: latestRun.status === "PARTIAL" || latestRun.status === "FAILED",
         }
       : null,
     latestSuccessfulAt: activeAccount?.lastSuccessfulAt?.toISOString() ?? null,
@@ -373,7 +392,7 @@ export async function queryBankMovements(
       activeAccount && !isNonterminalRun(latestRun?.status) && !manualCooldownActive,
     ),
     manualRefreshAvailableAt: manualCooldownActive
-      ? manualRefreshAvailableAt?.toISOString() ?? null
+      ? (manualRefreshAvailableAt?.toISOString() ?? null)
       : null,
   };
 
@@ -399,13 +418,9 @@ export async function queryBankMovements(
           },
         }
       : {}),
-    ...(parsed.account
-      ? { account: { holdedAccountId: parsed.account } }
-      : {}),
+    ...(parsed.account ? { account: { holdedAccountId: parsed.account } } : {}),
     ...(parsed.currency ? { currency: parsed.currency } : {}),
-    ...(parsed.q
-      ? { narrative: { contains: parsed.q, mode: "insensitive" } }
-      : {}),
+    ...(parsed.q ? { narrative: { contains: parsed.q, mode: "insensitive" } } : {}),
   };
 
   const [rows, totalRows, groupedTotals] = await Promise.all([
@@ -489,18 +504,14 @@ export async function queryBankMovements(
         status: proposalStatuses[proposal.status],
         movementId: proposal.movementId,
         bookingRequestId: proposal.bookingRequestId,
-        estimateNumber:
-          proposal.bookingRequest.documents[0]?.documentNumber ?? "",
+        estimateNumber: proposal.bookingRequest.documents[0]?.documentNumber ?? "",
         amountMinor: row.amountMinor.toString(),
         currency: row.currency,
         movementDate: serializedBankDate(row.bookingDate)!,
         narrative: row.narrative,
         createdAt: proposal.createdAt.toISOString(),
         decidedAt: proposal.decidedAt?.toISOString() ?? null,
-        decidedByDisplay:
-          proposal.decidedBy?.name?.trim() ||
-          proposal.decidedBy?.email ||
-          null,
+        decidedByDisplay: proposal.decidedBy?.name?.trim() || proposal.decidedBy?.email || null,
       })),
     })),
     totalRows,

@@ -91,8 +91,4 @@ export const EMAIL_POLICY_PATHS = {
   privacy: "/privacy",
 } as const;
 
-export const EMAIL_PREVIEW_HOSTS = [
-  "example.com",
-  "example.org",
-  "example.net",
-] as const;
+export const EMAIL_PREVIEW_HOSTS = ["example.com", "example.org", "example.net"] as const;

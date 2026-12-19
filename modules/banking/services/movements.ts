@@ -113,9 +113,7 @@ export function parseHoldedBankMovement(
   const narrative = optionalText(payload.description, BANK_MOVEMENT_NARRATIVE_LIMIT);
   if (!narrative.ok) {
     return rejected(
-      typeof payload.description === "string"
-        ? "DESCRIPTION_TOO_LONG"
-        : "MALFORMED_PAGE",
+      typeof payload.description === "string" ? "DESCRIPTION_TOO_LONG" : "MALFORMED_PAGE",
       holdedMovementId,
     );
   }
@@ -123,8 +121,7 @@ export function parseHoldedBankMovement(
   const providerStatus = optionalText(payload.status, BANK_MOVEMENT_STATUS_LIMIT);
   if (!providerStatus.ok) return rejected("MALFORMED_PAGE", holdedMovementId);
 
-  const direction: BankMovementDirection =
-    amountMinor > BigInt(0) ? "INCOME" : "EXPENSE";
+  const direction: BankMovementDirection = amountMinor > BigInt(0) ? "INCOME" : "EXPENSE";
 
   return {
     ok: true,

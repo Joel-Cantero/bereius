@@ -1,10 +1,6 @@
 import "server-only";
 
-import {
-  Prisma,
-  UserStatus,
-  VerificationPurpose,
-} from "@/generated/prisma/client";
+import { Prisma, UserStatus, VerificationPurpose } from "@/generated/prisma/client";
 
 import { getAuthEmailAddressRateLimitKey } from "@/lib/auth-email-rate-limit";
 import { db } from "@/lib/db";
@@ -19,9 +15,7 @@ import {
   createAccountDeletionCredential,
   hashAccountDeletionToken,
 } from "@/modules/account/deletion/token";
-import type {
-  AccountDeletionReauthenticationResult,
-} from "@/modules/account/deletion/types";
+import type { AccountDeletionReauthenticationResult } from "@/modules/account/deletion/types";
 import type { AccountLocale } from "@/modules/account/types";
 
 interface IssueAccountDeletionReauthenticationOptions {
@@ -79,9 +73,7 @@ export async function preflightAccountDeletionVerification(
   const storedToken = await db.verificationToken.findUnique({
     where: { token: tokenHash },
   });
-  const locale: AccountLocale = isAccountLocale(storedToken?.locale)
-    ? storedToken.locale
-    : "en";
+  const locale: AccountLocale = isAccountLocale(storedToken?.locale) ? storedToken.locale : "en";
   if (
     !storedToken ||
     storedToken.purpose !== VerificationPurpose.ACCOUNT_DELETION ||
@@ -239,10 +231,7 @@ export async function issueAccountDeletionReauthentication({
   }
 
   try {
-    await compensateProvisionalToken(
-      activeSession.normalizedEmail,
-      credential.persisted.token,
-    );
+    await compensateProvisionalToken(activeSession.normalizedEmail, credential.persisted.token);
   } catch {
     // It may already have been consumed or superseded.
   }

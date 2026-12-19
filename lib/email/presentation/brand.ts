@@ -50,6 +50,7 @@ function normalizedSingleLine(
   if (
     normalized.length === 0 ||
     normalized.length > maximumLength ||
+    // oxlint-disable-next-line no-control-regex -- rejects ASCII control characters on purpose
     /[\u0000-\u001f\u007f]/u.test(normalized)
   ) {
     invalidBrand(field);
@@ -129,21 +130,17 @@ function normalizeLogoUrl(value: unknown): string | null {
 }
 
 function relativeLuminance(primaryColor: string): number {
-  const channels = [1, 3, 5].map((offset) =>
-    Number.parseInt(primaryColor.slice(offset, offset + 2), 16) / 255,
+  const channels = [1, 3, 5].map(
+    (offset) => Number.parseInt(primaryColor.slice(offset, offset + 2), 16) / 255,
   );
   const [red, green, blue] = channels.map((channel) =>
-    channel <= 0.04045
-      ? channel / 12.92
-      : ((channel + 0.055) / 1.055) ** 2.4,
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
   );
 
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-function selectActionForeground(
-  primaryColor: string,
-): EmailBrand["actionForeground"] {
+function selectActionForeground(primaryColor: string): EmailBrand["actionForeground"] {
   const luminance = relativeLuminance(primaryColor);
   const blackContrast = (luminance + 0.05) / 0.05;
   const whiteContrast = 1.05 / (luminance + 0.05);
@@ -155,11 +152,7 @@ export function validateEmailBrand(input: unknown): EmailBrand {
   if (!isRecord(input)) invalidBrand("brand");
 
   const keys = Object.keys(input);
-  if (
-    keys.some(
-      (key) => !BRAND_INPUT_KEYS.includes(key as EmailBrandInputField),
-    )
-  ) {
+  if (keys.some((key) => !BRAND_INPUT_KEYS.includes(key as EmailBrandInputField))) {
     invalidBrand("brand");
   }
 

@@ -5,12 +5,22 @@ import { createHash } from "node:crypto";
 import { auth, calendar as calendarApi } from "@googleapis/calendar";
 import type { calendar_v3 } from "@googleapis/calendar";
 
-import { googleCalendarConfigSchema, parseGoogleServiceAccountJson } from "@/modules/calendar/schema";
+import {
+  googleCalendarConfigSchema,
+  parseGoogleServiceAccountJson,
+} from "@/modules/calendar/schema";
 
 const CALENDAR_EVENTS_SCOPE = "https://www.googleapis.com/auth/calendar.events";
 
 export class GoogleCalendarError extends Error {
-  constructor(readonly code: "invalid_credentials" | "calendar_not_found" | "insufficient_access" | "unavailable" | "event_conflict") {
+  constructor(
+    readonly code:
+      | "invalid_credentials"
+      | "calendar_not_found"
+      | "insufficient_access"
+      | "unavailable"
+      | "event_conflict",
+  ) {
     super(code);
     this.name = "GoogleCalendarError";
   }
@@ -29,7 +39,9 @@ export function googleCalendarEventId(bookingRequestId: string): string {
   return `a${createHash("sha256").update(bookingRequestId).digest("hex")}`;
 }
 
-export function toGoogleCalendarEvent(booking: GoogleCalendarReservation): calendar_v3.Schema$Event {
+export function toGoogleCalendarEvent(
+  booking: GoogleCalendarReservation,
+): calendar_v3.Schema$Event {
   const selfCatering = booking.boardType === "SELF_CATERING";
   const partySize = `${booking.headcount} ${booking.headcount === 1 ? "persona" : "persones"}`;
   return {
@@ -77,10 +89,7 @@ function createCalendarClient(config: unknown, secret: string) {
 export async function verifyGoogleCalendarAccess(config: unknown, secret: string): Promise<void> {
   const { api, calendarId } = createCalendarClient(config, secret);
   try {
-    const response = await api.events.list(
-      { calendarId, maxResults: 1 },
-      { timeout: 10_000 },
-    );
+    const response = await api.events.list({ calendarId, maxResults: 1 }, { timeout: 10_000 });
     const role = response.data.accessRole;
     if (role !== "writer" && role !== "owner") {
       throw new GoogleCalendarError("insufficient_access");
@@ -107,10 +116,18 @@ function mapGoogleError(error: unknown): GoogleCalendarError {
   return new GoogleCalendarError("unavailable");
 }
 
-function sameEvent(existing: calendar_v3.Schema$Event, expected: calendar_v3.Schema$Event, legacy: LegacyEvent): boolean {
-  return existing.id === expected.id && (existing.summary === expected.summary || existing.summary === legacy.summary) &&
-    existing.description === expected.description && existing.start?.date === expected.start?.date &&
-    (existing.end?.date === expected.end?.date || existing.end?.date === legacy.endDate);
+function sameEvent(
+  existing: calendar_v3.Schema$Event,
+  expected: calendar_v3.Schema$Event,
+  legacy: LegacyEvent,
+): boolean {
+  return (
+    existing.id === expected.id &&
+    (existing.summary === expected.summary || existing.summary === legacy.summary) &&
+    existing.description === expected.description &&
+    existing.start?.date === expected.start?.date &&
+    (existing.end?.date === expected.end?.date || existing.end?.date === legacy.endDate)
+  );
 }
 
 async function getEvent(api: ReturnType<typeof calendarApi>, calendarId: string, eventId: string) {
@@ -158,7 +175,10 @@ export async function ensureGoogleCalendarEvent(
       const afterInsert = await findExistingEvent(api, calendarId, expected, legacy);
       if (afterInsert) return { eventId: expected.id!, created: false };
     } catch (reconcileError) {
-      if (reconcileError instanceof GoogleCalendarError && reconcileError.code === "event_conflict") {
+      if (
+        reconcileError instanceof GoogleCalendarError &&
+        reconcileError.code === "event_conflict"
+      ) {
         throw reconcileError;
       }
     }
@@ -193,9 +213,14 @@ export async function updateGoogleCalendarEvent(
   const { id: eventId, ...changes } = expected;
   try {
     // A deleted event lingers as cancelled under its ID; patching restores it.
-    await api.events.patch({
-      calendarId, eventId: eventId!, requestBody: { ...changes, status: "confirmed" },
-    }, { timeout: 10_000 });
+    await api.events.patch(
+      {
+        calendarId,
+        eventId: eventId!,
+        requestBody: { ...changes, status: "confirmed" },
+      },
+      { timeout: 10_000 },
+    );
   } catch (error) {
     const status = providerStatus(error);
     if (status !== 404 && status !== 410) throw mapGoogleError(error);

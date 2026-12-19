@@ -6,10 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { logger } from "@/lib/logger";
-import {
-  AuthorizationError,
-  requireBookingActor,
-} from "@/modules/booking/authorization";
+import { AuthorizationError, requireBookingActor } from "@/modules/booking/authorization";
 import {
   approveBooking,
   cancelBooking,
@@ -19,7 +16,11 @@ import {
   updateAdvance,
 } from "@/modules/booking/services/decisions";
 import { BookingTransitionError } from "@/modules/booking/services/lifecycle";
-import { processQuoteNow, QuoteProcessingError, QuoteResendError } from "@/modules/booking/services/quoting";
+import {
+  processQuoteNow,
+  QuoteProcessingError,
+  QuoteResendError,
+} from "@/modules/booking/services/quoting";
 import {
   processStayChangeNow,
   retryStayChangeSync,
@@ -50,18 +51,22 @@ export type DecisionActionState =
         | "unknown";
     };
 
-export type StayActionState = DecisionActionState | {
-  status: "invalid_stay";
-  fields: ("startDate" | "endDate" | "headcount")[];
-} | {
-  /** Saving needs confirmation: these bookings already hold some of the nights. */
-  status: "overlap";
-  overlaps: { customerName: string; startDate: string; endDate: string }[];
-} | {
-  /** The stay was saved, but Holded or Google Calendar did not follow. */
-  status: "saved_with_warning";
-  warning: Exclude<StaySyncResult, "synced">;
-};
+export type StayActionState =
+  | DecisionActionState
+  | {
+      status: "invalid_stay";
+      fields: ("startDate" | "endDate" | "headcount")[];
+    }
+  | {
+      /** Saving needs confirmation: these bookings already hold some of the nights. */
+      status: "overlap";
+      overlaps: { customerName: string; startDate: string; endDate: string }[];
+    }
+  | {
+      /** The stay was saved, but Holded or Google Calendar did not follow. */
+      status: "saved_with_warning";
+      warning: Exclude<StaySyncResult, "synced">;
+    };
 
 const decisionSchema = z.object({
   bookingRequestId: z.string().min(1),
@@ -88,11 +93,16 @@ const stayContextSchema = z.object({
   expectedUpdatedAt: z.iso.datetime().transform((value) => new Date(value)),
 });
 const stayDate = z.iso.date().refine((value) => !value.startsWith("0000-"));
-const staySchema = z.object({
-  startDate: stayDate,
-  endDate: stayDate,
-  headcount: z.string().regex(/^\d{1,5}$/u).pipe(z.coerce.number<string>().int().min(1).max(10_000)),
-}).refine(({ startDate, endDate }) => endDate > startDate, { path: ["endDate"] });
+const staySchema = z
+  .object({
+    startDate: stayDate,
+    endDate: stayDate,
+    headcount: z
+      .string()
+      .regex(/^\d{1,5}$/u)
+      .pipe(z.coerce.number<string>().int().min(1).max(10_000)),
+  })
+  .refine(({ startDate, endDate }) => endDate > startDate, { path: ["endDate"] });
 
 function toErrorState(error: unknown): Extract<DecisionActionState, { status: "error" }> {
   if (error instanceof AuthorizationError) {
@@ -117,8 +127,15 @@ function toErrorState(error: unknown): Extract<DecisionActionState, { status: "e
     return { status: "error", reason: "quote_processing_failed" };
   }
   if (error instanceof QuoteResendError) {
-    return { status: "error", reason: error.code === "delivery_unknown" ? "quote_delivery_unknown"
-      : error.code === "busy" ? "quote_busy" : "state_changed" };
+    return {
+      status: "error",
+      reason:
+        error.code === "delivery_unknown"
+          ? "quote_delivery_unknown"
+          : error.code === "busy"
+            ? "quote_busy"
+            : "state_changed",
+    };
   }
   if (error instanceof StayChangeError) {
     return { status: "error", reason: "stay_busy" };
@@ -150,8 +167,13 @@ export async function updateBookingStayAction(
     });
     if (!stay.success) {
       const { fieldErrors } = z.flattenError(stay.error);
-      const fields = (["startDate", "endDate", "headcount"] as const).filter((field) => fieldErrors[field]);
-      logger.warn({ event: "booking_stay_update_failed", reason: "invalid_stay", fields }, "booking stay update refused");
+      const fields = (["startDate", "endDate", "headcount"] as const).filter(
+        (field) => fieldErrors[field],
+      );
+      logger.warn(
+        { event: "booking_stay_update_failed", reason: "invalid_stay", fields },
+        "booking stay update refused",
+      );
       return { status: "invalid_stay", fields };
     }
 
@@ -182,12 +204,18 @@ export async function updateBookingStayAction(
       };
     }
     const result = toErrorState(error);
-    logger.warn({ event: "booking_stay_update_failed", reason: result.reason }, "booking stay update refused");
+    logger.warn(
+      { event: "booking_stay_update_failed", reason: result.reason },
+      "booking stay update refused",
+    );
     return result;
   }
 }
 
-const SYNC_FAILURES: Record<Exclude<StaySyncResult, "synced">, "quote_processing_failed" | "quote_delivery_unknown" | "stay_calendar_failed"> = {
+const SYNC_FAILURES: Record<
+  Exclude<StaySyncResult, "synced">,
+  "quote_processing_failed" | "quote_delivery_unknown" | "stay_calendar_failed"
+> = {
   estimate_failed: "quote_processing_failed",
   delivery_unknown: "quote_delivery_unknown",
   calendar_failed: "stay_calendar_failed",
@@ -199,7 +227,8 @@ export async function retryStaySyncAction(
 ): Promise<DecisionActionState> {
   try {
     await requireBookingActor();
-    const { bookingRequestId } = z.object({ bookingRequestId: z.string().trim().min(1).max(120) })
+    const { bookingRequestId } = z
+      .object({ bookingRequestId: z.string().trim().min(1).max(120) })
       .parse({ bookingRequestId: formData.get("bookingRequestId") });
     let sync: StaySyncResult | null = null;
     try {
@@ -208,16 +237,15 @@ export async function retryStaySyncAction(
       refresh();
     }
     if (sync === null) return { status: "error", reason: "state_changed" };
-    return sync === "synced" ? { status: "done" } : { status: "error", reason: SYNC_FAILURES[sync] };
+    return sync === "synced"
+      ? { status: "done" }
+      : { status: "error", reason: SYNC_FAILURES[sync] };
   } catch (error) {
     return toErrorState(error);
   }
 }
 
-async function approve(
-  formData: FormData,
-  sendQuote: boolean,
-): Promise<DecisionActionState> {
+async function approve(formData: FormData, sendQuote: boolean): Promise<DecisionActionState> {
   try {
     const actor = await requireBookingActor();
     const input = decisionSchema.parse({

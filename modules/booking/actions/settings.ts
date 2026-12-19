@@ -16,12 +16,15 @@ import { bookingConfirmedMail } from "@/modules/booking/services/mail";
 import { revalidatePath } from "next/cache";
 import { calendarUrlSchema, fetchCalendarSource } from "@/modules/calendar/source";
 import { parseCalendar } from "@/modules/calendar/ical";
-import { GoogleCalendarError, verifyGoogleCalendarAccess } from "@/modules/calendar/services/google-calendar";
-import { googleCalendarConfigSchema, parseGoogleServiceAccountJson } from "@/modules/calendar/schema";
 import {
-  AuthorizationError,
-  requireBookingActor,
-} from "@/modules/booking/authorization";
+  GoogleCalendarError,
+  verifyGoogleCalendarAccess,
+} from "@/modules/calendar/services/google-calendar";
+import {
+  googleCalendarConfigSchema,
+  parseGoogleServiceAccountJson,
+} from "@/modules/calendar/schema";
+import { AuthorizationError, requireBookingActor } from "@/modules/booking/authorization";
 import { GRAVITY_FORM_FIELD_KEYS, submittedSecret } from "@/modules/booking/schema";
 import {
   IntegrationSettingsError,
@@ -62,16 +65,7 @@ const providerSchema = z.enum([
   "GOOGLE_CALENDAR",
 ]);
 
-const RATE_SKUS = [
-  "dc30",
-  "dc40",
-  "dc60",
-  "dc80",
-  "pc30",
-  "pc40",
-  "pc60",
-  "pc80",
-] as const;
+const RATE_SKUS = ["dc30", "dc40", "dc60", "dc80", "pc30", "pc40", "pc60", "pc80"] as const;
 
 const smtpFormSchema = z.object({
   host: z.string().min(1),
@@ -95,17 +89,15 @@ function toErrorState(error: unknown): SettingsActionState {
   }
   if (error instanceof GoogleCalendarError) {
     if (error.code === "invalid_credentials") return { status: "error", reason: "authentication" };
-    if (error.code === "calendar_not_found") return { status: "error", reason: "calendar_not_found" };
+    if (error.code === "calendar_not_found")
+      return { status: "error", reason: "calendar_not_found" };
     if (error.code === "unavailable") return { status: "error", reason: "connection" };
     return { status: "error", reason: "rejected" };
   }
   if (error instanceof SmtpError) {
     return { status: "error", reason: error.code };
   }
-  if (
-    error instanceof HoldedError ||
-    error instanceof GravityFormsError
-  ) {
+  if (error instanceof HoldedError || error instanceof GravityFormsError) {
     if (error.code === "unauthorized") {
       return { status: "error", reason: "authentication" };
     }
@@ -115,9 +107,7 @@ function toErrorState(error: unknown): SettingsActionState {
     return {
       status: "error",
       reason:
-        error.code === "unavailable" || error.code === "rate_limited"
-          ? "connection"
-          : "rejected",
+        error.code === "unavailable" || error.code === "rate_limited" ? "connection" : "rejected",
     };
   }
   return { status: "error", reason: "unknown" };
@@ -160,7 +150,8 @@ export async function saveGoogleCalendarSettings(
     const rawCredential = formData.get("serviceAccountJson");
     const hasCredential = typeof rawCredential === "string" && rawCredential.trim().length > 0;
     const serviceAccount = hasCredential ? parseGoogleServiceAccountJson(rawCredential) : null;
-    if (!config.success || (hasCredential && !serviceAccount)) return { status: "error", reason: "invalid" };
+    if (!config.success || (hasCredential && !serviceAccount))
+      return { status: "error", reason: "invalid" };
 
     await saveIntegrationSettings({
       provider: "GOOGLE_CALENDAR",
@@ -220,9 +211,7 @@ export async function saveBookingMailSettings(
  * Checks the credential now rather than when the first confirmation fails to
  * arrive. The mail test also sends the administrator a sample confirmation.
  */
-export async function testIntegration(
-  provider: IntegrationProvider,
-): Promise<SettingsActionState> {
+export async function testIntegration(provider: IntegrationProvider): Promise<SettingsActionState> {
   try {
     const actor = await requireBookingActor("ADMINISTRATOR");
     const validated = providerSchema.parse(provider);
@@ -253,13 +242,23 @@ export async function testIntegration(
         getEnv().PROJECT_NAME.trim(),
       );
       await sender.verify();
-      const { email } = await db.user.findUniqueOrThrow({ where: { id: actor.userId }, select: { email: true } });
+      const { email } = await db.user.findUniqueOrThrow({
+        where: { id: actor.userId },
+        select: { email: true },
+      });
       await sender.send({
         to: email,
-        ...bookingConfirmedMail({
-          customerName: "Grup d'exemple", startDate: new Date("2027-03-12T00:00:00Z"),
-          endDate: new Date("2027-03-14T00:00:00Z"), headcount: 40, boardType: "SELF_CATERING", amountCents: 54_920,
-        }, { test: true }),
+        ...bookingConfirmedMail(
+          {
+            customerName: "Grup d'exemple",
+            startDate: new Date("2027-03-12T00:00:00Z"),
+            endDate: new Date("2027-03-14T00:00:00Z"),
+            headcount: 40,
+            boardType: "SELF_CATERING",
+            amountCents: 54_920,
+          },
+          { test: true },
+        ),
       });
     } else if (validated === "HOLDED") {
       const { secret } = await resolveIntegration("HOLDED");
@@ -275,7 +274,8 @@ export async function testIntegration(
     }
 
     await markIntegrationVerified(validated);
-    if (validated === "CALENDAR_ICS" || validated === "GOOGLE_CALENDAR") revalidatePath("/", "layout");
+    if (validated === "CALENDAR_ICS" || validated === "GOOGLE_CALENDAR")
+      revalidatePath("/", "layout");
 
     return { status: "verified" };
   } catch (error) {

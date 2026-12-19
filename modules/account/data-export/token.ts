@@ -1,18 +1,12 @@
 import "server-only";
 
-import {
-  createHash,
-  randomBytes,
-  timingSafeEqual,
-} from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const PERSONAL_DATA_EXPORT_TOKEN_TTL_MS = 15 * 60_000;
 
 type RandomBytes = (size: number) => Buffer;
 
-export function createPersonalDataExportToken(
-  generateBytes: RandomBytes = randomBytes,
-) {
+export function createPersonalDataExportToken(generateBytes: RandomBytes = randomBytes) {
   const entropy = generateBytes(32);
   if (entropy.byteLength !== 32) {
     throw new Error("Personal data export credentials require 32 random bytes");
@@ -24,10 +18,7 @@ export function hashPersonalDataExportToken(rawToken: string, secret: string) {
   return createHash("sha256").update(`${rawToken}${secret}`).digest("hex");
 }
 
-export function comparePersonalDataExportTokenDigests(
-  left: string,
-  right: string,
-) {
+export function comparePersonalDataExportTokenDigests(left: string, right: string) {
   if (!/^[a-f0-9]{64}$/u.test(left) || !/^[a-f0-9]{64}$/u.test(right)) {
     return false;
   }

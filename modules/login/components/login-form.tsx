@@ -3,20 +3,8 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   LoginCheckEmail,
@@ -27,12 +15,7 @@ import {
   type LoginCodeFormMessages,
 } from "@/modules/login/components/login-code-form";
 import { parseLoginEmail } from "@/modules/login/schema";
-import type {
-  LoginLocale,
-  LoginResult,
-  LoginStep,
-  LoginUiState,
-} from "@/modules/login/types";
+import type { LoginLocale, LoginResult, LoginStep, LoginUiState } from "@/modules/login/types";
 
 export interface LoginFormMessages {
   ariaLabel: string;
@@ -132,9 +115,7 @@ export function LoginForm({
         setStatusMessage(messages.invalidRequest);
       } else if (result.status === "rate_limited") {
         setState("rateLimited");
-        setStatusMessage(
-          messages.rateLimited.replaceAll("{seconds}", String(result.retryAfter)),
-        );
+        setStatusMessage(messages.rateLimited.replaceAll("{seconds}", String(result.retryAfter)));
       } else if (result.status === "unavailable") {
         setState("unavailable");
         setStatusMessage(messages.unavailable);
@@ -198,9 +179,7 @@ export function LoginForm({
                 placeholder={messages.emailPlaceholder}
                 aria-invalid={invalid}
                 aria-describedby={
-                  invalid
-                    ? "login-email-description login-email-error"
-                    : "login-email-description"
+                  invalid ? "login-email-description login-email-error" : "login-email-description"
                 }
                 disabled={state === "pending"}
                 required
@@ -223,7 +202,9 @@ export function LoginForm({
           <p
             className="mt-4 min-h-12 text-sm text-muted-foreground"
             role={state === "invalidRequest" || state === "unavailable" ? "alert" : "status"}
-            aria-live={state === "invalidRequest" || state === "unavailable" ? "assertive" : "polite"}
+            aria-live={
+              state === "invalidRequest" || state === "unavailable" ? "assertive" : "polite"
+            }
           >
             {statusMessage}
           </p>

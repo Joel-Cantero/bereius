@@ -4,10 +4,7 @@ import { validateAuthCsrfToken } from "@/lib/auth-csrf";
 import { getEnv } from "@/lib/env";
 import { readRequestSessionToken } from "@/lib/session";
 import { getRequestLogger } from "@/lib/logger";
-import {
-  getClientIdentifier,
-  resolveTrustedRequestOrigin,
-} from "@/lib/request-context";
+import { getClientIdentifier, resolveTrustedRequestOrigin } from "@/lib/request-context";
 import { consumeSharedRateLimit } from "@/lib/shared-rate-limit";
 import {
   accountDeletionCommandSchema,
@@ -16,9 +13,7 @@ import {
   parseAccountDeletionRequestBody,
 } from "@/modules/account/deletion/schema";
 import { deleteCurrentAccount } from "@/modules/account/deletion/service";
-import {
-  expireAccountSessionCookies,
-} from "@/modules/account/deletion/session";
+import { expireAccountSessionCookies } from "@/modules/account/deletion/session";
 
 const ROUTE = "/api/account/deletion";
 const RATE_LIMIT_WINDOW_MS = 15 * 60_000;
@@ -86,10 +81,7 @@ export async function POST(request: NextRequest) {
 
   const result = await deleteCurrentAccount({ sessionToken });
   const durationMs = Math.max(0, Date.now() - startedAt);
-  if (
-    result.status === "completed" ||
-    result.status === "concurrent_completed"
-  ) {
+  if (result.status === "completed" || result.status === "concurrent_completed") {
     const response = Response.json({
       status: "completed",
       redirectTo: getAccountDeletionCompletionPath(parsed.data.locale),
@@ -99,10 +91,7 @@ export async function POST(request: NextRequest) {
     }
     log.info(
       {
-        outcome:
-          result.status === "completed"
-            ? "delete_completed"
-            : "delete_concurrent_completed",
+        outcome: result.status === "completed" ? "delete_completed" : "delete_concurrent_completed",
         durationMs,
       },
       "account deletion completed",

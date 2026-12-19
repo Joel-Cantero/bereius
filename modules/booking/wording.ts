@@ -12,9 +12,8 @@ const BOOKING_MANAGEMENT_SUBJECTS = {
 
 export function bookingManagementSubject(language: string): string {
   return (
-    BOOKING_MANAGEMENT_SUBJECTS[
-      language as keyof typeof BOOKING_MANAGEMENT_SUBJECTS
-    ] ?? BOOKING_MANAGEMENT_SUBJECTS.en
+    BOOKING_MANAGEMENT_SUBJECTS[language as keyof typeof BOOKING_MANAGEMENT_SUBJECTS] ??
+    BOOKING_MANAGEMENT_SUBJECTS.en
   );
 }
 

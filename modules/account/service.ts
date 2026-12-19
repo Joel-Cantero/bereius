@@ -29,10 +29,7 @@ export async function getCurrentUserProfile(userId: string): Promise<AccountProf
   return profile;
 }
 
-export async function updateCurrentUserName(
-  userId: string,
-  name: string,
-): Promise<AccountProfile> {
+export async function updateCurrentUserName(userId: string, name: string): Promise<AccountProfile> {
   return db.user.update({
     where: { id: userId },
     data: { name },

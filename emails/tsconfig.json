@@ -4,9 +4,7 @@
     "incremental": true,
     "tsBuildInfoFile": "./.next/cache/tsconfig.tsbuildinfo",
     "paths": {
-      "@/*": [
-        "../*"
-      ]
+      "@/*": ["../*"]
     },
     "plugins": [
       {
@@ -23,7 +21,5 @@
     "../lib/email/presentation/**/*.ts",
     "../messages/*.json"
   ],
-  "exclude": [
-    "../node_modules"
-  ]
+  "exclude": ["../node_modules"]
 }

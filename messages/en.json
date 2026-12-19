@@ -1,28 +1,134 @@
 {
-  "BookingMail": { "confirmed": {"subject": "Booking confirmed: {start} – {end}", "greeting": "Hello {name},", "intro": "We have received your payment of {amount} and your booking is confirmed.", "details": "Stay details:", "arrival": "Arrival: {date}", "departure": "Departure: {date}", "headcount": "Guests: {count}", "board": "Board: {board}", "selfCatering": "Self-catering", "fullBoard": "Full board", "invoice": "You will receive the advance invoice in a separate email.", "questions": "If you have any questions, write to us at {email}.", "closing": "See you soon!", "testNotice": "[Test] Sample of the email a customer receives when a booking is confirmed."}, "cancelled": {"subject": "Booking cancelled: {start} – {end}", "greeting": "Hello {name},", "intro": "We confirm that your booking has been cancelled.", "reason": "Reason: {reason}", "details": "Cancelled booking details:", "estimate": "Estimate: {number}", "arrival": "Arrival: {date}", "departure": "Departure: {date}", "headcount": "Guests: {count}", "board": "Board: {board}", "selfCatering": "Self-catering", "fullBoard": "Full board", "questions": "If you have any questions, write to us at {email}.", "closing": "Kind regards,"}, "rejected": {"subject": "Booking request declined: {start} – {end}", "greeting": "Hello {name},", "intro": "We are sorry to let you know that we cannot accept your booking request.", "reason": "Reason: {reason}", "details": "Request details:", "estimate": "Estimate: {number}", "arrival": "Arrival: {date}", "departure": "Departure: {date}", "headcount": "Guests: {count}", "board": "Board: {board}", "selfCatering": "Self-catering", "fullBoard": "Full board", "questions": "If you have any questions, write to us at {email}.", "closing": "Kind regards,"} },
+  "BookingMail": {
+    "confirmed": {
+      "subject": "Booking confirmed: {start} – {end}",
+      "greeting": "Hello {name},",
+      "intro": "We have received your payment of {amount} and your booking is confirmed.",
+      "details": "Stay details:",
+      "arrival": "Arrival: {date}",
+      "departure": "Departure: {date}",
+      "headcount": "Guests: {count}",
+      "board": "Board: {board}",
+      "selfCatering": "Self-catering",
+      "fullBoard": "Full board",
+      "invoice": "You will receive the advance invoice in a separate email.",
+      "questions": "If you have any questions, write to us at {email}.",
+      "closing": "See you soon!",
+      "testNotice": "[Test] Sample of the email a customer receives when a booking is confirmed."
+    },
+    "cancelled": {
+      "subject": "Booking cancelled: {start} – {end}",
+      "greeting": "Hello {name},",
+      "intro": "We confirm that your booking has been cancelled.",
+      "reason": "Reason: {reason}",
+      "details": "Cancelled booking details:",
+      "estimate": "Estimate: {number}",
+      "arrival": "Arrival: {date}",
+      "departure": "Departure: {date}",
+      "headcount": "Guests: {count}",
+      "board": "Board: {board}",
+      "selfCatering": "Self-catering",
+      "fullBoard": "Full board",
+      "questions": "If you have any questions, write to us at {email}.",
+      "closing": "Kind regards,"
+    },
+    "rejected": {
+      "subject": "Booking request declined: {start} – {end}",
+      "greeting": "Hello {name},",
+      "intro": "We are sorry to let you know that we cannot accept your booking request.",
+      "reason": "Reason: {reason}",
+      "details": "Request details:",
+      "estimate": "Estimate: {number}",
+      "arrival": "Arrival: {date}",
+      "departure": "Departure: {date}",
+      "headcount": "Guests: {count}",
+      "board": "Board: {board}",
+      "selfCatering": "Self-catering",
+      "fullBoard": "Full board",
+      "questions": "If you have any questions, write to us at {email}.",
+      "closing": "Kind regards,"
+    }
+  },
   "Customers": {
-    "title": "Customers", "search": "Search customers", "empty": "No customers", "unavailable": "WordPress is unavailable or not configured.",
-    "bookingDirectory": "Booking customers", "bookingDirectoryDescription": "Customers recorded on booking requests. Fiscal details remain on the booking.",
-    "bookingSearch": "Search by name, tax ID or email", "bookingEmpty": "No customers match this search.", "invalidSearch": "The search is invalid. Clear it and try again.",
-    "bookingCount": "{count, plural, one {# customer} other {# customers}}", "bookingNoStay": "No stays",
-    "bookingColumns": { "customer": "Customer", "bookings": "Bookings", "lastStay": "Last stay" }, "openBooking": "Open booking",
+    "title": "Customers",
+    "search": "Search customers",
+    "empty": "No customers",
+    "unavailable": "WordPress is unavailable or not configured.",
+    "bookingDirectory": "Booking customers",
+    "bookingDirectoryDescription": "Customers recorded on booking requests. Fiscal details remain on the booking.",
+    "bookingSearch": "Search by name, tax ID or email",
+    "bookingEmpty": "No customers match this search.",
+    "invalidSearch": "The search is invalid. Clear it and try again.",
+    "bookingCount": "{count, plural, one {# customer} other {# customers}}",
+    "bookingNoStay": "No stays",
+    "bookingColumns": { "customer": "Customer", "bookings": "Bookings", "lastStay": "Last stay" },
+    "openBooking": "Open booking",
     "pagination": { "previous": "Previous", "next": "Next", "page": "Page {page} of {pages}" },
     "wordpressTools": "WordPress customers and delegates",
     "wordpressDescription": "Configure the connection and manage customer synchronization with WordPress.",
-    "selectCustomer": "No customer selected", "delegates": "Delegates", "noDelegates": "No delegates", "invite": "Invite delegate",
-    "settings": "WordPress connection", "origin": "HTTPS origin", "username": "Service username", "password": "Application password",
-    "synchronization": "Synchronization", "writesEnabled": "Allow principal updates", "automaticSync": "Daily synchronization",
-    "save": "Save", "verify": "Verify connection", "preview": "Preview", "apply": "Synchronize", "history": "History", "noRuns": "No runs",
-    "close": "Close", "cancel": "Cancel", "revoke": "Revoke access", "resend": "Resend invitation", "reinvite": "Reinvite",
-    "revokeTitle": "Revoke access?", "revokeBody": "The delegate will lose access immediately. The account will be retained.", "review": "Review pending", "runFailed": "The run did not complete.",
-    "fields": { "first_name": "First name", "last_name": "Last name", "email": "Email", "phone": "Phone" },
+    "selectCustomer": "No customer selected",
+    "delegates": "Delegates",
+    "noDelegates": "No delegates",
+    "invite": "Invite delegate",
+    "settings": "WordPress connection",
+    "origin": "HTTPS origin",
+    "username": "Service username",
+    "password": "Application password",
+    "synchronization": "Synchronization",
+    "writesEnabled": "Allow principal updates",
+    "automaticSync": "Daily synchronization",
+    "save": "Save",
+    "verify": "Verify connection",
+    "preview": "Preview",
+    "apply": "Synchronize",
+    "history": "History",
+    "noRuns": "No runs",
+    "close": "Close",
+    "cancel": "Cancel",
+    "revoke": "Revoke access",
+    "resend": "Resend invitation",
+    "reinvite": "Reinvite",
+    "revokeTitle": "Revoke access?",
+    "revokeBody": "The delegate will lose access immediately. The account will be retained.",
+    "review": "Review pending",
+    "runFailed": "The run did not complete.",
+    "fields": {
+      "first_name": "First name",
+      "last_name": "Last name",
+      "email": "Email",
+      "phone": "Phone"
+    },
     "statuses": { "pending": "Invitation pending", "active": "Active", "revoked": "Revoked" },
-    "projection": { "queued": "Holded pending", "retrying": "Holded retry pending", "idle": "No projection pending" },
-    "outcomes": { "saved": "Saved", "verified": "Connection verified", "completed": "Run completed" },
+    "projection": {
+      "queued": "Holded pending",
+      "retrying": "Holded retry pending",
+      "idle": "No projection pending"
+    },
+    "outcomes": {
+      "saved": "Saved",
+      "verified": "Connection verified",
+      "completed": "Run completed"
+    },
     "modes": { "PREVIEW": "Preview", "APPLY": "Synchronization" },
     "runStatuses": { "RUNNING": "Running", "SUCCEEDED": "Completed", "FAILED": "Failed" },
-    "changes": { "create": "Creations", "update": "Updates", "unchanged": "Unchanged", "conflict": "Conflicts", "orphan_review": "Absent from Holded" },
-    "errors": { "invalid": "Review the form values.", "forbidden": "An administrator session is required.", "connection": "The operation could not be confirmed.", "unknown": "Unknown outcome. The invitation was not retried.", "writes_disabled": "Writes are disabled or the connection is unverified.", "preview_required": "A recent preview with this configuration is required.", "sync_busy": "A synchronization is already running.", "rate_limited": "The temporary operation limit has been reached.", "settings_changed": "The configuration changed during the run." }
+    "changes": {
+      "create": "Creations",
+      "update": "Updates",
+      "unchanged": "Unchanged",
+      "conflict": "Conflicts",
+      "orphan_review": "Absent from Holded"
+    },
+    "errors": {
+      "invalid": "Review the form values.",
+      "forbidden": "An administrator session is required.",
+      "connection": "The operation could not be confirmed.",
+      "unknown": "Unknown outcome. The invitation was not retried.",
+      "writes_disabled": "Writes are disabled or the connection is unverified.",
+      "preview_required": "A recent preview with this configuration is required.",
+      "sync_busy": "A synchronization is already running.",
+      "rate_limited": "The temporary operation limit has been reached.",
+      "settings_changed": "The configuration changed during the run."
+    }
   },
   "Email": {
     "loginMagicLink": {
@@ -209,9 +315,38 @@
   },
   "Calendar": {
     "bookingLinks": {
-      "title": "Calendar link", "event": "Event", "choose": "Select an event", "unnamed": "No description", "confirm": "I confirm this link", "link": "Link to calendar", "unlink": "Unlink", "manageLink": "Manage link", "noCandidates": "No available events were found for these dates.", "openCalendar": "Open calendar", "confirmed": "Confirmed booking", "needsReview": "Needs review", "history": "Link history", "linked": "Linked", "unlinked": "Unlinked", "operator": "Operator",
-      "review": { "changed": "Needs review: the event or booking has changed.", "missing": "Needs review: the linked event no longer appears in the calendar.", "source_changed": "Needs review: the calendar source has changed.", "unverified": "The link could not be verified. The booking is preserved." },
-      "errors": { "unauthenticated": "Please sign in.", "forbidden": "You do not have permission to perform this action.", "invalid": "Select an event and confirm the link.", "state_changed": "The booking, link or event has changed. Refresh the page and try again.", "conflict": "The booking or event is already linked. Refresh the page.", "unavailable": "The calendar is currently unavailable.", "not_configured": "The calendar has not been configured yet.", "unknown": "The link could not be completed." }
+      "title": "Calendar link",
+      "event": "Event",
+      "choose": "Select an event",
+      "unnamed": "No description",
+      "confirm": "I confirm this link",
+      "link": "Link to calendar",
+      "unlink": "Unlink",
+      "manageLink": "Manage link",
+      "noCandidates": "No available events were found for these dates.",
+      "openCalendar": "Open calendar",
+      "confirmed": "Confirmed booking",
+      "needsReview": "Needs review",
+      "history": "Link history",
+      "linked": "Linked",
+      "unlinked": "Unlinked",
+      "operator": "Operator",
+      "review": {
+        "changed": "Needs review: the event or booking has changed.",
+        "missing": "Needs review: the linked event no longer appears in the calendar.",
+        "source_changed": "Needs review: the calendar source has changed.",
+        "unverified": "The link could not be verified. The booking is preserved."
+      },
+      "errors": {
+        "unauthenticated": "Please sign in.",
+        "forbidden": "You do not have permission to perform this action.",
+        "invalid": "Select an event and confirm the link.",
+        "state_changed": "The booking, link or event has changed. Refresh the page and try again.",
+        "conflict": "The booking or event is already linked. Refresh the page.",
+        "unavailable": "The calendar is currently unavailable.",
+        "not_configured": "The calendar has not been configured yet.",
+        "unknown": "The link could not be completed."
+      }
     },
     "title": "Calendar",
     "description": "Booking calendar",
@@ -1079,7 +1214,22 @@
     }
   },
   "Bookings": {
-    "confirmationMail": {"title": "Confirmation email", "failed": "The customer has not received the booking confirmation email yet.", "send": "Send the confirmation email", "sent": "Confirmation email sent to the customer.", "progressTitle": "Sending the email", "progressDescription": "Sending the booking confirmation to the customer.", "errors": {"unauthenticated": "Sign in again to send it.", "forbidden": "You do not have permission to send this email.", "invalid": "The booking identifier is not valid.", "state_changed": "This email can no longer be sent. Reload the page.", "send_failed": "The email could not be sent. Check the email integration and try again.", "unknown": "The email could not be sent. Try again."}},
+    "confirmationMail": {
+      "title": "Confirmation email",
+      "failed": "The customer has not received the booking confirmation email yet.",
+      "send": "Send the confirmation email",
+      "sent": "Confirmation email sent to the customer.",
+      "progressTitle": "Sending the email",
+      "progressDescription": "Sending the booking confirmation to the customer.",
+      "errors": {
+        "unauthenticated": "Sign in again to send it.",
+        "forbidden": "You do not have permission to send this email.",
+        "invalid": "The booking identifier is not valid.",
+        "state_changed": "This email can no longer be sent. Reload the page.",
+        "send_failed": "The email could not be sent. Check the email integration and try again.",
+        "unknown": "The email could not be sent. Try again."
+      }
+    },
     "operations": {
       "stayDetail": "{start} – {end}, {headcount, plural, one {# person} other {# people}}",
       "stayChange": "{before} → {after}",
@@ -1129,7 +1279,13 @@
       "count": "{count, plural, one {# request} other {# requests}}",
       "stateLabel": "State",
       "allStates": "All states",
-      "quickFilters": { "label": "Filter bookings", "all": "All", "review": "Review request", "payment": "Awaiting advance", "confirmed": "Confirmed" },
+      "quickFilters": {
+        "label": "Filter bookings",
+        "all": "All",
+        "review": "Review request",
+        "payment": "Awaiting advance",
+        "confirmed": "Confirmed"
+      },
       "refresh": "Refresh requests",
       "refreshing": "Refreshing requests…",
       "refreshResult": "{created, plural, one {# request imported} other {# requests imported}}; {skipped, plural, one {# already present} other {# already present}}; {rejected, plural, one {# rejected} other {# rejected}}.",
@@ -1193,7 +1349,14 @@
         }
       },
       "historyOlder": "Show {count, plural, one {# older event} other {# older events}}",
-      "sectionNavigation": { "label": "Booking sections", "summary": "Summary", "calendar": "Calendar", "documents": "Documents", "payments": "Payments", "history": "History" },
+      "sectionNavigation": {
+        "label": "Booking sections",
+        "summary": "Summary",
+        "calendar": "Calendar",
+        "documents": "Documents",
+        "payments": "Payments",
+        "history": "History"
+      },
       "workflow": { "title": "Booking progress" },
       "nextAction": {
         "title": "Next step",

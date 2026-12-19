@@ -2,11 +2,7 @@ import caMessages from "@/messages/ca.json";
 import enMessages from "@/messages/en.json";
 import esMessages from "@/messages/es.json";
 
-import type {
-  EmailLocale,
-  EmailVariant,
-  LocalizedEmailCopy,
-} from "./types";
+import type { EmailLocale, EmailVariant, LocalizedEmailCopy } from "./types";
 
 export const OPERATIONAL_EMAIL_VARIANTS = [
   "loginMagicLink",
@@ -17,8 +13,7 @@ export const OPERATIONAL_EMAIL_VARIANTS = [
   "personalDataExportConfirmation",
 ] as const satisfies readonly EmailVariant[];
 
-export type OperationalEmailVariant =
-  (typeof OPERATIONAL_EMAIL_VARIANTS)[number];
+export type OperationalEmailVariant = (typeof OPERATIONAL_EMAIL_VARIANTS)[number];
 
 export const PREVIEW_ONLY_EMAIL_VARIANTS = [
   "personalDataExportReady",
@@ -29,8 +24,7 @@ export const PREVIEW_ONLY_EMAIL_VARIANTS = [
   "genericConfirmation",
 ] as const satisfies readonly EmailVariant[];
 
-export type PreviewOnlyEmailVariant =
-  (typeof PREVIEW_ONLY_EMAIL_VARIANTS)[number];
+export type PreviewOnlyEmailVariant = (typeof PREVIEW_ONLY_EMAIL_VARIANTS)[number];
 
 type EmailCatalogue = Record<EmailVariant, LocalizedEmailCopy>;
 
@@ -40,11 +34,6 @@ const emailCatalogues = Object.freeze({
   ca: caMessages.Email,
 }) satisfies Record<EmailLocale, EmailCatalogue>;
 
-export function getLocalizedEmailCopy(
-  locale: EmailLocale,
-  variant: EmailVariant,
-): unknown {
-  return (emailCatalogues[locale] as Partial<Record<EmailVariant, unknown>>)[
-    variant
-  ];
+export function getLocalizedEmailCopy(locale: EmailLocale, variant: EmailVariant): unknown {
+  return (emailCatalogues[locale] as Partial<Record<EmailVariant, unknown>>)[variant];
 }

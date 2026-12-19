@@ -1,6 +1,10 @@
 import "server-only";
 
-import { createServerAuth, getSessionCookie, type CookieSource } from "@aws-amplifygen3/auth-js/server";
+import {
+  createServerAuth,
+  getSessionCookie,
+  type CookieSource,
+} from "@aws-amplifygen3/auth-js/server";
 import { z } from "zod";
 
 import type { Env } from "@/lib/env";
@@ -58,7 +62,10 @@ export async function readAmplifySession(
       const response = await fetchImpl(input, init);
       const url = input instanceof Request ? input.url : String(input);
       if (response.ok && new URL(url).pathname.endsWith("/get-session")) {
-        body = await response.clone().json().catch(() => null);
+        body = await response
+          .clone()
+          .json()
+          .catch(() => null);
       }
       return response;
     },

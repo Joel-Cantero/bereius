@@ -22,9 +22,7 @@ const previewBrandFields = [
   "EMAIL_PREVIEW_LOGO_URL",
 ] as const;
 
-export function createPreviewBrand(
-  envSource: Readonly<Record<string, string | undefined>>,
-) {
+export function createPreviewBrand(envSource: Readonly<Record<string, string | undefined>>) {
   if (!previewBrandFields.some((field) => envSource[field]?.trim())) {
     return fictionalPreviewBrand;
   }
@@ -32,11 +30,8 @@ export function createPreviewBrand(
   return validateEmailBrand({
     productName: envSource.PROJECT_NAME ?? fictionalPreviewBrand.productName,
     canonicalOrigin: fictionalPreviewBrand.canonicalOrigin,
-    primaryColor:
-      envSource.EMAIL_PREVIEW_BRAND_COLOR ?? fictionalPreviewBrand.primaryColor,
-    supportEmail:
-      envSource.EMAIL_PREVIEW_SUPPORT_EMAIL ??
-      fictionalPreviewBrand.supportEmail,
+    primaryColor: envSource.EMAIL_PREVIEW_BRAND_COLOR ?? fictionalPreviewBrand.primaryColor,
+    supportEmail: envSource.EMAIL_PREVIEW_SUPPORT_EMAIL ?? fictionalPreviewBrand.supportEmail,
     logoUrl: envSource.EMAIL_PREVIEW_LOGO_URL || null,
   });
 }

@@ -7,8 +7,7 @@ export interface SignupActivationAuthorization {
   token: string;
 }
 
-const activationStorage =
-  new AsyncLocalStorage<SignupActivationAuthorization>();
+const activationStorage = new AsyncLocalStorage<SignupActivationAuthorization>();
 
 export function runWithSignupActivation<T>(
   authorization: SignupActivationAuthorization,

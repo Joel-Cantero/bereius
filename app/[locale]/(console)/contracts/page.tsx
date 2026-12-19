@@ -52,9 +52,7 @@ export default async function ContractsPage({ params, searchParams }: ContractsP
     await requireBookingActor();
   } catch (error) {
     if (error instanceof AuthorizationError) {
-      redirect(
-        `${getLoginPathForLocale(locale)}?callbackUrl=${encodeURIComponent("/contracts")}`,
-      );
+      redirect(`${getLoginPathForLocale(locale)}?callbackUrl=${encodeURIComponent("/contracts")}`);
     }
     throw error;
   }
@@ -93,9 +91,10 @@ export default async function ContractsPage({ params, searchParams }: ContractsP
   });
   const pageCount = Math.max(1, Math.ceil(matchingContracts.length / CONTRACTS_PAGE_SIZE));
   const requestedPage = Number(query.page ?? "1");
-  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
-    ? Math.min(requestedPage, pageCount)
-    : 1;
+  const page =
+    Number.isSafeInteger(requestedPage) && requestedPage > 0
+      ? Math.min(requestedPage, pageCount)
+      : 1;
   const contracts = matchingContracts.slice(
     (page - 1) * CONTRACTS_PAGE_SIZE,
     page * CONTRACTS_PAGE_SIZE,
@@ -164,9 +163,7 @@ export default async function ContractsPage({ params, searchParams }: ContractsP
                     ) : null}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {contract.totalCents === null
-                      ? "—"
-                      : money.format(contract.totalCents / 100)}
+                    {contract.totalCents === null ? "—" : money.format(contract.totalCents / 100)}
                   </TableCell>
                   <TableCell>
                     {contract.status === null
@@ -198,18 +195,30 @@ export default async function ContractsPage({ params, searchParams }: ContractsP
           </span>
           <div className="flex gap-2">
             {page > 1 ? (
-              <Button nativeButton={false} variant="outline" render={<Link href={pageHref(page - 1)} />}>
+              <Button
+                nativeButton={false}
+                variant="outline"
+                render={<Link href={pageHref(page - 1)} />}
+              >
                 {t("pagination.previous")}
               </Button>
             ) : (
-              <Button variant="outline" disabled>{t("pagination.previous")}</Button>
+              <Button variant="outline" disabled>
+                {t("pagination.previous")}
+              </Button>
             )}
             {page < pageCount ? (
-              <Button nativeButton={false} variant="outline" render={<Link href={pageHref(page + 1)} />}>
+              <Button
+                nativeButton={false}
+                variant="outline"
+                render={<Link href={pageHref(page + 1)} />}
+              >
                 {t("pagination.next")}
               </Button>
             ) : (
-              <Button variant="outline" disabled>{t("pagination.next")}</Button>
+              <Button variant="outline" disabled>
+                {t("pagination.next")}
+              </Button>
             )}
           </div>
         </nav>

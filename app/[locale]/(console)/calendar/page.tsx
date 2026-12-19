@@ -43,11 +43,40 @@ export default async function CalendarPage({ params, searchParams }: Props) {
   return (
     <ConsolePage className="min-w-0">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      {!parsed.success ? <Alert variant="destructive"><AlertDescription>{t("invalidMonth")}</AlertDescription></Alert> : null}
-      {result.status !== "ok" ? (
-        <Alert variant={result.status === "unavailable" ? "destructive" : "default"}><AlertDescription>{t(result.status)} {actor.role === "ADMINISTRATOR" ? <Link href="/bookings/settings" className="underline">{t("integrations")}</Link> : null}</AlertDescription></Alert>
+      {!parsed.success ? (
+        <Alert variant="destructive">
+          <AlertDescription>{t("invalidMonth")}</AlertDescription>
+        </Alert>
       ) : null}
-      <CalendarMonth month={month} today={today} locale={locale} entries={result.entries} labels={{ previous: t("previous"), next: t("next"), today: t("today"), unnamed: t("unnamed"), allDay: t("allDay"), empty: result.status === "ok" ? t("empty") : "", agenda: t("agenda"), confirmed: t("bookingLinks.confirmed"), review: t("bookingLinks.needsReview") }} />
+      {result.status !== "ok" ? (
+        <Alert variant={result.status === "unavailable" ? "destructive" : "default"}>
+          <AlertDescription>
+            {t(result.status)}{" "}
+            {actor.role === "ADMINISTRATOR" ? (
+              <Link href="/bookings/settings" className="underline">
+                {t("integrations")}
+              </Link>
+            ) : null}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      <CalendarMonth
+        month={month}
+        today={today}
+        locale={locale}
+        entries={result.entries}
+        labels={{
+          previous: t("previous"),
+          next: t("next"),
+          today: t("today"),
+          unnamed: t("unnamed"),
+          allDay: t("allDay"),
+          empty: result.status === "ok" ? t("empty") : "",
+          agenda: t("agenda"),
+          confirmed: t("bookingLinks.confirmed"),
+          review: t("bookingLinks.needsReview"),
+        }}
+      />
     </ConsolePage>
   );
 }

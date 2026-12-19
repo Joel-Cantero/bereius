@@ -1,11 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2017",
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext"
-    ],
+    "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -24,9 +20,7 @@
       }
     ],
     "paths": {
-      "@/*": [
-        "./*"
-      ]
+      "@/*": ["./*"]
     }
   },
   "include": [
@@ -39,9 +33,5 @@
     ".next-e2e-*/types/**/*.ts",
     ".next-e2e-*/dev/types/**/*.ts"
   ],
-  "exclude": [
-    "node_modules",
-    "emails/.next",
-    "emails/next-env.d.ts"
-  ]
+  "exclude": ["node_modules", "emails/.next", "emails/next-env.d.ts"]
 }

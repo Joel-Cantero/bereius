@@ -9,9 +9,7 @@ import { getCurrentSession, readCurrentSessionToken } from "@/lib/session";
 import { noIndexMetadata } from "@/lib/seo";
 import { AccountNavigation } from "@/modules/account/components/account-navigation";
 import { DataExportPanel } from "@/modules/account/data-export/components/data-export-panel";
-import {
-  parsePersonalDataExportCallbackNotice,
-} from "@/modules/account/data-export/schema";
+import { parsePersonalDataExportCallbackNotice } from "@/modules/account/data-export/schema";
 import { readPersonalDataExportAuthorization } from "@/modules/account/data-export/service";
 import { DeleteAccountDialog } from "@/modules/account/deletion/components/delete-account-dialog";
 import { getAccountDeletionLoginPath } from "@/modules/account/deletion/schema";
@@ -30,19 +28,14 @@ export async function generateMetadata({ params }: AccountDataPageProps): Promis
   return noIndexMetadata({ title: t("title"), description: t("description") });
 }
 
-export default async function AccountDataPage({
-  params,
-  searchParams,
-}: AccountDataPageProps) {
+export default async function AccountDataPage({ params, searchParams }: AccountDataPageProps) {
   const locale = parseLoginLocale((await params).locale);
   setRequestLocale(locale);
   const session = await getCurrentSession();
   const sessionUserId = getSessionUserId(session);
   if (!sessionUserId) redirect(getAccountDeletionLoginPath(locale));
 
-  const activeSession = await resolveActiveAccountSession(
-    await readCurrentSessionToken(),
-  );
+  const activeSession = await resolveActiveAccountSession(await readCurrentSessionToken());
   if (!activeSession || activeSession.userId !== sessionUserId) {
     redirect(getAccountDeletionLoginPath(locale));
   }
@@ -56,12 +49,8 @@ export default async function AccountDataPage({
     if (typeof value === "string") exportSearchParams.append(key, value);
     else value?.forEach((item) => exportSearchParams.append(key, item));
   }
-  const parsedExportNotice = parsePersonalDataExportCallbackNotice(
-    exportSearchParams,
-  );
-  const callbackNotice = parsedExportNotice
-    ? { ...parsedExportNotice, locale }
-    : null;
+  const parsedExportNotice = parsePersonalDataExportCallbackNotice(exportSearchParams);
+  const callbackNotice = parsedExportNotice ? { ...parsedExportNotice, locale } : null;
   const authorizationState = await readPersonalDataExportAuthorization({
     sessionToken: activeSession.sessionToken,
   });
@@ -81,9 +70,7 @@ export default async function AccountDataPage({
 
         <div className="min-w-0 space-y-10">
           <header className="space-y-2">
-            <h1 className="text-2xl font-semibold text-foreground">
-              {t("data.heading.title")}
-            </h1>
+            <h1 className="text-2xl font-semibold text-foreground">{t("data.heading.title")}</h1>
             <p className="max-w-2xl text-sm text-muted-foreground">
               {t("data.heading.description")}
             </p>
@@ -130,10 +117,7 @@ export default async function AccountDataPage({
 
           <Separator />
 
-          <section
-            aria-labelledby="delete-account-heading"
-            className="space-y-5"
-          >
+          <section aria-labelledby="delete-account-heading" className="space-y-5">
             <div className="space-y-2">
               <h2 id="delete-account-heading" className="text-lg font-semibold text-foreground">
                 {t("data.deletion.title")}

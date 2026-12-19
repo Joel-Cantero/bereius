@@ -4,10 +4,7 @@ import type { NextAuthOptions } from "next-auth";
 import { hardenAdapter } from "@/lib/auth-adapter";
 import { db } from "@/lib/db";
 import { sendTransactionalEmail } from "@/lib/email/index";
-import {
-  renderEmailPresentation,
-  type EmailBrand,
-} from "@/lib/email/presentation";
+import { renderEmailPresentation, type EmailBrand } from "@/lib/email/presentation";
 import { getEnv } from "@/lib/env";
 import { getPublishedVerificationToken } from "@/modules/login/verification-context";
 import { createSignupToken } from "@/modules/signup/token";
@@ -179,8 +176,7 @@ export const authOptions: NextAuthOptions = {
         return session;
       }
 
-      const directId =
-        typeof user?.id === "string" && user.id.length > 0 ? user.id : null;
+      const directId = typeof user?.id === "string" && user.id.length > 0 ? user.id : null;
       const sessionEmail =
         typeof session.user.email === "string" && session.user.email.length > 0
           ? session.user.email

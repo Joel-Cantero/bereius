@@ -29,11 +29,7 @@ export const BANK_SYNC_STATUSES = [
   "PARTIAL",
   "FAILED",
 ] as const;
-export const BANK_SYNC_NONTERMINAL_STATUSES = [
-  "QUEUED",
-  "RUNNING",
-  "RETRYING",
-] as const;
+export const BANK_SYNC_NONTERMINAL_STATUSES = ["QUEUED", "RUNNING", "RETRYING"] as const;
 export const BANK_SYNC_TERMINAL_STATUSES = ["SUCCEEDED", "PARTIAL", "FAILED"] as const;
 export const BANK_SYNC_INCIDENT_CODES = [
   "PROVIDER_UNAUTHORIZED",
@@ -166,12 +162,8 @@ function holdedPageSchema<T extends z.ZodType>(itemSchema: T) {
     });
 }
 
-export const holdedTreasuryAccountPageSchema = holdedPageSchema(
-  holdedTreasuryAccountSchema,
-);
-export const holdedBankMovementPageSchema = holdedPageSchema(
-  holdedBankMovementPayloadSchema,
-);
+export const holdedTreasuryAccountPageSchema = holdedPageSchema(holdedTreasuryAccountSchema);
+export const holdedBankMovementPageSchema = holdedPageSchema(holdedBankMovementPayloadSchema);
 
 const optionalFilterDate = z.union([bankCalendarDateSchema, z.literal("")]).optional();
 const optionalFilterAccount = z.union([holdedProviderIdSchema, z.literal("")]).optional();

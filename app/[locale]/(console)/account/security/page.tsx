@@ -21,9 +21,7 @@ interface AccountSecurityPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export async function generateMetadata({
-  params,
-}: AccountSecurityPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: AccountSecurityPageProps): Promise<Metadata> {
   const locale = parseLoginLocale((await params).locale);
   const t = await getTranslations({
     locale,
@@ -61,8 +59,7 @@ export default async function AccountSecurityPage({
           : recovered
             ? t("security.recovery.recovered")
             : null;
-  const positiveNotice =
-    callbackState === "reauthenticated" || pageState === "recovered";
+  const positiveNotice = callbackState === "reauthenticated" || pageState === "recovered";
 
   return (
     <ConsolePage className="gap-8">
@@ -126,9 +123,7 @@ export default async function AccountSecurityPage({
                 unavailable: t("security.timestamps.unavailable"),
                 signOut: t("security.actions.signOut"),
                 revokeSession: t("security.actions.revokeSession"),
-                revokeOtherSessions: t(
-                  "security.actions.revokeOtherSessions",
-                ),
+                revokeOtherSessions: t("security.actions.revokeOtherSessions"),
                 dialog: {
                   closeLabel: t("security.dialog.closeLabel"),
                   cancel: t("security.dialog.cancel"),
@@ -145,9 +140,7 @@ export default async function AccountSecurityPage({
                   revoking: t("security.pending.revokingSession"),
                   refreshing: t("security.pending.refreshing"),
                   reauthenticationTitle: t("security.reauthentication.title"),
-                  reauthenticationDescription: t(
-                    "security.reauthentication.description",
-                  ),
+                  reauthenticationDescription: t("security.reauthentication.description"),
                   sendLink: t("security.reauthentication.sendLink"),
                   sent: t("security.reauthentication.sent"),
                   sendingLink: t("security.pending.sendingLink"),
@@ -164,9 +157,7 @@ export default async function AccountSecurityPage({
                     keepCurrent: t("security.dialog.bulk.keepCurrent"),
                     confirm: t("security.dialog.bulk.confirm"),
                   },
-                  revokingOtherSessions: t(
-                    "security.pending.revokingOtherSessions",
-                  ),
+                  revokingOtherSessions: t("security.pending.revokingOtherSessions"),
                 },
               }}
             />

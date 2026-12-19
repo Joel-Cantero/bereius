@@ -3,10 +3,7 @@
 import { AlignLeft, Code2, PanelsTopLeft } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import {
-  ViewportControl,
-  type PreviewViewport,
-} from "./viewport-control";
+import { ViewportControl, type PreviewViewport } from "./viewport-control";
 
 type InspectionMode = "display" | "source" | "text";
 
@@ -30,10 +27,7 @@ export function PreviewInspector({ html, text }: PreviewInspectorProps) {
   const mode = parseMode(searchParams.get("mode"));
   const viewport = parseViewport(searchParams.get("viewport"));
 
-  function updatePreview(
-    nextMode: InspectionMode,
-    nextViewport: PreviewViewport = viewport,
-  ) {
+  function updatePreview(nextMode: InspectionMode, nextViewport: PreviewViewport = viewport) {
     const params = new URLSearchParams(searchParams);
 
     if (nextMode === "display") params.delete("mode");
@@ -49,11 +43,7 @@ export function PreviewInspector({ html, text }: PreviewInspectorProps) {
   return (
     <section className="inspector" aria-label="Email inspector">
       <div className="inspector-toolbar">
-        <div
-          className="segment-control"
-          role="group"
-          aria-label="Inspection mode"
-        >
+        <div className="segment-control" role="group" aria-label="Inspection mode">
           <button
             type="button"
             className="segment-button"
@@ -93,11 +83,7 @@ export function PreviewInspector({ html, text }: PreviewInspectorProps) {
 
       <div className="inspector-stage" data-mode={mode}>
         {mode === "display" ? (
-          <div
-            className="preview-viewport"
-            data-testid="preview-viewport"
-            data-viewport={viewport}
-          >
+          <div className="preview-viewport" data-testid="preview-viewport" data-viewport={viewport}>
             <iframe
               className="email-frame"
               title="Rendered email"

@@ -6,10 +6,7 @@ import { revalidatePath } from "next/cache";
 
 import { GravityFormsError } from "@/lib/gravity-forms/client";
 import { logger } from "@/lib/logger";
-import {
-  AuthorizationError,
-  requireBookingActor,
-} from "@/modules/booking/authorization";
+import { AuthorizationError, requireBookingActor } from "@/modules/booking/authorization";
 import { runIntake } from "@/modules/booking/services/intake";
 import { IntegrationSettingsError } from "@/modules/booking/services/settings";
 

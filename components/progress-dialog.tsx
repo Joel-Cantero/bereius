@@ -5,7 +5,11 @@ import { LoaderCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 /** Blocks the page while a server operation runs to completion. */
-export function ProgressDialog({ open, title, description }: {
+export function ProgressDialog({
+  open,
+  title,
+  description,
+}: {
   open: boolean;
   title: string;
   description: string;

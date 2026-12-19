@@ -26,10 +26,7 @@ export type EmailDocumentProps = {
   readonly termsLabel: string;
   readonly privacyLabel: string;
   readonly legalLabel: string;
-  readonly action?: Pick<
-    EmailActionProps,
-    "actionUrl" | "label" | "fallbackInstruction" | "code"
-  >;
+  readonly action?: Pick<EmailActionProps, "actionUrl" | "label" | "fallbackInstruction" | "code">;
 };
 
 function localizedPolicyUrl(
@@ -53,16 +50,8 @@ export function EmailDocument({
   legalLabel,
   action,
 }: EmailDocumentProps) {
-  const termsUrl = localizedPolicyUrl(
-    brand,
-    locale,
-    EMAIL_POLICY_PATHS.terms,
-  );
-  const privacyUrl = localizedPolicyUrl(
-    brand,
-    locale,
-    EMAIL_POLICY_PATHS.privacy,
-  );
+  const termsUrl = localizedPolicyUrl(brand, locale, EMAIL_POLICY_PATHS.terms);
+  const privacyUrl = localizedPolicyUrl(brand, locale, EMAIL_POLICY_PATHS.privacy);
 
   return (
     <Html lang={locale}>
@@ -103,10 +92,7 @@ export function EmailDocument({
           <Section style={supportSectionStyle}>
             <Text style={supportTextStyle}>
               {supportLabel}{" "}
-              <Link
-                href={`mailto:${brand.supportEmail}`}
-                style={inlineLinkStyle}
-              >
+              <Link href={`mailto:${brand.supportEmail}`} style={inlineLinkStyle}>
                 {brand.supportEmail}
               </Link>
             </Text>
@@ -136,8 +122,7 @@ export function EmailDocument({
 const bodyStyle = {
   backgroundColor: "#F3F4F6",
   color: "#111827",
-  fontFamily:
-    "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
+  fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
   margin: "0",
   padding: "32px 12px",
 };

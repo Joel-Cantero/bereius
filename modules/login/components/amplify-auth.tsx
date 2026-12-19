@@ -28,10 +28,18 @@ async function complete(auth: Backend["auth"], destination: string, profile?: Fo
   if (!csrf.ok) return "failed";
   const { csrfToken } = await csrf.json();
   const response = await fetch("/api/auth/amplify", {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify(profile
-      ? { mode: "signup", csrfToken, name: profile.get("name"), policyAccepted: profile.has("policy") }
-      : { mode: "login", csrfToken }),
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(
+      profile
+        ? {
+            mode: "signup",
+            csrfToken,
+            name: profile.get("name"),
+            policyAccepted: profile.has("policy"),
+          }
+        : { mode: "login", csrfToken },
+    ),
   });
   if (response.status === 403) {
     await auth.signOut();
@@ -51,13 +59,23 @@ async function complete(auth: Backend["auth"], destination: string, profile?: Fo
   return status === "pending" ? "pending" : "email";
 }
 
-export function AmplifyAuth({ config, locale, destination, brand }: {
-  config: Config; locale: "en" | "es" | "ca"; destination: string; brand: string;
+export function AmplifyAuth({
+  config,
+  locale,
+  destination,
+  brand,
+}: {
+  config: Config;
+  locale: "en" | "es" | "ca";
+  destination: string;
+  brand: string;
 }) {
   const t = useTranslations("AmplifyAuth");
   const login = useTranslations("Login");
   const signup = useTranslations("Signup");
-  const [screen, setScreen] = useState<"checking" | "email" | "link" | "profile" | "pending" | "retry">("checking");
+  const [screen, setScreen] = useState<
+    "checking" | "email" | "link" | "profile" | "pending" | "retry"
+  >("checking");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -79,9 +97,14 @@ export function AmplifyAuth({ config, locale, destination, brand }: {
       } else setScreen(result);
     }
     void check().catch(() => {
-      if (active) { setError(t("failed")); setScreen("retry"); }
+      if (active) {
+        setError(t("failed"));
+        setScreen("retry");
+      }
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [config, destination, attempt, t]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -96,7 +119,10 @@ export function AmplifyAuth({ config, locale, destination, brand }: {
         if (!parsed.success) return setError(login("validation.email.invalid"));
         const callback = new URL(getPathname({ locale, href: "/login" }), location.origin);
         callback.searchParams.set("callbackUrl", destination);
-        const result = await auth.signIn.magicLink({ email: parsed.data, callbackURL: callback.href });
+        const result = await auth.signIn.magicLink({
+          email: parsed.data,
+          callbackURL: callback.href,
+        });
         if (result.error) return setError(t(result.error.status === 429 ? "limited" : "failed"));
         setScreen("link");
         return;
@@ -119,56 +145,116 @@ export function AmplifyAuth({ config, locale, destination, brand }: {
         <FieldGroup>
           <div className="flex flex-col items-center gap-2 text-center">
             <Link href="/" className="rounded-xl focus-visible:outline-offset-4">
-              <BrandLogo className="size-10" /><span className="sr-only">{brand}</span>
+              <BrandLogo className="size-10" />
+              <span className="sr-only">{brand}</span>
             </Link>
             <h1 className="mt-2 text-xl font-bold">{t("title")}</h1>
             <FieldDescription role="status" className="text-center wrap-anywhere">
-              {screen === "checking" ? t("checking") : screen === "pending" ? t("pending")
-                : screen === "link" ? t("linkSent", { email })
-                : screen === "profile" ? t("profileIntro") : t("intro")}
+              {screen === "checking"
+                ? t("checking")
+                : screen === "pending"
+                  ? t("pending")
+                  : screen === "link"
+                    ? t("linkSent", { email })
+                    : screen === "profile"
+                      ? t("profileIntro")
+                      : t("intro")}
             </FieldDescription>
           </div>
-          {screen === "email" && <Field>
-            <FieldLabel htmlFor="email" className="sr-only">{t("email")}</FieldLabel>
-            <Input id="email" name="email" type="email" className="h-11 md:text-base" placeholder={t("email")} autoComplete="email" required maxLength={254}
-              value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} />
-          </Field>}
-          {screen === "profile" && <>
+          {screen === "email" && (
             <Field>
-              <FieldLabel htmlFor="name">{signup("fields.name.label")}</FieldLabel>
-              <Input name="name" id="name" autoComplete="name" required maxLength={80} />
-              <FieldDescription>{signup("fields.name.description")}</FieldDescription>
-            </Field>
-            <Field orientation="horizontal">
-              <Checkbox id="policy" name="policy" required />
-              <FieldLabel htmlFor="policy">
-                {signup("fields.policy.labelPrefix")} <Link href={POLICY_PATHS.terms} target="_blank">{signup("fields.policy.terms")}</Link>
-                {" "}{signup("fields.policy.and")} <Link href={POLICY_PATHS.privacy} target="_blank">{signup("fields.policy.privacy")}</Link>
+              <FieldLabel htmlFor="email" className="sr-only">
+                {t("email")}
               </FieldLabel>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                className="h-11 md:text-base"
+                placeholder={t("email")}
+                autoComplete="email"
+                required
+                maxLength={254}
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                disabled={busy}
+              />
             </Field>
-          </>}
-          {error && <p role="alert" className="text-destructive">{error}</p>}
-          {(screen === "email" || screen === "profile") && <Field>
-            <Button type="submit" className="h-10 rounded-full" disabled={busy}>
-              {busy ? t("working") : screen === "email" ? t("sendLink") : t("saveProfile")}
+          )}
+          {screen === "profile" && (
+            <>
+              <Field>
+                <FieldLabel htmlFor="name">{signup("fields.name.label")}</FieldLabel>
+                <Input name="name" id="name" autoComplete="name" required maxLength={80} />
+                <FieldDescription>{signup("fields.name.description")}</FieldDescription>
+              </Field>
+              <Field orientation="horizontal">
+                <Checkbox id="policy" name="policy" required />
+                <FieldLabel htmlFor="policy">
+                  {signup("fields.policy.labelPrefix")}{" "}
+                  <Link href={POLICY_PATHS.terms} target="_blank">
+                    {signup("fields.policy.terms")}
+                  </Link>{" "}
+                  {signup("fields.policy.and")}{" "}
+                  <Link href={POLICY_PATHS.privacy} target="_blank">
+                    {signup("fields.policy.privacy")}
+                  </Link>
+                </FieldLabel>
+              </Field>
+            </>
+          )}
+          {error && (
+            <p role="alert" className="text-destructive">
+              {error}
+            </p>
+          )}
+          {(screen === "email" || screen === "profile") && (
+            <Field>
+              <Button type="submit" className="h-10 rounded-full" disabled={busy}>
+                {busy ? t("working") : screen === "email" ? t("sendLink") : t("saveProfile")}
+              </Button>
+            </Field>
+          )}
+          {screen === "email" && (
+            <FieldDescription className="text-center">{t("signupNotice")}</FieldDescription>
+          )}
+          {screen === "link" && (
+            <Button type="button" variant="outline" onClick={() => setScreen("email")}>
+              {t("changeEmail")}
             </Button>
-          </Field>}
-          {screen === "email" && <FieldDescription className="text-center">{t("signupNotice")}</FieldDescription>}
-          {screen === "link" && <Button type="button" variant="outline" onClick={() => setScreen("email")}>
-            {t("changeEmail")}
-          </Button>}
-          {screen === "retry" && <Button type="button" onClick={() => {
-            setError(""); setScreen("checking"); setAttempt(value => value + 1);
-          }}>{login("actions.backToLogin")}</Button>}
-          {(screen === "profile" || screen === "retry") && <Button type="button" variant="outline" disabled={busy} onClick={async () => {
-            try {
-              const { auth } = await getBackend(config);
-              if ((await auth.signOut()).error) return setError(t("failed"));
-              setEmail(""); setError(""); setScreen("email");
-            } catch {
-              setError(t("failed"));
-            }
-          }}>{t("switch")}</Button>}
+          )}
+          {screen === "retry" && (
+            <Button
+              type="button"
+              onClick={() => {
+                setError("");
+                setScreen("checking");
+                setAttempt((value) => value + 1);
+              }}
+            >
+              {login("actions.backToLogin")}
+            </Button>
+          )}
+          {(screen === "profile" || screen === "retry") && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={async () => {
+                try {
+                  const { auth } = await getBackend(config);
+                  if ((await auth.signOut()).error) return setError(t("failed"));
+                  setEmail("");
+                  setError("");
+                  setScreen("email");
+                } catch {
+                  setError(t("failed"));
+                }
+              }}
+            >
+              {t("switch")}
+            </Button>
+          )}
         </FieldGroup>
       </form>
     </main>

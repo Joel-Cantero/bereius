@@ -4,13 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { getProfileInitials } from "@/modules/account/initials";
 import type {
@@ -61,10 +55,7 @@ interface ProfileFormProps {
 
 const subscribeToHydration = () => () => {};
 
-function messageForValidation(
-  message: ProfileValidationMessage,
-  messages: ProfileFormMessages,
-) {
+function messageForValidation(message: ProfileValidationMessage, messages: ProfileFormMessages) {
   switch (message) {
     case "required":
       return messages.required;
@@ -87,13 +78,16 @@ export function ProfileForm({ locale, initialProfile, messages, action }: Profil
   const [draftName, setDraftName] = useState(initialProfile.name ?? "");
   const [pending, setPending] = useState(false);
   const [showImage, setShowImage] = useState(Boolean(initialProfile.image));
-  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false,
+  );
 
   const nameInputRef = useRef<HTMLInputElement>(null);
   const submitButtonRef = useRef<HTMLButtonElement>(null);
   const stateStatus = state.status;
-  const validationField =
-    state.status === "validation_error" ? state.field : null;
+  const validationField = state.status === "validation_error" ? state.field : null;
 
   function setAvatarImageRef(image: HTMLImageElement | null) {
     if (image?.complete && image.naturalWidth === 0) {

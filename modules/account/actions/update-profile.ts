@@ -6,20 +6,11 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 
 import { getCurrentSession } from "@/lib/session";
-import {
-  ProfileSubmissionError,
-  parseProfileFormEntries,
-} from "@/lib/validation/profile-name";
+import { ProfileSubmissionError, parseProfileFormEntries } from "@/lib/validation/profile-name";
 import { logger } from "@/lib/logger";
-import {
-  getCurrentUserProfile,
-  updateCurrentUserName,
-} from "@/modules/account/service";
+import { getCurrentUserProfile, updateCurrentUserName } from "@/modules/account/service";
 import { getSessionUserId } from "@/modules/account/session";
-import {
-  getAccountPathForLocale,
-  getLoginPathForLocale,
-} from "@/modules/login/schema";
+import { getAccountPathForLocale, getLoginPathForLocale } from "@/modules/login/schema";
 import {
   accountLocales,
   type AccountLocale,
@@ -37,11 +28,7 @@ function getLoginPath(locale: AccountLocale) {
 function mapValidationMessage(error: z.ZodError): ProfileValidationMessage {
   const message = error.issues[0]?.message;
 
-  if (
-    message === "required" ||
-    message === "too_long" ||
-    message === "invalid_characters"
-  ) {
+  if (message === "required" || message === "too_long" || message === "invalid_characters") {
     return message;
   }
 

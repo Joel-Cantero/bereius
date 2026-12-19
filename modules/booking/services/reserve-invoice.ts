@@ -19,15 +19,8 @@ import {
 import { enqueueJob } from "@/modules/booking/services/outbox";
 import type { OutboxJob } from "@/modules/booking/services/outbox";
 import type { BookingTransactionClient } from "@/modules/booking/services/lifecycle";
-import {
-  billableHeadcount,
-  countNights,
-  VAT_PERCENT,
-} from "@/modules/booking/services/pricing";
-import {
-  resolveIntegration,
-  type HoldedConfig,
-} from "@/modules/booking/services/settings";
+import { billableHeadcount, countNights, VAT_PERCENT } from "@/modules/booking/services/pricing";
+import { resolveIntegration, type HoldedConfig } from "@/modules/booking/services/settings";
 import {
   ADVANCE_LINE,
   bookingManagementSubject,
@@ -287,11 +280,11 @@ export async function runReserveInvoiceJob(
     ? { config: overrides.config, secret: "" }
     : await resolveIntegration("HOLDED");
   const config = resolved.config;
-  const client = overrides.client ?? createHoldedClient(resolved.secret, undefined, "booking.reserve-invoice");
+  const client =
+    overrides.client ?? createHoldedClient(resolved.secret, undefined, "booking.reserve-invoice");
   const subject = bookingManagementSubject(config.language);
   const booking = issuance.bookingRequest;
-  const existingDocument =
-    issuance.holdedDocument ?? booking.documents[0] ?? null;
+  const existingDocument = issuance.holdedDocument ?? booking.documents[0] ?? null;
 
   if (issuance.status === "ISSUED") {
     if (!existingDocument) {
@@ -379,9 +372,7 @@ export async function runReserveInvoiceJob(
   }
 
   const series = await client.listNumberingSeries("invoice");
-  const numberingSeriesId = series.find(
-    (option) => option.name.trim().toUpperCase() === "F",
-  )?.id;
+  const numberingSeriesId = series.find((option) => option.name.trim().toUpperCase() === "F")?.id;
   if (!numberingSeriesId) {
     await db.documentIssuance.update({
       where: { id: issuance.id },
@@ -460,8 +451,7 @@ export async function runReserveInvoiceJob(
     });
   } catch (error) {
     const definitive =
-      error instanceof HoldedCreationError &&
-      error.creationOutcome === "definitive_failure";
+      error instanceof HoldedCreationError && error.creationOutcome === "definitive_failure";
     const status = definitive ? "FAILED" : "UNKNOWN";
     await db.documentIssuance.update({
       where: { id: issuance.id },

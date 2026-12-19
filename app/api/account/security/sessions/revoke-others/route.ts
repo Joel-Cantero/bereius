@@ -59,10 +59,7 @@ export async function POST(request: NextRequest) {
 
   const result = await revokeAllOtherAccountSessions({ sessionToken });
   if (result.status === "completed") {
-    log.info(
-      { outcome: ACCOUNT_SECURITY_REVOKE_OTHER_SESSIONS_COMPLETED_OUTCOME },
-      LOG_MESSAGE,
-    );
+    log.info({ outcome: ACCOUNT_SECURITY_REVOKE_OTHER_SESSIONS_COMPLETED_OUTCOME }, LOG_MESSAGE);
     return Response.json({ status: "completed" });
   }
   if (result.status === "reauthentication_required") {
@@ -78,9 +75,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  log.warn(
-    { outcome: ACCOUNT_SECURITY_REVOKE_OTHER_SESSIONS_FAILED_OUTCOME },
-    LOG_MESSAGE,
-  );
+  log.warn({ outcome: ACCOUNT_SECURITY_REVOKE_OTHER_SESSIONS_FAILED_OUTCOME }, LOG_MESSAGE);
   return Response.json({ status: "revocation_failed" }, { status: 500 });
 }

@@ -11,7 +11,12 @@ import { logger } from "@/lib/logger";
 import caMessages from "@/messages/ca.json";
 import enMessages from "@/messages/en.json";
 import esMessages from "@/messages/es.json";
-import { enqueueJob, reopenJob, runJobNow, type OutboxJob } from "@/modules/booking/services/outbox";
+import {
+  enqueueJob,
+  reopenJob,
+  runJobNow,
+  type OutboxJob,
+} from "@/modules/booking/services/outbox";
 import { resolveIntegration } from "@/modules/booking/services/settings";
 
 export const BOOKING_MAIL_JOB_KIND = "booking.mail";
@@ -45,10 +50,15 @@ export function bookingConfirmedMail(
   options: { locale?: keyof typeof CATALOGS; test?: boolean } = {},
 ): Omit<BookingMailPayload, "to"> {
   const locale = options.locale ?? BOOKING_MAIL_LOCALE;
-  const t = createTranslator({ locale, messages: CATALOGS[locale], namespace: "BookingMail.confirmed" });
+  const t = createTranslator({
+    locale,
+    messages: CATALOGS[locale],
+    namespace: "BookingMail.confirmed",
+  });
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" });
-  const amount = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" })
-    .format(booking.amountCents / 100);
+  const amount = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(
+    booking.amountCents / 100,
+  );
   const supportEmail = getEnv().BRAND.supportEmail?.trim() || undefined;
   const lines = [
     ...(options.test ? [t("testNotice"), ""] : []),
@@ -68,7 +78,10 @@ export function bookingConfirmedMail(
     t("closing"),
   ];
   return {
-    subject: t("subject", { start: date.format(booking.startDate), end: date.format(booking.endDate) }),
+    subject: t("subject", {
+      start: date.format(booking.startDate),
+      end: date.format(booking.endDate),
+    }),
     text: lines.join("\n"),
     ...(supportEmail ? { replyTo: supportEmail } : {}),
   };
@@ -92,7 +105,11 @@ export function bookingClosedMail(
   options: { locale?: keyof typeof CATALOGS } = {},
 ): Omit<BookingMailPayload, "to"> {
   const locale = options.locale ?? BOOKING_MAIL_LOCALE;
-  const t = createTranslator({ locale, messages: CATALOGS[locale], namespace: `BookingMail.${kind}` });
+  const t = createTranslator({
+    locale,
+    messages: CATALOGS[locale],
+    namespace: `BookingMail.${kind}`,
+  });
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" });
   const supportEmail = getEnv().BRAND.supportEmail?.trim() || undefined;
   const estimateNumber = booking.estimateNumber?.trim();
@@ -114,7 +131,10 @@ export function bookingClosedMail(
     t("closing"),
   ];
   return {
-    subject: t("subject", { start: date.format(booking.startDate), end: date.format(booking.endDate) }),
+    subject: t("subject", {
+      start: date.format(booking.startDate),
+      end: date.format(booking.endDate),
+    }),
     text: lines.join("\n"),
     ...(supportEmail ? { replyTo: supportEmail } : {}),
   };
@@ -214,17 +234,30 @@ export async function resendBookingConfirmationMail(bookingRequestId: string): P
         customer: { select: { email: true, name: true } },
       },
     }),
-    db.integrationJob.findUnique({ where: { idempotencyKey: key }, select: { id: true, status: true } }),
+    db.integrationJob.findUnique({
+      where: { idempotencyKey: key },
+      select: { id: true, status: true },
+    }),
   ]);
-  if (!booking || booking.state !== "CONFIRMED" || booking.payments.length === 0 || !job || job.status === "SUCCEEDED") {
+  if (
+    !booking ||
+    booking.state !== "CONFIRMED" ||
+    booking.payments.length === 0 ||
+    !job ||
+    job.status === "SUCCEEDED"
+  ) {
     throw new ConfirmationMailResendError("state_changed");
   }
 
   const payload = messagePayloadSchema.parse({
     to: booking.customer.email,
     ...bookingConfirmedMail({
-      customerName: booking.customer.name, startDate: booking.startDate, endDate: booking.endDate,
-      headcount: booking.headcount, boardType: booking.boardType, amountCents: booking.payments[0].amountCents,
+      customerName: booking.customer.name,
+      startDate: booking.startDate,
+      endDate: booking.endDate,
+      headcount: booking.headcount,
+      boardType: booking.boardType,
+      amountCents: booking.payments[0].amountCents,
     }),
   });
   await db.integrationJob.updateMany({

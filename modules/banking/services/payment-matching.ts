@@ -28,25 +28,16 @@ export function paymentAmountBounds(expected: bigint): {
 } {
   return {
     minimum:
-      (expected * (PERCENT_SCALE - TOLERANCE_PERCENT) + PERCENT_SCALE - BigInt(1)) /
-      PERCENT_SCALE,
+      (expected * (PERCENT_SCALE - TOLERANCE_PERCENT) + PERCENT_SCALE - BigInt(1)) / PERCENT_SCALE,
     maximum: (expected * (PERCENT_SCALE + TOLERANCE_PERCENT)) / PERCENT_SCALE,
   };
 }
 
 function utcCalendarDate(value: Date): Date {
-  return new Date(
-    Date.UTC(
-      value.getUTCFullYear(),
-      value.getUTCMonth(),
-      value.getUTCDate(),
-    ),
-  );
+  return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()));
 }
 
-export function bookingPaymentStartDate(
-  booking: PaymentMatchingBooking,
-): Date | null {
+export function bookingPaymentStartDate(booking: PaymentMatchingBooking): Date | null {
   const value = booking.documents[0]?.issuedAt ?? booking.decidedAt;
   return value ? utcCalendarDate(value) : null;
 }
@@ -62,8 +53,8 @@ export function hasEstimateReference(
 ): boolean {
   return Boolean(
     narrative &&
-      documentNumber &&
-      narrative.toLocaleLowerCase().includes(documentNumber.toLocaleLowerCase()),
+    documentNumber &&
+    narrative.toLocaleLowerCase().includes(documentNumber.toLocaleLowerCase()),
   );
 }
 
@@ -88,10 +79,7 @@ export function isBookingPaymentCandidate(
   return isPaymentAmountWithinTolerance(movement.amountMinor, expected);
 }
 
-export function isPaymentAmountWithinTolerance(
-  actual: bigint,
-  expected: bigint,
-): boolean {
+export function isPaymentAmountWithinTolerance(actual: bigint, expected: bigint): boolean {
   if (actual <= BigInt(0) || expected <= BigInt(0)) return false;
   const difference = actual >= expected ? actual - expected : expected - actual;
   return difference * PERCENT_SCALE <= expected * TOLERANCE_PERCENT;

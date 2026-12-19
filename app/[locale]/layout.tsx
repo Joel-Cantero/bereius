@@ -57,9 +57,7 @@ export default async function LocaleLayout({
   const requestHeaders = await headers();
   const nonce =
     requestHeaders.get("x-nonce") ??
-    requestHeaders
-      .get("content-security-policy")
-      ?.match(/'nonce-([^']+)'/)?.[1];
+    requestHeaders.get("content-security-policy")?.match(/'nonce-([^']+)'/)?.[1];
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) {
     notFound();

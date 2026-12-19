@@ -3,20 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LOGIN_CODE_LENGTH } from "@/modules/login/code";
 import type { LoginCodeResult, LoginCodeUiState } from "@/modules/login/types";
@@ -100,9 +88,7 @@ export function LoginCodeForm({
       }
       if (result.status === "rate_limited") {
         setState("rateLimited");
-        setStatusMessage(
-          messages.rateLimited.replaceAll("{seconds}", String(result.retryAfter)),
-        );
+        setStatusMessage(messages.rateLimited.replaceAll("{seconds}", String(result.retryAfter)));
         return;
       }
       if (result.status === "invalid_request") {
@@ -152,9 +138,7 @@ export function LoginCodeForm({
                 className="text-center font-mono text-lg tracking-[0.3em] uppercase"
                 aria-invalid={invalid}
                 aria-describedby={
-                  invalid
-                    ? "login-code-description login-code-error"
-                    : "login-code-description"
+                  invalid ? "login-code-description login-code-error" : "login-code-description"
                 }
                 disabled={state === "pending"}
                 required
@@ -181,9 +165,7 @@ export function LoginCodeForm({
             className="mt-4 min-h-12 text-sm text-muted-foreground"
             role={state === "invalidRequest" || state === "unavailable" ? "alert" : "status"}
             aria-live={
-              state === "invalidRequest" || state === "unavailable"
-                ? "assertive"
-                : "polite"
+              state === "invalidRequest" || state === "unavailable" ? "assertive" : "polite"
             }
           >
             {statusMessage}

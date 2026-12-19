@@ -6,15 +6,9 @@ import { revalidatePath } from "next/cache";
 
 import { HoldedError } from "@/lib/holded/client";
 import { logger } from "@/lib/logger";
-import {
-  BankingAuthorizationError,
-  requireBankingActor,
-} from "@/modules/banking/authorization";
+import { BankingAuthorizationError, requireBankingActor } from "@/modules/banking/authorization";
 import { saveTreasuryAccountInputSchema } from "@/modules/banking/schema";
-import {
-  saveTreasuryAccount,
-  TreasuryAccountError,
-} from "@/modules/banking/services/accounts";
+import { saveTreasuryAccount, TreasuryAccountError } from "@/modules/banking/services/accounts";
 import type { TreasuryAccountSettingsActionState } from "@/modules/banking/types";
 import { IntegrationSettingsError } from "@/modules/booking/services/settings";
 
@@ -50,16 +44,11 @@ export async function saveTreasuryAccountAction(
     revalidatePath("/bank-movements");
     return { status: "saved" };
   } catch (error) {
-    let reason: Extract<
-      TreasuryAccountSettingsActionState,
-      { status: "error" }
-    >["reason"] = "unknown";
+    let reason: Extract<TreasuryAccountSettingsActionState, { status: "error" }>["reason"] =
+      "unknown";
     if (error instanceof BankingAuthorizationError) reason = error.code;
     else if (error instanceof TreasuryAccountError) reason = error.code;
-    else if (
-      error instanceof IntegrationSettingsError &&
-      error.code === "not_configured"
-    ) {
+    else if (error instanceof IntegrationSettingsError && error.code === "not_configured") {
       reason = "not_configured";
     } else if (error instanceof HoldedError) {
       reason = "connection";

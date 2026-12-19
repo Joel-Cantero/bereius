@@ -34,7 +34,8 @@ function fail(message) {
 
 const readSecret = (path) => readFileSync(path, "utf8").replace(/\r?\n$/u, "");
 
-if (!values.rows || !values["to-auth-secret-file"]) fail("--rows and --to-auth-secret-file are required");
+if (!values.rows || !values["to-auth-secret-file"])
+  fail("--rows and --to-auth-secret-file are required");
 if (Boolean(values["from-key-file"]) === Boolean(values["from-auth-secret-file"])) {
   fail("Pass exactly one of --from-key-file or --from-auth-secret-file");
 }
@@ -54,7 +55,10 @@ const statements = rows.map((row) => {
   decipher.setAuthTag(Buffer.from(row.authTag, "hex"));
   let plaintext;
   try {
-    plaintext = Buffer.concat([decipher.update(Buffer.from(row.ciphertext, "hex")), decipher.final()]);
+    plaintext = Buffer.concat([
+      decipher.update(Buffer.from(row.ciphertext, "hex")),
+      decipher.final(),
+    ]);
   } catch {
     fail(`${row.provider}: the source key does not open this credential`);
   }

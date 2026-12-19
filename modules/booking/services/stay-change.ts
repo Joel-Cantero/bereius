@@ -7,8 +7,17 @@ import { db } from "@/lib/db";
 import { createHoldedClient, type HoldedClient } from "@/lib/holded/client";
 import { logger } from "@/lib/logger";
 import { BookingTransitionError } from "@/modules/booking/services/lifecycle";
-import { enqueueJob, reopenJob, runJobNow, STALE_CLAIM_MS, type OutboxJob } from "@/modules/booking/services/outbox";
-import { operationFailureCode, recordBookingOperation } from "@/modules/booking/services/operations";
+import {
+  enqueueJob,
+  reopenJob,
+  runJobNow,
+  STALE_CLAIM_MS,
+  type OutboxJob,
+} from "@/modules/booking/services/outbox";
+import {
+  operationFailureCode,
+  recordBookingOperation,
+} from "@/modules/booking/services/operations";
 import { paymentDeadlineFrom } from "@/modules/booking/services/payment-deadline";
 import {
   prepareAndDeliverEstimate,
@@ -28,7 +37,12 @@ import {
 export const STAY_CHANGE_JOB_KIND = "booking.stay-change";
 
 /** A stay can change until the booking is settled, rejected or cancelled. */
-export const STAY_EDITABLE_STATES: readonly BookingState[] = ["IN_REVIEW", "AWAITING_PAYMENT", "CONFIRMED", "INVOICED"];
+export const STAY_EDITABLE_STATES: readonly BookingState[] = [
+  "IN_REVIEW",
+  "AWAITING_PAYMENT",
+  "CONFIRMED",
+  "INVOICED",
+];
 
 /** Bookings that hold the house and therefore conflict with a changed stay. */
 const OCCUPYING_STATES: readonly BookingState[] = ["AWAITING_PAYMENT", "CONFIRMED", "INVOICED"];
@@ -42,10 +56,15 @@ export function stayChangeJobKey(bookingRequestId: string, changeId: string): st
 
 function stayJobsOf(bookingRequestId: string) {
   return [
-    { kind: STAY_CHANGE_JOB_KIND, idempotencyKey: { startsWith: `${STAY_CHANGE_JOB_KIND}:${bookingRequestId}:` } },
+    {
+      kind: STAY_CHANGE_JOB_KIND,
+      idempotencyKey: { startsWith: `${STAY_CHANGE_JOB_KIND}:${bookingRequestId}:` },
+    },
     {
       kind: GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND,
-      idempotencyKey: { startsWith: `${GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND}:${bookingRequestId}:` },
+      idempotencyKey: {
+        startsWith: `${GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND}:${bookingRequestId}:`,
+      },
     },
   ];
 }
@@ -118,28 +137,45 @@ function day(date: Date): string {
  * Google Calendar event are changed by the returned jobs, outside the lock.
  */
 export async function updateBookingStay({
-  bookingRequestId, actorUserId, expectedUpdatedAt, startDate, endDate, headcount, acknowledgeOverlap = false,
+  bookingRequestId,
+  actorUserId,
+  expectedUpdatedAt,
+  startDate,
+  endDate,
+  headcount,
+  acknowledgeOverlap = false,
 }: UpdateStayCommand): Promise<StayChangeOutcome> {
   const outcome = await db.$transaction(async (transaction) => {
     await transaction.$queryRaw`SELECT "id" FROM "BookingRequest" WHERE "id" = ${bookingRequestId} FOR UPDATE`;
     const booking = await transaction.bookingRequest.findUnique({
       where: { id: bookingRequestId },
       select: {
-        state: true, startDate: true, endDate: true, headcount: true, updatedAt: true,
+        state: true,
+        startDate: true,
+        endDate: true,
+        headcount: true,
+        updatedAt: true,
         payments: { take: 1, select: { id: true } },
         bankPaymentOperation: { select: { status: true } },
         googleCalendarEvent: { select: { status: true } },
         calendarLink: { select: { id: true, eventTitle: true, sourceKey: true, eventKey: true } },
-        documents: { where: { type: "ESTIMATE" }, select: { id: true, sentAt: true, delivery: { select: { status: true } } } },
+        documents: {
+          where: { type: "ESTIMATE" },
+          select: { id: true, sentAt: true, delivery: { select: { status: true } } },
+        },
       },
     });
     if (!booking || !STAY_EDITABLE_STATES.includes(booking.state)) {
       throw new BookingTransitionError("state_changed", "The stay is no longer editable");
     }
     if (booking.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
-      throw new BookingTransitionError("state_changed", "The request was updated since opening the editor");
+      throw new BookingTransitionError(
+        "state_changed",
+        "The request was updated since opening the editor",
+      );
     }
-    const datesChanged = booking.startDate.getTime() !== startDate.getTime() ||
+    const datesChanged =
+      booking.startDate.getTime() !== startDate.getTime() ||
       booking.endDate.getTime() !== endDate.getTime();
     if (!datesChanged && booking.headcount === headcount) {
       return { changed: false, jobKeys: [] };
@@ -147,7 +183,8 @@ export async function updateBookingStay({
 
     const estimate = booking.documents[0];
     const quoteJob = await transaction.integrationJob.findUnique({
-      where: { idempotencyKey: quoteJobKey(bookingRequestId) }, select: { status: true },
+      where: { idempotencyKey: quoteJobKey(bookingRequestId) },
+      select: { status: true },
     });
     const now = new Date();
     const runningStayJob = await transaction.integrationJob.findFirst({
@@ -160,7 +197,8 @@ export async function updateBookingStay({
       (booking.bankPaymentOperation && booking.bankPaymentOperation.status !== "COMPLETED") ||
       (quoteJob && ["PENDING", "CLAIMED"].includes(quoteJob.status)) ||
       (estimate?.delivery && ["IN_FLIGHT", "UNKNOWN"].includes(estimate.delivery.status)) ||
-      runningStayJob || confirming
+      runningStayJob ||
+      confirming
     ) {
       throw new StayChangeError("busy");
     }
@@ -178,24 +216,38 @@ export async function updateBookingStay({
         select: { id: true, startDate: true, endDate: true, customer: { select: { name: true } } },
       });
       if (overlapping.length > 0 && !acknowledgeOverlap) {
-        throw new StayChangeError("overlap", overlapping.map((other) => ({
-          id: other.id, customerName: other.customer.name, startDate: other.startDate, endDate: other.endDate,
-        })));
+        throw new StayChangeError(
+          "overlap",
+          overlapping.map((other) => ({
+            id: other.id,
+            customerName: other.customer.name,
+            startDate: other.startDate,
+            endDate: other.endDate,
+          })),
+        );
       }
     }
 
     await transaction.bookingRequest.update({
       where: { id: bookingRequestId },
       data: {
-        startDate, endDate, headcount,
+        startDate,
+        endDate,
+        headcount,
         updatedAt: new Date(Math.max(Date.now(), booking.updatedAt.getTime() + 1)),
       },
     });
     const change = await transaction.bookingOperationEvent.create({
       data: {
-        bookingRequestId, actorUserId, type: "STAY_CHANGED",
+        bookingRequestId,
+        actorUserId,
+        type: "STAY_CHANGED",
         details: {
-          before: { startDate: day(booking.startDate), endDate: day(booking.endDate), headcount: booking.headcount },
+          before: {
+            startDate: day(booking.startDate),
+            endDate: day(booking.endDate),
+            headcount: booking.headcount,
+          },
           after: { startDate: day(startDate), endDate: day(endDate), headcount },
         },
       },
@@ -207,8 +259,12 @@ export async function updateBookingStay({
       await transaction.calendarBookingLink.delete({ where: { id: booking.calendarLink.id } });
       await transaction.calendarBookingAuditEvent.create({
         data: {
-          bookingRequestId, actorUserId, action: "UNLINKED", eventTitle: booking.calendarLink.eventTitle,
-          sourceKey: booking.calendarLink.sourceKey, eventKey: booking.calendarLink.eventKey,
+          bookingRequestId,
+          actorUserId,
+          action: "UNLINKED",
+          eventTitle: booking.calendarLink.eventTitle,
+          sourceKey: booking.calendarLink.sourceKey,
+          eventKey: booking.calendarLink.eventKey,
         },
       });
     }
@@ -216,7 +272,11 @@ export async function updateBookingStay({
     if (booking.state === "AWAITING_PAYMENT") {
       await transaction.bankReconciliationProposal.updateMany({
         where: { status: "PENDING", bookingRequestId },
-        data: { status: "INVALIDATED", invalidatedAt: new Date(), invalidationCode: "STAY_CHANGED" },
+        data: {
+          status: "INVALIDATED",
+          invalidatedAt: new Date(),
+          invalidationCode: "STAY_CHANGED",
+        },
       });
     }
     // Only the newest change matters: its jobs read the current stay.
@@ -229,34 +289,56 @@ export async function updateBookingStay({
     if (estimate) {
       const sent = estimate.sentAt !== null || estimate.delivery?.status === "ACCEPTED";
       if (sent) {
-        await transaction.holdedDocument.update({ where: { id: estimate.id }, data: { sentAt: null } });
+        await transaction.holdedDocument.update({
+          where: { id: estimate.id },
+          data: { sentAt: null },
+        });
         await transaction.documentDelivery.updateMany({
           where: { holdedDocumentId: estimate.id },
           data: { status: "PREPARED", attemptedAt: null, acceptedAt: null, lastFailureCode: null },
         });
       }
       const key = stayChangeJobKey(bookingRequestId, change.id);
-      await enqueueJob({ kind: STAY_CHANGE_JOB_KIND, idempotencyKey: key, payload: { bookingRequestId, send: sent } }, transaction);
+      await enqueueJob(
+        {
+          kind: STAY_CHANGE_JOB_KIND,
+          idempotencyKey: key,
+          payload: { bookingRequestId, send: sent },
+        },
+        transaction,
+      );
       jobKeys.push(key);
     }
     if (booking.googleCalendarEvent?.status === "CREATED") {
       const key = googleCalendarBookingUpdateJobKey(bookingRequestId, change.id);
-      await enqueueJob({ kind: GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND, idempotencyKey: key, payload: { bookingRequestId } }, transaction);
+      await enqueueJob(
+        {
+          kind: GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND,
+          idempotencyKey: key,
+          payload: { bookingRequestId },
+        },
+        transaction,
+      );
       jobKeys.push(key);
     }
     return { changed: true, jobKeys };
   });
 
   if (outcome.changed) {
-    logger.info({ event: "booking_stay_changed", bookingRequestId, actorUserId }, "booking stay updated");
+    logger.info(
+      { event: "booking_stay_changed", bookingRequestId, actorUserId },
+      "booking stay updated",
+    );
   }
   return outcome;
 }
 
-const stayJobPayloadSchema = z.object({
-  bookingRequestId: z.string().min(1).max(191),
-  send: z.boolean(),
-}).strict();
+const stayJobPayloadSchema = z
+  .object({
+    bookingRequestId: z.string().min(1).max(191),
+    send: z.boolean(),
+  })
+  .strict();
 
 /** Rewrites the linked estimate for the booking's current stay and resends it if it had been sent. */
 export async function runStayChangeJob(
@@ -272,7 +354,10 @@ export async function runStayChangeJob(
     if (!(error instanceof QuoteDeliveryPreparationError)) {
       await recordBookingOperation(bookingRequestId, "QUOTE_FAILED", failureCode);
     }
-    logger.warn({ event: "booking_stay_estimate_failed", jobId: job.id, failureCode }, "estimate update failed");
+    logger.warn(
+      { event: "booking_stay_estimate_failed", jobId: job.id, failureCode },
+      "estimate update failed",
+    );
     throw error;
   }
 }
@@ -293,16 +378,23 @@ async function updateEstimateForStay(
     ? { config: overrides.config, secret: "" }
     : await resolveIntegration("HOLDED");
   const config = resolved.config;
-  const client = overrides.client ?? createHoldedClient(resolved.secret, undefined, "booking.quoting");
+  const client =
+    overrides.client ?? createHoldedClient(resolved.secret, undefined, "booking.quoting");
 
   const remote = await client.getEstimate(estimate.holdedId, { fresh: true });
-  if (!remote || !booking.customer.holdedContactId || remote.contactId !== booking.customer.holdedContactId) {
+  if (
+    !remote ||
+    !booking.customer.holdedContactId ||
+    remote.contactId !== booking.customer.holdedContactId
+  ) {
     throw new QuotingError("incomplete_configuration", "Linked estimate could not be verified");
   }
 
   const { quote, stayLine, description } = await priceStay(booking, client, config);
-  const keepAdvance = ADVANCE_SETTLED_STATES.includes(booking.state) &&
-    booking.advanceCents !== null && booking.depositCents !== null;
+  const keepAdvance =
+    ADVANCE_SETTLED_STATES.includes(booking.state) &&
+    booking.advanceCents !== null &&
+    booking.depositCents !== null;
   const advanceCents = keepAdvance ? booking.advanceCents! : quote.advanceCents;
   const depositCents = keepAdvance ? booking.depositCents! : quote.depositCents;
   const notes = quoteNotes({
@@ -323,7 +415,10 @@ async function updateEstimateForStay(
   }
 
   await db.$transaction([
-    db.holdedDocument.update({ where: { id: estimate.id }, data: { totalCents: quote.stayTotalCents } }),
+    db.holdedDocument.update({
+      where: { id: estimate.id },
+      data: { totalCents: quote.stayTotalCents },
+    }),
     db.bookingRequest.update({
       where: { id: bookingRequestId },
       data: {
@@ -336,7 +431,12 @@ async function updateEstimateForStay(
   await recordBookingOperation(bookingRequestId, "ESTIMATE_UPDATED");
 
   if (send) {
-    const delivered = await prepareAndDeliverEstimate(bookingRequestId, estimate.id, client, config);
+    const delivered = await prepareAndDeliverEstimate(
+      bookingRequestId,
+      estimate.id,
+      client,
+      config,
+    );
     // The customer gets the full payment window from the corrected estimate.
     if (delivered === "accepted" && booking.state === "AWAITING_PAYMENT") {
       await db.bookingRequest.updateMany({
@@ -354,24 +454,37 @@ async function updateEstimateForStay(
 export type StaySyncResult = "synced" | "estimate_failed" | "delivery_unknown" | "calendar_failed";
 
 /** Runs a stay change's jobs now; a failure stays visible on the booking for a retry. */
-export async function processStayChangeNow(bookingRequestId: string, jobKeys: string[]): Promise<StaySyncResult> {
+export async function processStayChangeNow(
+  bookingRequestId: string,
+  jobKeys: string[],
+): Promise<StaySyncResult> {
   let result: StaySyncResult = "synced";
   for (const key of jobKeys) {
     const estimateJob = key.startsWith(`${STAY_CHANGE_JOB_KIND}:`);
     try {
-      await runJobNow(key, estimateJob ? (job) => runStayChangeJob(job) : runGoogleCalendarBookingUpdateJob);
+      await runJobNow(
+        key,
+        estimateJob ? (job) => runStayChangeJob(job) : runGoogleCalendarBookingUpdateJob,
+      );
     } catch {
       if (result === "synced") result = estimateJob ? "estimate_failed" : "calendar_failed";
     }
   }
   const uncertain = await db.holdedDocument.findFirst({
-    where: { bookingRequestId, type: "ESTIMATE", delivery: { status: { in: ["UNKNOWN", "IN_FLIGHT"] } } },
+    where: {
+      bookingRequestId,
+      type: "ESTIMATE",
+      delivery: { status: { in: ["UNKNOWN", "IN_FLIGHT"] } },
+    },
     select: { id: true },
   });
   return uncertain && result === "synced" ? "delivery_unknown" : result;
 }
 
-export async function hasFailedStaySync(bookingRequestId: string, now: Date = new Date()): Promise<boolean> {
+export async function hasFailedStaySync(
+  bookingRequestId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
   const failed = await db.integrationJob.findFirst({
     where: { AND: [{ OR: stayJobsOf(bookingRequestId) }, { OR: unfinishedStayJobs(now) }] },
     select: { id: true },
@@ -380,15 +493,23 @@ export async function hasFailedStaySync(bookingRequestId: string, now: Date = ne
 }
 
 /** Reopens and reruns the failed or abandoned jobs of the latest stay change. */
-export async function retryStayChangeSync(bookingRequestId: string, now: Date = new Date()): Promise<StaySyncResult | null> {
+export async function retryStayChangeSync(
+  bookingRequestId: string,
+  now: Date = new Date(),
+): Promise<StaySyncResult | null> {
   const failed = await db.integrationJob.findMany({
     where: { AND: [{ OR: stayJobsOf(bookingRequestId) }, { OR: unfinishedStayJobs(now) }] },
     orderBy: { createdAt: "asc" },
     select: { idempotencyKey: true, kind: true },
   });
   if (failed.length === 0) return null;
-  const ordered = failed.toSorted((first, second) =>
-    Number(first.kind !== STAY_CHANGE_JOB_KIND) - Number(second.kind !== STAY_CHANGE_JOB_KIND));
+  const ordered = failed.toSorted(
+    (first, second) =>
+      Number(first.kind !== STAY_CHANGE_JOB_KIND) - Number(second.kind !== STAY_CHANGE_JOB_KIND),
+  );
   for (const job of ordered) await reopenJob(job.idempotencyKey);
-  return processStayChangeNow(bookingRequestId, ordered.map((job) => job.idempotencyKey));
+  return processStayChangeNow(
+    bookingRequestId,
+    ordered.map((job) => job.idempotencyKey),
+  );
 }

@@ -6,10 +6,7 @@ import {
   EMAIL_RESPONSE_LIMIT_BYTES,
   EMAIL_SEND_TIMEOUT_MS,
 } from "@/lib/email/types";
-import {
-  EmailBrandValidationError,
-  validateEmailBrand,
-} from "@/lib/email/presentation/brand";
+import { EmailBrandValidationError, validateEmailBrand } from "@/lib/email/presentation/brand";
 import type { EmailBrand } from "@/lib/email/presentation/types";
 
 const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
@@ -51,20 +48,25 @@ export interface MailjetMailConfig extends EnabledMailConfigBase {
   apiSecret: string;
 }
 
-export type MailConfig =
-  | DisabledMailConfig
-  | BrevoMailConfig
-  | MailjetMailConfig;
+export type MailConfig = DisabledMailConfig | BrevoMailConfig | MailjetMailConfig;
 
 const rawEnvSchema = z
   .object({
     PROJECT_NAME: z.string().min(1, "PROJECT_NAME is required"),
     DATABASE_URL: z.string().url("DATABASE_URL must be a valid URL").optional(),
-    AMPLIFY_BACKEND_URL: z.url().refine((value) => {
-      const url = new URL(value);
-      return !url.username && !url.password && !url.search && !url.hash &&
-        (url.protocol === "https:" || (url.protocol === "http:" && url.hostname === "localhost"));
-    }).optional(),
+    AMPLIFY_BACKEND_URL: z
+      .url()
+      .refine((value) => {
+        const url = new URL(value);
+        return (
+          !url.username &&
+          !url.password &&
+          !url.search &&
+          !url.hash &&
+          (url.protocol === "https:" || (url.protocol === "http:" && url.hostname === "localhost"))
+        );
+      })
+      .optional(),
     AMPLIFY_BACKEND_PUBLISHABLE_KEY: z.string().trim().min(1).optional(),
     // At least 32 chars: matches `openssl rand -base64 32` output and rejects weak
     // or placeholder secrets at startup (constitution Principle X).
@@ -95,7 +97,10 @@ const rawEnvSchema = z
     ),
     MAIL_ENABLED: z.preprocess(
       emptyToUndefined,
-      z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
+      z
+        .enum(["true", "false"])
+        .default("false")
+        .transform((value) => value === "true"),
     ),
     MAIL_PROVIDER: optionalString,
     MAIL_API_KEY: optionalString,
@@ -114,24 +119,40 @@ const rawEnvSchema = z
     ),
     TRUST_PROXY_HEADERS: z.preprocess(
       emptyToUndefined,
-      z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
+      z
+        .enum(["true", "false"])
+        .default("false")
+        .transform((value) => value === "true"),
     ),
   })
   .superRefine((env, context) => {
     if (Boolean(env.AMPLIFY_BACKEND_URL) !== Boolean(env.AMPLIFY_BACKEND_PUBLISHABLE_KEY)) {
-      context.addIssue({ code: "custom", path: ["AMPLIFY_BACKEND_URL"], message: "Provide both Amplify backend settings" });
+      context.addIssue({
+        code: "custom",
+        path: ["AMPLIFY_BACKEND_URL"],
+        message: "Provide both Amplify backend settings",
+      });
     }
     if (env.DATABASE_URL && env.AMPLIFY_BACKEND_URL) {
-      context.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "Configure either DATABASE_URL or Amplify, never both" });
+      context.addIssue({
+        code: "custom",
+        path: ["DATABASE_URL"],
+        message: "Configure either DATABASE_URL or Amplify, never both",
+      });
     }
     // Amplify sessions take their origin from the platform-verified viewer host.
     if (!env.NEXTAUTH_URL && !env.AMPLIFY_BACKEND_URL) {
-      context.addIssue({ code: "custom", path: ["NEXTAUTH_URL"], message: "NEXTAUTH_URL is required" });
+      context.addIssue({
+        code: "custom",
+        path: ["NEXTAUTH_URL"],
+        message: "NEXTAUTH_URL is required",
+      });
     }
     const senderName = env.PROJECT_NAME.trim();
     if (
       senderName.length === 0 ||
       senderName.length > 70 ||
+      // oxlint-disable-next-line no-control-regex -- rejects ASCII control characters on purpose
       /[\u0000-\u001f\u007f]/u.test(senderName)
     ) {
       context.addIssue({
@@ -228,11 +249,7 @@ const rawEnvSchema = z
     }
 
     const sender = env.MAIL_FROM;
-    if (
-      sender === undefined ||
-      sender !== sender.trim() ||
-      !z.email().safeParse(sender).success
-    ) {
+    if (sender === undefined || sender !== sender.trim() || !z.email().safeParse(sender).success) {
       context.addIssue({
         code: "custom",
         path: ["MAIL_FROM"],
@@ -266,9 +283,10 @@ const envSchema = rawEnvSchema.transform((env): Env => {
   const base = {
     PROJECT_NAME: env.PROJECT_NAME,
     DATABASE_URL: env.DATABASE_URL,
-    AMPLIFY: env.AMPLIFY_BACKEND_URL && env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
-      ? { baseUrl: env.AMPLIFY_BACKEND_URL, publishableKey: env.AMPLIFY_BACKEND_PUBLISHABLE_KEY }
-      : undefined,
+    AMPLIFY:
+      env.AMPLIFY_BACKEND_URL && env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
+        ? { baseUrl: env.AMPLIFY_BACKEND_URL, publishableKey: env.AMPLIFY_BACKEND_PUBLISHABLE_KEY }
+        : undefined,
     AUTH_SECRET: env.AUTH_SECRET,
     NEXTAUTH_URL: env.NEXTAUTH_URL,
     LOG_LEVEL: env.LOG_LEVEL,
@@ -315,7 +333,9 @@ const envSchema = rawEnvSchema.transform((env): Env => {
 
 export function validateEnv(env: NodeJS.ProcessEnv): Env {
   if (!env.DATABASE_URL && !env.AMPLIFY_BACKEND_URL) {
-    throw new Error("Invalid environment configuration:\nDATABASE_URL or AMPLIFY_BACKEND_URL is required");
+    throw new Error(
+      "Invalid environment configuration:\nDATABASE_URL or AMPLIFY_BACKEND_URL is required",
+    );
   }
   const parsed = envSchema.safeParse(
     env.AMPLIFY_BACKEND_URL

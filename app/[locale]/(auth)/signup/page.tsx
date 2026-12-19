@@ -9,10 +9,7 @@ import { getEnv } from "@/lib/env";
 import { noIndexMetadata } from "@/lib/seo";
 import { getSessionUserId } from "@/modules/account/session";
 import { getLoginPathForLocale } from "@/modules/login/schema";
-import {
-  SignupForm,
-  type SignupRecoveryState,
-} from "@/modules/signup/components/signup-form";
+import { SignupForm, type SignupRecoveryState } from "@/modules/signup/components/signup-form";
 import { POLICY_PATHS } from "@/modules/signup/policy";
 import { parseSignupLocale } from "@/modules/signup/schema";
 
@@ -22,9 +19,7 @@ type SignupPageProps = {
 };
 
 function parseRecoveryState(value: string | undefined) {
-  return ["invalid_link", "session_conflict", "session_failed"].includes(
-    value ?? "",
-  )
+  return ["invalid_link", "session_conflict", "session_failed"].includes(value ?? "")
     ? (value as SignupRecoveryState)
     : undefined;
 }

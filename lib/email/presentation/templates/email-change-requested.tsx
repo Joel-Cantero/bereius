@@ -1,7 +1,4 @@
-import type {
-  EmailPresentationRequest,
-  LocalizedEmailCopy,
-} from "../types";
+import type { EmailPresentationRequest, LocalizedEmailCopy } from "../types";
 
 type EmailChangeRequestedRequest = Extract<
   EmailPresentationRequest,

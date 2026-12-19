@@ -54,7 +54,10 @@ function holdedEndpointTemplate(logicalUrl: string): string {
     [/^\/payment-methods$/u, "/payment-methods"],
     [/^\/treasury\/accounts$/u, "/treasury/accounts"],
     [/^\/treasury\/accounts\/[^/]+\/bank-movements$/u, "/treasury/accounts/:id/bank-movements"],
-    [/^\/treasury\/accounts\/[^/]+\/bank-movements\/[^/]+\/reconcile$/u, "/treasury/accounts/:id/bank-movements/:id/reconcile"],
+    [
+      /^\/treasury\/accounts\/[^/]+\/bank-movements\/[^/]+\/reconcile$/u,
+      "/treasury/accounts/:id/bank-movements/:id/reconcile",
+    ],
     [/^\/documents\/convert$/u, "/documents/convert"],
     [/^\/invoices\/[^/]+\/payments$/u, "/invoices/:id/payments"],
     [/^\/contacts$/u, "/contacts"],
@@ -253,12 +256,8 @@ const contactSchema = z
         info: z.string().nullish(),
       })
       .nullish(),
-    client_record: z
-      .object({ num: z.number().int(), name: z.string().optional() })
-      .nullish(),
-    supplier_record: z
-      .object({ num: z.number().int(), name: z.string().optional() })
-      .nullish(),
+    client_record: z.object({ num: z.number().int(), name: z.string().optional() }).nullish(),
+    supplier_record: z.object({ num: z.number().int(), name: z.string().optional() }).nullish(),
     defaults: z
       .object({
         sales_channel: z.string().nullish(),
@@ -298,9 +297,7 @@ const contactSchema = z
           .catchall(z.unknown()),
       )
       .nullish(),
-    custom_fields: z
-      .array(z.object({ field: z.string().min(1), value: z.unknown() }))
-      .nullish(),
+    custom_fields: z.array(z.object({ field: z.string().min(1), value: z.unknown() })).nullish(),
   })
   .catchall(z.unknown());
 
@@ -560,20 +557,13 @@ export interface HoldedClient {
    */
   listCatalogue(resource: HoldedCatalogueResource): Promise<HoldedOption[]>;
   listTreasuryAccounts(options?: HoldedReadOptions): Promise<HoldedTreasuryAccount[]>;
-  listBankMovements(input: {
-    accountId: string;
-    startDate: string;
-    cursor?: string;
-  }): Promise<{
+  listBankMovements(input: { accountId: string; startDate: string; cursor?: string }): Promise<{
     items: HoldedBankMovementPayload[];
     hasMore: boolean;
     cursor: string | null;
   }>;
   findContactByTaxId(taxId: string): Promise<HoldedContact | null>;
-  getContact(
-    contactId: string,
-    options?: HoldedReadOptions,
-  ): Promise<HoldedContact | null>;
+  getContact(contactId: string, options?: HoldedReadOptions): Promise<HoldedContact | null>;
   createContact(input: HoldedContactInput): Promise<{ id: string }>;
   updateContact(contactId: string, input: HoldedContactInput): Promise<void>;
   /** Linked WordPress-managed people that must receive estimate copies. */
@@ -585,7 +575,10 @@ export interface HoldedClient {
   ): Promise<HoldedEstimateSummary[]>;
   /** Every estimate in the account, so an operator can find one without a booking. */
   listEstimates(): Promise<HoldedEstimateSummary[]>;
-  getEstimate(estimateId: string, options?: HoldedReadOptions): Promise<HoldedEstimateSummary | null>;
+  getEstimate(
+    estimateId: string,
+    options?: HoldedReadOptions,
+  ): Promise<HoldedEstimateSummary | null>;
   getInvoice(invoiceId: string): Promise<HoldedInvoiceSummary | null>;
   listNumberingSeries(type: HoldedNumberingType): Promise<HoldedOption[]>;
   /**
@@ -617,24 +610,37 @@ export interface HoldedClient {
   /** Line prices must exclude tax: Holded adds each line's tax on top. */
   configureReserveInvoice(invoiceId: string, input: HoldedInvoiceInput): Promise<void>;
   getInvoiceEvidence(invoiceId: string): Promise<HoldedInvoiceEvidence>;
-  registerInvoicePayment(invoiceId: string, input: {
-    amountCents: number; accountId: string; date: Date;
-  }): Promise<void>;
+  registerInvoicePayment(
+    invoiceId: string,
+    input: {
+      amountCents: number;
+      accountId: string;
+      date: Date;
+    },
+  ): Promise<void>;
   reconcileBankPayment(input: {
-    accountId: string; movementId: string; collectionId: string;
+    accountId: string;
+    movementId: string;
+    collectionId: string;
   }): Promise<void>;
   replaceEstimateLines(estimateId: string, items: HoldedDocumentLine[]): Promise<void>;
   /** Rewrites the stay a booking's estimate describes, replacing all its lines. */
-  updateEstimate(estimateId: string, input: {
-    description: string;
-    notes: string;
-    items: HoldedDocumentLine[];
-  }): Promise<void>;
-  removeEstimateDeductions(estimateId: string, input: {
-    contactId: string;
-    names: readonly string[];
-    serviceIds: readonly string[];
-  }): Promise<boolean>;
+  updateEstimate(
+    estimateId: string,
+    input: {
+      description: string;
+      notes: string;
+      items: HoldedDocumentLine[];
+    },
+  ): Promise<void>;
+  removeEstimateDeductions(
+    estimateId: string,
+    input: {
+      contactId: string;
+      names: readonly string[];
+      serviceIds: readonly string[];
+    },
+  ): Promise<boolean>;
 }
 
 function classify(outcome: ProviderHttpOutcome): HoldedError | null {
@@ -755,9 +761,7 @@ function writableContact(raw: z.infer<typeof contactSchema>): Record<string, unk
 
 const cataloguePageSchema = z.object({
   items: z.array(
-    z
-      .object({ id: z.union([z.string(), z.number()]).transform(String) })
-      .catchall(z.unknown()),
+    z.object({ id: z.union([z.string(), z.number()]).transform(String) }).catchall(z.unknown()),
   ),
   has_more: z.boolean().optional(),
   cursor: z.string().nullish(),
@@ -802,18 +806,22 @@ export function createHoldedClient(
 
   async function execute(input: Parameters<typeof executeProviderRequest>[0]) {
     const outcome = await executeProviderRequest(input);
-    logger.info({
-      event: "holded_request",
-      endpoint: holdedEndpointTemplate(input.logicalUrl),
-      method: ["GET", "POST", "PUT", "DELETE"].includes(input.init.method ?? "")
-        ? input.init.method : "unknown",
-      caller: holdedCallerSchema.safeParse(caller).data ?? "unknown",
-      outcome: outcome.kind,
-      status: outcome.kind === "response" ? outcome.status : null,
-      statusClass: outcome.kind === "response" ? outcome.statusClass : null,
-      bodyTooLarge: outcome.kind === "response" && outcome.bodyTooLarge,
-      durationMs: outcome.durationMs,
-    }, "Holded request completed");
+    logger.info(
+      {
+        event: "holded_request",
+        endpoint: holdedEndpointTemplate(input.logicalUrl),
+        method: ["GET", "POST", "PUT", "DELETE"].includes(input.init.method ?? "")
+          ? input.init.method
+          : "unknown",
+        caller: holdedCallerSchema.safeParse(caller).data ?? "unknown",
+        outcome: outcome.kind,
+        status: outcome.kind === "response" ? outcome.status : null,
+        statusClass: outcome.kind === "response" ? outcome.statusClass : null,
+        bodyTooLarge: outcome.kind === "response" && outcome.bodyTooLarge,
+        durationMs: outcome.durationMs,
+      },
+      "Holded request completed",
+    );
     return outcome;
   }
 
@@ -833,10 +841,7 @@ export function createHoldedClient(
     const failure = classify(outcome);
     if (failure) throw failure;
     if (outcome.kind === "response" && outcome.bodyTooLarge) {
-      throw new HoldedError(
-        "response_too_large",
-        "Holded response exceeded the permitted size",
-      );
+      throw new HoldedError("response_too_large", "Holded response exceeded the permitted size");
     }
     if (outcome.kind !== "response" || outcome.body === null) {
       throw new HoldedError("malformed_response", "Holded response could not be read");
@@ -887,11 +892,7 @@ export function createHoldedClient(
     };
   }
 
-  async function mutate(
-    method: "POST" | "PUT",
-    path: string,
-    body: unknown,
-  ): Promise<unknown> {
+  async function mutate(method: "POST" | "PUT", path: string, body: unknown): Promise<unknown> {
     const outcome = await execute({
       client: httpClient,
       logicalUrl: `${HOLDED_BASE_URL}${path}`,
@@ -912,7 +913,8 @@ export function createHoldedClient(
       throw new HoldedMutationError(
         failure.code,
         ["unauthorized", "not_found", "rate_limited", "invalid_request"].includes(failure.code)
-          ? "definitive_failure" : "unknown",
+          ? "definitive_failure"
+          : "unknown",
       );
     }
     if (outcome.kind !== "response" || outcome.bodyTooLarge) {
@@ -927,10 +929,7 @@ export function createHoldedClient(
   }
 
   /** Creates return the identifier only; the number needs a second read. */
-  async function readDocumentNumber(
-    collection: string,
-    id: string,
-  ): Promise<string | null> {
+  async function readDocumentNumber(collection: string, id: string): Promise<string | null> {
     const parsed = documentSchema.safeParse(await request("GET", `/${collection}/${id}`));
     return parsed.success ? (parsed.data.document_number ?? null) : null;
   }
@@ -946,9 +945,7 @@ export function createHoldedClient(
       const failure = error instanceof HoldedError ? error : null;
       const definitive =
         failure !== null &&
-        ["unauthorized", "not_found", "rate_limited", "invalid_request"].includes(
-          failure.code,
-        );
+        ["unauthorized", "not_found", "rate_limited", "invalid_request"].includes(failure.code);
       throw new HoldedCreationError(
         failure?.code ?? "unavailable",
         definitive ? "definitive_failure" : "unknown",
@@ -1011,11 +1008,7 @@ export function createHoldedClient(
     });
 
     if (outcome.kind === "network_error") {
-      throw new HoldedDeliveryError(
-        "unavailable",
-        "unknown",
-        "Holded delivery outcome is unknown",
-      );
+      throw new HoldedDeliveryError("unavailable", "unknown", "Holded delivery outcome is unknown");
     }
 
     const failure = classify(outcome);
@@ -1031,9 +1024,7 @@ export function createHoldedClient(
   }
 
   async function readContactForWrite(contactId: string) {
-    const parsed = contactSchema.safeParse(
-      await request("GET", `/contacts/${contactId}`),
-    );
+    const parsed = contactSchema.safeParse(await request("GET", `/contacts/${contactId}`));
     if (!parsed.success || !parsed.data.name?.trim()) {
       throw new HoldedError(
         "malformed_response",
@@ -1073,10 +1064,7 @@ export function createHoldedClient(
             });
             if (cursor) query.set("cursor", cursor);
 
-            const payload: unknown = await request(
-              "GET",
-              `/${resource}?${query.toString()}`,
-            );
+            const payload: unknown = await request("GET", `/${resource}?${query.toString()}`);
             const { options, cursor: next } = readCataloguePage(payload);
             collected.push(...options);
 
@@ -1201,9 +1189,7 @@ export function createHoldedClient(
         HOLDED_DOCUMENT_READ_CACHE_MS,
         async () => {
           try {
-            const parsed = contactSchema.safeParse(
-              await request("GET", `/contacts/${contactId}`),
-            );
+            const parsed = contactSchema.safeParse(await request("GET", `/contacts/${contactId}`));
             return parsed.success ? toContact(parsed.data) : null;
           } catch (error) {
             if (error instanceof HoldedError && error.code === "not_found") return null;
@@ -1233,11 +1219,13 @@ export function createHoldedClient(
             );
           }
 
-          return parsed.data.items
-            // Filtered again locally, so a server that ignored the parameter cannot
-            // put another customer's estimate in front of an operator.
-            .filter((item) => item.contact_id === contactId)
-            .map(toEstimate);
+          return (
+            parsed.data.items
+              // Filtered again locally, so a server that ignored the parameter cannot
+              // put another customer's estimate in front of an operator.
+              .filter((item) => item.contact_id === contactId)
+              .map(toEstimate)
+          );
         },
         options,
       );
@@ -1257,10 +1245,7 @@ export function createHoldedClient(
             });
             if (cursor) query.set("cursor", cursor);
 
-            const payload: unknown = await request(
-              "GET",
-              `/estimates?${query.toString()}`,
-            );
+            const payload: unknown = await request("GET", `/estimates?${query.toString()}`);
             const parsed = estimatePageSchema.safeParse(payload);
             if (!parsed.success) {
               throw new HoldedError(
@@ -1301,9 +1286,7 @@ export function createHoldedClient(
 
     async getInvoice(invoiceId) {
       try {
-        const parsed = invoiceSchema.safeParse(
-          await request("GET", `/invoices/${invoiceId}`),
-        );
+        const parsed = invoiceSchema.safeParse(await request("GET", `/invoices/${invoiceId}`));
         if (!parsed.success) {
           throw new HoldedError(
             "malformed_response",
@@ -1321,14 +1304,8 @@ export function createHoldedClient(
           price: parseDecimal(item.price),
           taxes: item.taxes,
         }));
-        if (
-          total === null ||
-          items.some((item) => item.units === null || item.price === null)
-        ) {
-          throw new HoldedError(
-            "malformed_response",
-            "Holded invoice amounts could not be read",
-          );
+        if (total === null || items.some((item) => item.units === null || item.price === null)) {
+          throw new HoldedError("malformed_response", "Holded invoice amounts could not be read");
         }
 
         return {
@@ -1380,9 +1357,7 @@ export function createHoldedClient(
           "Holded did not return an identifier for the created contact",
         );
       }
-      invalidateCachedHoldedReads(
-        `${credentialScope}:contact:detail:${parsed.data.id}`,
-      );
+      invalidateCachedHoldedReads(`${credentialScope}:contact:detail:${parsed.data.id}`);
       return { id: parsed.data.id };
     },
 
@@ -1399,7 +1374,7 @@ export function createHoldedClient(
           email: input.email,
           phone: input.phone ?? null,
           bill_address: {
-            ...(current.bill_address ?? {}),
+            ...current.bill_address,
             address: input.address ?? null,
             city: input.city ?? null,
             postal_code: input.postalCode ?? null,
@@ -1408,9 +1383,7 @@ export function createHoldedClient(
           },
         });
       } finally {
-        invalidateCachedHoldedReads(
-          `${credentialScope}:contact:detail:${contactId}`,
-        );
+        invalidateCachedHoldedReads(`${credentialScope}:contact:detail:${contactId}`);
       }
     },
 
@@ -1421,21 +1394,32 @@ export function createHoldedClient(
       for (let page = 0; page < HOLDED_MAX_CATALOGUE_PAGES; page++) {
         const query = new URLSearchParams({ limit: String(HOLDED_CATALOGUE_PAGE_SIZE) });
         if (cursor) query.set("cursor", cursor);
-        const parsed = contactPageSchema.extend({ has_more: z.boolean() }).safeParse(await request("GET", `/contacts?${query}`));
-        if (!parsed.success || parsed.data.items.length > HOLDED_CATALOGUE_PAGE_SIZE
-          || parsed.data.has_more && !parsed.data.items.length) {
+        const parsed = contactPageSchema
+          .extend({ has_more: z.boolean() })
+          .safeParse(await request("GET", `/contacts?${query}`));
+        if (
+          !parsed.success ||
+          parsed.data.items.length > HOLDED_CATALOGUE_PAGE_SIZE ||
+          (parsed.data.has_more && !parsed.data.items.length)
+        ) {
           throw new HoldedError("malformed_response", "Incomplete fiscal contact snapshot");
         }
         items.push(...parsed.data.items);
         if (!parsed.data.has_more) {
-          if (parsed.data.cursor) throw new HoldedError("malformed_response", "Inconsistent fiscal contact pagination");
+          if (parsed.data.cursor)
+            throw new HoldedError("malformed_response", "Inconsistent fiscal contact pagination");
           return items;
         }
         const next = parsed.data.cursor?.trim();
-        if (!next || cursors.has(next)) throw new HoldedError("malformed_response", "Invalid fiscal contact cursor");
-        cursors.add(next); cursor = next;
+        if (!next || cursors.has(next))
+          throw new HoldedError("malformed_response", "Invalid fiscal contact cursor");
+        cursors.add(next);
+        cursor = next;
       }
-      throw new HoldedError("malformed_response", "Fiscal contact snapshot exceeded its page limit");
+      throw new HoldedError(
+        "malformed_response",
+        "Fiscal contact snapshot exceeded its page limit",
+      );
     },
 
     async listDelegateEmails(contactId) {
@@ -1457,12 +1441,14 @@ export function createHoldedClient(
         }
 
         for (const candidate of parsed.data.items) {
-          if (candidate === null || typeof candidate !== "object" || Array.isArray(candidate)) continue;
+          if (candidate === null || typeof candidate !== "object" || Array.isArray(candidate))
+            continue;
           const person = candidate as Record<string, unknown>;
           const code = typeof person.code === "string" ? person.code.trim() : "";
           if (!code.startsWith(markerPrefix)) continue;
 
-          const normalizedEmail = typeof person.email === "string" ? person.email.trim().toLowerCase() : "";
+          const normalizedEmail =
+            typeof person.email === "string" ? person.email.trim().toLowerCase() : "";
           if (
             !delegateCodeSuffixSchema.safeParse(code.slice(markerPrefix.length)).success ||
             person.is_person !== true ||
@@ -1510,10 +1496,7 @@ export function createHoldedClient(
 
           const price = parseDecimal(parsed.data.price);
           if (price === null) {
-            throw new HoldedError(
-              "malformed_response",
-              "Holded service carries no usable price",
-            );
+            throw new HoldedError("malformed_response", "Holded service carries no usable price");
           }
           return {
             priceCents: toCents(price),
@@ -1548,9 +1531,8 @@ export function createHoldedClient(
           const { options } = readCataloguePage(payload);
           return options.map((option) => ({
             ...option,
-            name: option.name.replace(
-              /^l[i\u00ed]nea\s+([ef])$/iu,
-              (_label, series: string) => series.toUpperCase(),
+            name: option.name.replace(/^l[i\u00ed]nea\s+([ef])$/iu, (_label, series: string) =>
+              series.toUpperCase(),
             ),
           }));
         },
@@ -1570,13 +1552,7 @@ export function createHoldedClient(
     },
 
     async sendEstimate(estimateId, recipients, mailTemplateId, subject) {
-      await sendDocument(
-        "estimates",
-        estimateId,
-        recipients,
-        mailTemplateId,
-        subject,
-      );
+      await sendDocument("estimates", estimateId, recipients, mailTemplateId, subject);
     },
 
     async sendInvoice(invoiceId, recipients, mailTemplateId, subject) {
@@ -1634,25 +1610,41 @@ export function createHoldedClient(
 
     async getInvoiceEvidence(invoiceId) {
       // Invoice amounts arrive with comma decimals in production (`"1619,64"`).
-      const money = z.union([z.string().regex(/^(?:\d+(?:[.,]\d{1,2})?|\d{1,3}(?:\.\d{3})+,\d{1,2})$/u), z.number().nonnegative()])
+      const money = z
+        .union([
+          z.string().regex(/^(?:\d+(?:[.,]\d{1,2})?|\d{1,3}(?:\.\d{3})+,\d{1,2})$/u),
+          z.number().nonnegative(),
+        ])
         .transform((value) => Math.round((parseDecimal(value) ?? Number.NaN) * 100))
         .refine(Number.isSafeInteger);
-      const evidence = z.object({
-        from: z.object({ id: holdedProviderIdSchema, doc_type: z.string() }).nullable(),
-        draft: z.boolean(),
-        payments_total: money,
-        payments_pending: money,
-        payments_detail: z.array(z.object({
-          id: holdedProviderIdSchema, amount: money,
-          date: z.string().nullable(), bank_id: holdedProviderIdSchema,
-        })),
-      }).safeParse(await request("GET", `/invoices/${holdedProviderIdSchema.parse(invoiceId)}`));
-      if (!evidence.success) throw new HoldedError("malformed_response", "Invalid invoice evidence");
+      const evidence = z
+        .object({
+          from: z.object({ id: holdedProviderIdSchema, doc_type: z.string() }).nullable(),
+          draft: z.boolean(),
+          payments_total: money,
+          payments_pending: money,
+          payments_detail: z.array(
+            z.object({
+              id: holdedProviderIdSchema,
+              amount: money,
+              date: z.string().nullable(),
+              bank_id: holdedProviderIdSchema,
+            }),
+          ),
+        })
+        .safeParse(await request("GET", `/invoices/${holdedProviderIdSchema.parse(invoiceId)}`));
+      if (!evidence.success)
+        throw new HoldedError("malformed_response", "Invalid invoice evidence");
       return {
-        source: evidence.data.from, draft: evidence.data.draft,
-        paidCents: evidence.data.payments_total, pendingCents: evidence.data.payments_pending,
+        source: evidence.data.from,
+        draft: evidence.data.draft,
+        paidCents: evidence.data.payments_total,
+        pendingCents: evidence.data.payments_pending,
         payments: evidence.data.payments_detail.map((payment) => ({
-          id: payment.id, amountCents: payment.amount, date: payment.date, bankId: payment.bank_id,
+          id: payment.id,
+          amountCents: payment.amount,
+          date: payment.date,
+          bankId: payment.bank_id,
         })),
       };
     },
@@ -1666,9 +1658,17 @@ export function createHoldedClient(
     },
 
     async reconcileBankPayment(input) {
-      await mutate("POST",
+      await mutate(
+        "POST",
         `/treasury/accounts/${holdedProviderIdSchema.parse(input.accountId)}/bank-movements/${holdedProviderIdSchema.parse(input.movementId)}/reconcile`,
-        { documents: [{ document_id: holdedProviderIdSchema.parse(input.collectionId), document_type: "collection" }] },
+        {
+          documents: [
+            {
+              document_id: holdedProviderIdSchema.parse(input.collectionId),
+              document_type: "collection",
+            },
+          ],
+        },
       );
     },
 
@@ -1677,26 +1677,51 @@ export function createHoldedClient(
         id: z.string(),
         contact_id: z.string(),
         tax_included: z.boolean(),
-        lines: z.array(z.object({
-          name: z.string().nullish(),
-          service_id: z.string().nullish(),
-          units: z.union([z.string(), z.number()]),
-          price: z.union([z.string(), z.number()]),
-        }).passthrough()).min(1),
+        lines: z
+          .array(
+            z
+              .object({
+                name: z.string().nullish(),
+                service_id: z.string().nullish(),
+                units: z.union([z.string(), z.number()]),
+                price: z.union([z.string(), z.number()]),
+              })
+              .passthrough(),
+          )
+          .min(1),
       });
       const parsed = schema.safeParse(await request("GET", `/estimates/${estimateId}`));
-      if (!parsed.success || parsed.data.id !== estimateId || parsed.data.contact_id !== input.contactId ||
-        parsed.data.lines.some((line) => parseDecimal(line.price) === null || parseDecimal(line.units) === null)) {
+      if (
+        !parsed.success ||
+        parsed.data.id !== estimateId ||
+        parsed.data.contact_id !== input.contactId ||
+        parsed.data.lines.some(
+          (line) => parseDecimal(line.price) === null || parseDecimal(line.units) === null,
+        )
+      ) {
         throw new HoldedError("malformed_response", "Estimate lines could not be safely verified");
       }
       const names = new Set(input.names.map((name) => name.trim().toLowerCase()));
       const serviceIds = new Set(input.serviceIds);
-      const items = parsed.data.lines.filter((line) => !(parseDecimal(line.price)! < 0 &&
-        (names.has(line.name?.trim().toLowerCase() ?? "") || serviceIds.has(line.service_id ?? ""))));
+      const items = parsed.data.lines.filter(
+        (line) =>
+          !(
+            parseDecimal(line.price)! < 0 &&
+            (names.has(line.name?.trim().toLowerCase() ?? "") ||
+              serviceIds.has(line.service_id ?? ""))
+          ),
+      );
       if (items.length === parsed.data.lines.length) return false;
-      if (items.length === 0) throw new HoldedError("invalid_request", "Removing deductions would leave an empty estimate");
+      if (items.length === 0)
+        throw new HoldedError(
+          "invalid_request",
+          "Removing deductions would leave an empty estimate",
+        );
       try {
-        await request("PUT", `/estimates/${estimateId}`, { tax_included: parsed.data.tax_included, items });
+        await request("PUT", `/estimates/${estimateId}`, {
+          tax_included: parsed.data.tax_included,
+          items,
+        });
       } finally {
         invalidateCachedHoldedReads(`${credentialScope}:estimate:`);
       }

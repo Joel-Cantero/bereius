@@ -8,10 +8,7 @@ type PrismaLogEvent = {
 };
 
 export type PrismaLogEmitter = {
-  $on(
-    level: "warn" | "error",
-    callback: (event: PrismaLogEvent) => void,
-  ): unknown;
+  $on(level: "warn" | "error", callback: (event: PrismaLogEvent) => void): unknown;
 };
 
 export function registerPrismaLogging(client: PrismaLogEmitter, logger: Logger): void {

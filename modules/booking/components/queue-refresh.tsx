@@ -39,14 +39,11 @@ function Feedback({ state }: { state: IntakeActionState }) {
 export function QueueRefresh({ action }: { action: IntakeAction }) {
   const t = useTranslations("Bookings.queue");
   const router = useRouter();
-  const [state, formAction, pending] = useActionState<IntakeActionState, FormData>(
-    async () => {
-      const result = await action();
-      if (result.status === "done") router.refresh();
-      return result;
-    },
-    IDLE,
-  );
+  const [state, formAction, pending] = useActionState<IntakeActionState, FormData>(async () => {
+    const result = await action();
+    if (result.status === "done") router.refresh();
+    return result;
+  }, IDLE);
 
   return (
     <form action={formAction} className="flex flex-col items-start gap-2 sm:items-end">

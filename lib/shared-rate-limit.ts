@@ -68,18 +68,20 @@ export async function consumeSharedRateLimit({
   if (!row) throw new Error("Rate limit counter did not return a result");
 
   if (Math.random() < CLEANUP_PROBABILITY) {
-    void database.$executeRaw(Prisma.sql`
+    void database
+      .$executeRaw(Prisma.sql`
       DELETE FROM "RateLimitBucket"
       WHERE ctid IN (
         SELECT ctid FROM "RateLimitBucket"
         WHERE "resetAt" <= statement_timestamp() AND "key" <> ${key}
         LIMIT 1000
       )
-    `).catch((error: unknown) => {
-      if (logCleanupErrors) {
-        logger.warn({ err: error }, "expired rate-limit bucket cleanup failed");
-      }
-    });
+    `)
+      .catch((error: unknown) => {
+        if (logCleanupErrors) {
+          logger.warn({ err: error }, "expired rate-limit bucket cleanup failed");
+        }
+      });
   }
 
   return {

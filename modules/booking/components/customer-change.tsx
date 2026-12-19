@@ -6,10 +6,7 @@ import { LoaderCircle, Search, UserRoundPen } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type {
-  ContactActionState,
-  CustomerLookupState,
-} from "@/modules/booking/actions/contact";
+import type { ContactActionState, CustomerLookupState } from "@/modules/booking/actions/contact";
 
 type LookupAction = (
   previous: CustomerLookupState,

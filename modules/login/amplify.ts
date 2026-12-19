@@ -16,8 +16,10 @@ import { loginEmailSchema } from "./schema";
 export const completionSchema = z.discriminatedUnion("mode", [
   z.strictObject({ mode: z.literal("login"), csrfToken: z.string().min(1) }),
   z.strictObject({
-    mode: z.literal("signup"), csrfToken: z.string().min(1),
-    name: profileNameSchema, policyAccepted: z.literal(true),
+    mode: z.literal("signup"),
+    csrfToken: z.string().min(1),
+    name: profileNameSchema,
+    policyAccepted: z.literal(true),
   }),
 ]);
 
@@ -43,18 +45,26 @@ export async function completeAmplifyAuth(
   if (!account) {
     // Never attach an unrecognised identity to an existing operator by email.
     const existing = await db.user.findUnique({
-      where: { normalizedEmail: email.data }, select: { id: true },
+      where: { normalizedEmail: email.data },
+      select: { id: true },
     });
     if (existing) return { status: "denied" } as const;
     if (input.mode === "login") return { status: "profile" } as const;
     await db.user.create({
       data: {
-        email: email.data, normalizedEmail: email.data, name: input.name,
-        emailVerified: now, status: "PENDING",
+        email: email.data,
+        normalizedEmail: email.data,
+        name: input.name,
+        emailVerified: now,
+        status: "PENDING",
         accounts: { create: { ...identity, type: "email" } },
-        policyAcceptance: { create: {
-          acceptedAt: now, termsVersion: TERMS_VERSION, privacyVersion: PRIVACY_NOTICE_VERSION,
-        } },
+        policyAcceptance: {
+          create: {
+            acceptedAt: now,
+            termsVersion: TERMS_VERSION,
+            privacyVersion: PRIVACY_NOTICE_VERSION,
+          },
+        },
       },
     });
     return { status: "pending" } as const;
@@ -64,7 +74,8 @@ export async function completeAmplifyAuth(
 
   const sessionToken = amplifySessionKey(amplify.id);
   const bound = await db.session.findUnique({
-    where: { sessionToken }, select: { userId: true, expires: true },
+    where: { sessionToken },
+    select: { userId: true, expires: true },
   });
   if (bound) {
     if (bound.userId !== account.user.id) return { status: "denied" } as const;
@@ -81,7 +92,9 @@ export async function completeAmplifyAuth(
   if (!createSession) throw new Error("Missing database session adapter");
   try {
     await createSession({
-      userId: account.user.id, sessionToken, expires: amplify.expiresAt,
+      userId: account.user.id,
+      sessionToken,
+      expires: amplify.expiresAt,
       authenticatedAt: amplify.createdAt,
     } as Parameters<typeof createSession>[0]);
   } catch (error) {

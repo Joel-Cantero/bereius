@@ -41,10 +41,7 @@ export function AppSidebar({
   const pathname = usePathname();
 
   return (
-    <Sidebar
-      collapsible="icon"
-      className="h-svh"
-    >
+    <Sidebar collapsible="icon" className="h-svh">
       <SidebarHeader>
         <div className="flex items-center gap-2">
           <Link
@@ -52,7 +49,10 @@ export function AppSidebar({
             aria-label={brandName}
             className="flex min-w-0 flex-1 items-center gap-2 rounded-md p-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <span aria-hidden="true" className="size-8 shrink-0 bg-[url('/branding/logo-berea.svg')] bg-contain bg-center bg-no-repeat" />
+            <span
+              aria-hidden="true"
+              className="size-8 shrink-0 bg-[url('/branding/logo-berea.svg')] bg-contain bg-center bg-no-repeat"
+            />
             <span className="truncate text-sm font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
               {brandName}
             </span>
@@ -62,14 +62,8 @@ export function AppSidebar({
       </SidebarHeader>
       <SidebarContent>
         {sections.map((section) => (
-          <SidebarGroup
-            key={section.key}
-            role="group"
-            aria-labelledby={`sidebar-${section.key}`}
-          >
-            <SidebarGroupLabel id={`sidebar-${section.key}`}>
-              {section.label}
-            </SidebarGroupLabel>
+          <SidebarGroup key={section.key} role="group" aria-labelledby={`sidebar-${section.key}`}>
+            <SidebarGroupLabel id={`sidebar-${section.key}`}>{section.label}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {section.links.map((link) => {
@@ -85,10 +79,7 @@ export function AppSidebar({
                         isActive={active}
                         tooltip={link.label}
                         render={
-                          <Link
-                            href={link.href}
-                            aria-current={active ? "page" : undefined}
-                          />
+                          <Link href={link.href} aria-current={active ? "page" : undefined} />
                         }
                       >
                         <Icon aria-hidden="true" />

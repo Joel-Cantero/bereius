@@ -2,11 +2,7 @@ import "server-only";
 
 import { getTranslations } from "next-intl/server";
 
-import type {
-  ConsoleLink,
-  ConsoleSection,
-  ConsoleUser,
-} from "@/modules/console/sections";
+import type { ConsoleLink, ConsoleSection, ConsoleUser } from "@/modules/console/sections";
 import { getPathname } from "@/i18n/navigation";
 import { getCurrentSession } from "@/lib/session";
 import { getProfileInitials } from "@/modules/account/initials";

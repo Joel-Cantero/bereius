@@ -49,12 +49,8 @@ interface DataExportPanelProps {
   callbackNotice: PersonalDataExportVerificationResult | null;
   messages: DataExportPanelMessages;
   csrfToken?: string;
-  requestExport?: (
-    command: PersonalDataExportCommand,
-  ) => Promise<PersonalDataExportRequestResult>;
-  downloadExport?: (
-    command: PersonalDataExportCommand,
-  ) => Promise<DownloadResult>;
+  requestExport?: (command: PersonalDataExportCommand) => Promise<PersonalDataExportRequestResult>;
+  downloadExport?: (command: PersonalDataExportCommand) => Promise<DownloadResult>;
   saveDownload?: (blob: Blob, filename: string) => void;
   navigate?: (path: string) => void;
 }
@@ -95,10 +91,7 @@ function formatRemainingTime(locale: AccountLocale, seconds: number) {
 
 function normalizeRetryAfter(value: number | undefined) {
   if (!Number.isFinite(value)) return 1;
-  return Math.min(
-    MAX_RETRY_AFTER_SECONDS,
-    Math.max(1, Math.ceil(value ?? 1)),
-  );
+  return Math.min(MAX_RETRY_AFTER_SECONDS, Math.max(1, Math.ceil(value ?? 1)));
 }
 
 function initialPanelState(
@@ -112,10 +105,7 @@ function initialPanelState(
   return authorization.status === "expired" ? "expired" : "idle";
 }
 
-async function postJson(
-  path: string,
-  command: PersonalDataExportCommand,
-) {
+async function postJson(path: string, command: PersonalDataExportCommand) {
   return fetch(path, {
     method: "POST",
     credentials: "same-origin",
@@ -129,15 +119,13 @@ async function defaultRequestClient(
   command: PersonalDataExportCommand,
 ): Promise<PersonalDataExportRequestResult> {
   const response = await postJson("/api/account/data-export/request", command);
-  const result = (await response.json().catch(() => null)) as
-    | PersonalDataExportRequestResult
-    | null;
+  const result = (await response
+    .json()
+    .catch(() => null)) as PersonalDataExportRequestResult | null;
   return result ?? { status: "unavailable" };
 }
 
-async function defaultDownloadClient(
-  command: PersonalDataExportCommand,
-): Promise<DownloadResult> {
+async function defaultDownloadClient(command: PersonalDataExportCommand): Promise<DownloadResult> {
   const response = await postJson("/api/account/data-export/download", command);
   if (response.ok) {
     const disposition = response.headers.get("content-disposition") ?? "";
@@ -147,9 +135,10 @@ async function defaultDownloadClient(
     if (!filename) return { status: "unavailable" };
     return { status: "completed", blob: await response.blob(), filename };
   }
-  const result = (await response.json().catch(() => null)) as
-    | Exclude<DownloadResult, { status: "completed" }>
-    | null;
+  const result = (await response.json().catch(() => null)) as Exclude<
+    DownloadResult,
+    { status: "completed" }
+  > | null;
   return result ?? { status: "unavailable" };
 }
 
@@ -169,9 +158,7 @@ async function getCsrfToken(provided?: string) {
     credentials: "same-origin",
     cache: "no-store",
   });
-  const result = (await response.json().catch(() => null)) as
-    | { csrfToken?: unknown }
-    | null;
+  const result = (await response.json().catch(() => null)) as { csrfToken?: unknown } | null;
   if (!response.ok || typeof result?.csrfToken !== "string" || !result.csrfToken) {
     throw new Error("CSRF token unavailable");
   }
@@ -193,12 +180,9 @@ export function DataExportPanel({
   saveDownload = defaultSaveDownload,
   navigate = defaultNavigate,
 }: DataExportPanelProps) {
-  const [state, setState] = useState(() =>
-    initialPanelState(authorizationState, callbackNotice),
-  );
+  const [state, setState] = useState(() => initialPanelState(authorizationState, callbackNotice));
   const [retryAction, setRetryAction] = useState<RetryAction>(() =>
-    callbackNotice?.status === "rate_limited" &&
-    authorizationState.status === "ready"
+    callbackNotice?.status === "rate_limited" && authorizationState.status === "ready"
       ? "confirmation"
       : "request",
   );
@@ -208,14 +192,10 @@ export function DataExportPanel({
       : null,
   );
   const [retryRemaining, setRetryRemaining] = useState(() =>
-    callbackNotice?.status === "rate_limited"
-      ? normalizeRetryAfter(callbackNotice.retryAfter)
-      : 0,
+    callbackNotice?.status === "rate_limited" ? normalizeRetryAfter(callbackNotice.retryAfter) : 0,
   );
   const [authorizationRemaining, setAuthorizationRemaining] = useState(() =>
-    authorizationState.status === "ready"
-      ? secondsUntil(authorizationState.expiresAt)
-      : 0,
+    authorizationState.status === "ready" ? secondsUntil(authorizationState.expiresAt) : 0,
   );
   const inFlightRef = useRef(false);
   const alertRef = useRef<HTMLDivElement>(null);
@@ -301,8 +281,7 @@ export function DataExportPanel({
         ) {
           return current;
         }
-        expiryFocusRef.current =
-          document.activeElement === downloadButtonRef.current;
+        expiryFocusRef.current = document.activeElement === downloadButtonRef.current;
         return "expired";
       });
     };
@@ -321,8 +300,7 @@ export function DataExportPanel({
       setRetryRemaining(remaining);
       if (remaining !== 0) return;
       setState(
-        authorizationExpiresAt !== null &&
-          secondsUntil(authorizationExpiresAt) > 0
+        authorizationExpiresAt !== null && secondsUntil(authorizationExpiresAt) > 0
           ? "ready"
           : "idle",
       );
@@ -346,8 +324,7 @@ export function DataExportPanel({
     state === "downloading" ||
     state === "downloaded" ||
     state === "download_error" ||
-    ((state === "invalid" || state === "rate_limited") &&
-      authorizationState.status === "ready");
+    ((state === "invalid" || state === "rate_limited") && authorizationState.status === "ready");
   const status =
     state === "requesting"
       ? messages.requesting
@@ -372,10 +349,7 @@ export function DataExportPanel({
           : state === "download_error"
             ? messages.downloadError
             : state === "rate_limited"
-              ? messages.rateLimited.replace(
-                  "{seconds}",
-                  String(Math.max(1, retryRemaining)),
-                )
+              ? messages.rateLimited.replace("{seconds}", String(Math.max(1, retryRemaining)))
               : null;
   const showAuthorizationCountdown =
     authorizationState.status === "ready" &&
@@ -386,8 +360,7 @@ export function DataExportPanel({
       state === "download_error" ||
       state === "invalid" ||
       state === "rate_limited");
-  const callbackStatus =
-    callbackNotice?.status === "ready" && state === "ready" ? status : null;
+  const callbackStatus = callbackNotice?.status === "ready" && state === "ready" ? status : null;
   const callbackError =
     (callbackNotice?.status === "invalid" && state === "invalid") ||
     (callbackNotice?.status === "rate_limited" && state === "rate_limited")
@@ -412,11 +385,7 @@ export function DataExportPanel({
   }, [state]);
 
   useEffect(() => {
-    if (
-      !callbackReadyFocusedRef.current &&
-      callbackNoticeStatus === "ready" &&
-      state === "ready"
-    ) {
+    if (!callbackReadyFocusedRef.current && callbackNoticeStatus === "ready" && state === "ready") {
       callbackReadyFocusedRef.current = true;
       statusRef.current?.focus();
     }
@@ -429,15 +398,10 @@ export function DataExportPanel({
       className="space-y-5"
     >
       <div className="space-y-2">
-        <h2
-          id="personal-data-export-heading"
-          className="text-lg font-semibold text-foreground"
-        >
+        <h2 id="personal-data-export-heading" className="text-lg font-semibold text-foreground">
           {messages.title}
         </h2>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {messages.description}
-        </p>
+        <p className="max-w-2xl text-sm text-muted-foreground">{messages.description}</p>
       </div>
 
       <Alert role="note" className="max-w-2xl">
@@ -494,9 +458,7 @@ export function DataExportPanel({
           type="button"
           disabled={
             pending ||
-            (state === "rate_limited" &&
-              retryAction === "download" &&
-              retryRemaining > 0)
+            (state === "rate_limited" && retryAction === "download" && retryRemaining > 0)
           }
           onClick={download}
           className="min-h-11 w-full min-w-11 whitespace-normal text-center motion-reduce:transition-none sm:w-auto sm:min-w-48"

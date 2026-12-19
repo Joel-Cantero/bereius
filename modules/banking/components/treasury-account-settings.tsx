@@ -40,9 +40,7 @@ export function TreasuryAccountSettings({
 }: TreasuryAccountSettingsProps) {
   const t = useTranslations("Bookings.settings.treasury");
   const [state, formAction, pending] = useActionState(action, IDLE);
-  const eligible = options.filter(
-    (option) => !option.archived && option.currency === "EUR",
-  );
+  const eligible = options.filter((option) => !option.archived && option.currency === "EUR");
   const accountUnavailable = status !== "ok" || eligible.length === 0;
   const importStartDate = current?.importStartDate ?? defaultImportStartDate;
   const dateLocked = current?.importStartDateLocked ?? false;
@@ -57,9 +55,7 @@ export function TreasuryAccountSettings({
       </div>
 
       {status !== "ok" ? (
-        <p className="text-sm text-amber-700 dark:text-amber-400">
-          {t(`availability.${status}`)}
-        </p>
+        <p className="text-sm text-amber-700 dark:text-amber-400">{t(`availability.${status}`)}</p>
       ) : null}
 
       <form action={formAction} className="flex flex-col gap-3">

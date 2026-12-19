@@ -16,7 +16,10 @@ import {
   type ReconciliationActionsProps,
 } from "@/modules/banking/components/reconciliation-actions";
 import type { BankMovementRow } from "@/modules/banking/types";
-import { MovementBookingDialog, type MovementCandidateActions } from "@/modules/banking/components/movement-booking-dialog";
+import {
+  MovementBookingDialog,
+  type MovementCandidateActions,
+} from "@/modules/banking/components/movement-booking-dialog";
 import { PaymentOperationStatus } from "@/modules/banking/components/payment-operation-status";
 
 export interface MovementTableProps extends Partial<MovementCandidateActions> {
@@ -27,10 +30,8 @@ export interface MovementTableProps extends Partial<MovementCandidateActions> {
   resumeAction?: ReconciliationActionsProps["confirmAction"];
 }
 
-const GREEN_BADGE =
-  "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200";
-const RED_BADGE =
-  "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200";
+const GREEN_BADGE = "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200";
+const RED_BADGE = "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200";
 
 function formatBankDate(value: string, locale: string) {
   return new Intl.DateTimeFormat(locale, {
@@ -61,8 +62,7 @@ export function formatMinorUnits(
     signDisplay,
   });
   const decimal =
-    formatter.formatToParts(1.1).find((part) => part.type === "decimal")?.value ??
-    ".";
+    formatter.formatToParts(1.1).find((part) => part.type === "decimal")?.value ?? ".";
   let insertedAmount = false;
 
   return formatter
@@ -108,43 +108,49 @@ export function MovementTable({
         {rows.map((row) => (
           <Fragment key={row.id}>
             <TableRow data-direction={row.direction}>
-              <TableCell>
-                {row.valueDate ? formatBankDate(row.valueDate, locale) : empty}
-              </TableCell>
+              <TableCell>{row.valueDate ? formatBankDate(row.valueDate, locale) : empty}</TableCell>
               <TableCell className="whitespace-normal break-words">
-                {row.status === "pending" && row.direction === "income" && row.currency === "EUR" &&
-                  !row.operation && loadCandidatesAction && confirmCandidateAction ? (
-                  <MovementBookingDialog movementId={row.id} amountMinor={row.amountMinor} concept={row.concept}
-                    loadCandidatesAction={loadCandidatesAction} confirmCandidateAction={confirmCandidateAction} />
-                ) : row.concept ?? empty}
+                {row.status === "pending" &&
+                row.direction === "income" &&
+                row.currency === "EUR" &&
+                !row.operation &&
+                loadCandidatesAction &&
+                confirmCandidateAction ? (
+                  <MovementBookingDialog
+                    movementId={row.id}
+                    amountMinor={row.amountMinor}
+                    concept={row.concept}
+                    loadCandidatesAction={loadCandidatesAction}
+                    confirmCandidateAction={confirmCandidateAction}
+                  />
+                ) : (
+                  (row.concept ?? empty)
+                )}
               </TableCell>
               <TableCell className="text-right font-medium tabular-nums">
                 {formatMinorUnits(row.amountMinor, row.currency, locale)}
               </TableCell>
               <TableCell>
-                <Badge
-                  className={row.status === "reconciled" ? GREEN_BADGE : RED_BADGE}
-                >
+                <Badge className={row.status === "reconciled" ? GREEN_BADGE : RED_BADGE}>
                   {t(`statuses.${row.status}`)}
                 </Badge>
               </TableCell>
               <TableCell>
-                <Badge
-                  className={row.direction === "income" ? GREEN_BADGE : RED_BADGE}
-                >
+                <Badge className={row.direction === "income" ? GREEN_BADGE : RED_BADGE}>
                   {t(`directions.${row.direction}`)}
                 </Badge>
               </TableCell>
             </TableRow>
             {row.operation ? (
-              <TableRow><TableCell colSpan={5}><PaymentOperationStatus operation={row.operation} resumeAction={resumeAction} /></TableCell></TableRow>
+              <TableRow>
+                <TableCell colSpan={5}>
+                  <PaymentOperationStatus operation={row.operation} resumeAction={resumeAction} />
+                </TableCell>
+              </TableRow>
             ) : null}
             {(row.operation ? [] : row.proposals).map((proposal) => (
               <TableRow key={proposal.id} className="hover:bg-transparent">
-                <TableCell
-                  colSpan={5}
-                  className="bg-zinc-50/70 py-3 dark:bg-zinc-900/30"
-                >
+                <TableCell colSpan={5} className="bg-zinc-50/70 py-3 dark:bg-zinc-900/30">
                   <ReconciliationActions
                     proposal={proposal}
                     confirmAction={confirmAction}

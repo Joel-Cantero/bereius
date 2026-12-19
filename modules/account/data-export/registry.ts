@@ -8,8 +8,7 @@ import {
   type PersonalDataClassification,
 } from "@/modules/account/data-export/types";
 
-const NAMESPACE_PATTERN =
-  /^[a-z][A-Za-z0-9]*(?:\.[a-z][A-Za-z0-9]*)*$/u;
+const NAMESPACE_PATTERN = /^[a-z][A-Za-z0-9]*(?:\.[a-z][A-Za-z0-9]*)*$/u;
 const UNAVAILABLE_REASON_PATTERN = /^[a-z][a-z0-9_]*$/u;
 
 function registryError(message: string): never {
@@ -41,11 +40,7 @@ function validateDeclaration(declaration: PersonalDataModuleDeclaration) {
   validateSchemaVersion(declaration.schemaVersion, declaration.namespace);
   assertUnique(declaration.classifications, "classification");
   for (const classification of declaration.classifications) {
-    if (
-      !personalDataClassifications.includes(
-        classification as PersonalDataClassification,
-      )
-    ) {
+    if (!personalDataClassifications.includes(classification as PersonalDataClassification)) {
       registryError(`invalid classification for ${declaration.namespace}`);
     }
   }
@@ -82,12 +77,8 @@ export function createPersonalDataExportRegistry(
   declarationsInput: readonly PersonalDataModuleDeclaration[],
   contributorsInput: readonly PersonalDataExportContributor[],
 ): PersonalDataExportRegistry {
-  const declarationNamespaces = declarationsInput.map(
-    ({ namespace }) => namespace,
-  );
-  const contributorNamespaces = contributorsInput.map(
-    ({ namespace }) => namespace,
-  );
+  const declarationNamespaces = declarationsInput.map(({ namespace }) => namespace);
+  const contributorNamespaces = contributorsInput.map(({ namespace }) => namespace);
   assertUnique(declarationNamespaces, "declaration namespace");
   assertUnique(contributorNamespaces, "contributor namespace");
 
@@ -103,16 +94,10 @@ export function createPersonalDataExportRegistry(
   }
 
   const declarationsByNamespace = new Map(
-    declarationsInput.map((declaration) => [
-      declaration.namespace,
-      copyDeclaration(declaration),
-    ]),
+    declarationsInput.map((declaration) => [declaration.namespace, copyDeclaration(declaration)]),
   );
   const contributorsByNamespace = new Map(
-    contributorsInput.map((contributor) => [
-      contributor.namespace,
-      copyContributor(contributor),
-    ]),
+    contributorsInput.map((contributor) => [contributor.namespace, copyContributor(contributor)]),
   );
 
   for (const [namespace, declaration] of declarationsByNamespace) {

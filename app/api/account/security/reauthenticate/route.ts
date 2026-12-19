@@ -4,10 +4,7 @@ import { validateAuthCsrfToken } from "@/lib/auth-csrf";
 import { getEnv } from "@/lib/env";
 import { readRequestSessionToken } from "@/lib/session";
 import { getRequestLogger } from "@/lib/logger";
-import {
-  getClientIdentifier,
-  resolveTrustedRequestOrigin,
-} from "@/lib/request-context";
+import { getClientIdentifier, resolveTrustedRequestOrigin } from "@/lib/request-context";
 import { consumeSharedRateLimit } from "@/lib/shared-rate-limit";
 import {
   accountSecurityReauthenticationSchema,
@@ -47,10 +44,7 @@ export async function POST(request: NextRequest) {
     windowMs: RATE_LIMIT_WINDOW_MS,
   });
   if (!clientLimit.allowed) {
-    log.warn(
-      { outcome: ACCOUNT_SECURITY_REAUTHENTICATION_RATE_LIMITED_OUTCOME },
-      LOG_MESSAGE,
-    );
+    log.warn({ outcome: ACCOUNT_SECURITY_REAUTHENTICATION_RATE_LIMITED_OUTCOME }, LOG_MESSAGE);
     return rateLimited(clientLimit.retryAfterSeconds);
   }
 
@@ -84,10 +78,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (!env.MAIL.enabled) {
-    log.warn(
-      { outcome: ACCOUNT_SECURITY_REAUTHENTICATION_UNAVAILABLE_OUTCOME },
-      LOG_MESSAGE,
-    );
+    log.warn({ outcome: ACCOUNT_SECURITY_REAUTHENTICATION_UNAVAILABLE_OUTCOME }, LOG_MESSAGE);
     return Response.json({ status: "unavailable" }, { status: 503 });
   }
 
@@ -98,17 +89,11 @@ export async function POST(request: NextRequest) {
   }).catch(() => ({ status: "unavailable" as const }));
 
   if (result.status === "sent") {
-    log.info(
-      { outcome: ACCOUNT_SECURITY_REAUTHENTICATION_SENT_OUTCOME },
-      LOG_MESSAGE,
-    );
+    log.info({ outcome: ACCOUNT_SECURITY_REAUTHENTICATION_SENT_OUTCOME }, LOG_MESSAGE);
     return Response.json({ status: "sent" }, { status: 202 });
   }
   if (result.status === "rate_limited") {
-    log.warn(
-      { outcome: ACCOUNT_SECURITY_REAUTHENTICATION_RATE_LIMITED_OUTCOME },
-      LOG_MESSAGE,
-    );
+    log.warn({ outcome: ACCOUNT_SECURITY_REAUTHENTICATION_RATE_LIMITED_OUTCOME }, LOG_MESSAGE);
     return rateLimited(result.retryAfter);
   }
   if (result.status === "unauthenticated") {
@@ -121,9 +106,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  log.warn(
-    { outcome: ACCOUNT_SECURITY_REAUTHENTICATION_UNAVAILABLE_OUTCOME },
-    LOG_MESSAGE,
-  );
+  log.warn({ outcome: ACCOUNT_SECURITY_REAUTHENTICATION_UNAVAILABLE_OUTCOME }, LOG_MESSAGE);
   return Response.json({ status: "unavailable" }, { status: 503 });
 }

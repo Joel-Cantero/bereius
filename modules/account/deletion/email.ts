@@ -1,10 +1,7 @@
 import "server-only";
 
 import { sendTransactionalEmail } from "@/lib/email/index";
-import {
-  renderEmailPresentation,
-  type EmailBrand,
-} from "@/lib/email/presentation";
+import { renderEmailPresentation, type EmailBrand } from "@/lib/email/presentation";
 import { getEnv } from "@/lib/env";
 import type { AccountLocale } from "@/modules/account/types";
 
@@ -30,12 +27,8 @@ export function buildAccountDeletionEmail(
   }).then((content) => ({ recipient, locale, ...content }));
 }
 
-export async function sendAccountDeletionEmail(
-  options: AccountDeletionEmailOptions,
-) {
+export async function sendAccountDeletionEmail(options: AccountDeletionEmailOptions) {
   const mail = getEnv().MAIL;
   if (!mail.enabled) throw new Error("Transactional email is disabled");
-  return sendTransactionalEmail(
-    await buildAccountDeletionEmail(options, mail.brand),
-  );
+  return sendTransactionalEmail(await buildAccountDeletionEmail(options, mail.brand));
 }

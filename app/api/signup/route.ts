@@ -5,23 +5,14 @@ import { getAuthEmailAddressRateLimitKey } from "@/lib/auth-email-rate-limit";
 import { getEnv } from "@/lib/env";
 import { getRequestLogger } from "@/lib/logger";
 import { getProviderAvailability } from "@/lib/provider-availability";
-import {
-  getClientIdentifier,
-  resolveTrustedRequestOrigin,
-} from "@/lib/request-context";
+import { getClientIdentifier, resolveTrustedRequestOrigin } from "@/lib/request-context";
 import { consumeSharedRateLimit } from "@/lib/shared-rate-limit";
 import { signupRequestSchema } from "@/modules/signup/schema";
-import {
-  processSignup,
-  waitForAcceptedSignup,
-} from "@/modules/signup/service";
+import { processSignup, waitForAcceptedSignup } from "@/modules/signup/service";
 
 const RATE_LIMIT_WINDOW_MS = 15 * 60_000;
 
-function rateLimitResponse(
-  request: NextRequest,
-  retryAfterSeconds: number,
-) {
+function rateLimitResponse(request: NextRequest, retryAfterSeconds: number) {
   getRequestLogger(request, { route: "/api/signup" }).warn(
     { retryAfterSeconds },
     "signup rate limit exceeded",

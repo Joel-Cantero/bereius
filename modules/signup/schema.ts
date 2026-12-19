@@ -2,10 +2,7 @@ import { z } from "zod";
 
 import { profileNameSchema } from "@/lib/validation/profile-name";
 import { loginEmailSchema } from "@/modules/login/schema";
-import type {
-  SignupClientInput,
-  ValidatedSignupRequest,
-} from "@/modules/signup/types";
+import type { SignupClientInput, ValidatedSignupRequest } from "@/modules/signup/types";
 
 export const signupLocaleSchema = z.enum(["en", "es", "ca"]);
 const policyAcceptanceSchema = z.literal(true);

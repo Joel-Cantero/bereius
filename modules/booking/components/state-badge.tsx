@@ -15,12 +15,6 @@ const TONES: Record<BookingState, string> = {
   CANCELLED: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400",
 };
 
-export function BookingStateBadge({
-  state,
-  label,
-}: {
-  state: BookingState;
-  label: string;
-}) {
+export function BookingStateBadge({ state, label }: { state: BookingState; label: string }) {
   return <Badge className={TONES[state]}>{label}</Badge>;
 }

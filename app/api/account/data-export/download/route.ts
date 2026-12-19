@@ -113,12 +113,7 @@ export async function POST(request: NextRequest) {
   if (result.status === "rate_limited") {
     const retryAfter = result.retryAfter ?? 1;
     logOutcome("warn", "generation_rate_limited");
-    return problem(
-      "rate_limited",
-      429,
-      { retryAfter },
-      { "Retry-After": String(retryAfter) },
-    );
+    return problem("rate_limited", 429, { retryAfter }, { "Retry-After": String(retryAfter) });
   }
   if (result.status === "unauthenticated") {
     logOutcome("warn", "generation_failed");

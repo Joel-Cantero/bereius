@@ -3,10 +3,7 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 
 import { db } from "@/lib/db";
-import {
-  executeProviderRequest,
-  nativeProviderHttpClient,
-} from "@/lib/email/http";
+import { executeProviderRequest, nativeProviderHttpClient } from "@/lib/email/http";
 import type { ProviderHttpClient } from "@/lib/email/types";
 import type { BrevoMailConfig, MailjetMailConfig } from "@/lib/env";
 import { logger } from "@/lib/logger";
@@ -15,8 +12,7 @@ import { createRequestId } from "@/lib/request-context";
 const HEALTH_CACHE_MS = 60_000;
 const HEALTH_LOCK_MS = 2_000;
 const BREVO_HEALTH_URL = "https://api.brevo.com/v3/account";
-const MAILJET_HEALTH_URL =
-  "https://api.mailjet.com/v3/REST/sender?Limit=1";
+const MAILJET_HEALTH_URL = "https://api.mailjet.com/v3/REST/sender?Limit=1";
 
 type EnabledMailConfig = BrevoMailConfig | MailjetMailConfig;
 
@@ -45,10 +41,7 @@ function snapshotResult(snapshot: HealthSnapshot, now: Date) {
   }
   return {
     available: false as const,
-    retryAfterSeconds: Math.max(
-      1,
-      Math.ceil((snapshot.resetAt.getTime() - now.getTime()) / 1_000),
-    ),
+    retryAfterSeconds: Math.max(1, Math.ceil((snapshot.resetAt.getTime() - now.getTime()) / 1_000)),
   };
 }
 
@@ -66,9 +59,10 @@ async function claimProbeLock(key: string, now: Date) {
   `);
 }
 
-function probeRequest(
-  config: EnabledMailConfig,
-): { logicalUrl: string; headers: Record<string, string> } {
+function probeRequest(config: EnabledMailConfig): {
+  logicalUrl: string;
+  headers: Record<string, string>;
+} {
   if (config.provider === "brevo") {
     return {
       logicalUrl: BREVO_HEALTH_URL,
@@ -88,10 +82,7 @@ function probeRequest(
   };
 }
 
-async function probeProvider(
-  config: EnabledMailConfig,
-  client: ProviderHttpClient,
-) {
+async function probeProvider(config: EnabledMailConfig, client: ProviderHttpClient) {
   const request = probeRequest(config);
   const outcome = await executeProviderRequest({
     client,
@@ -112,10 +103,7 @@ async function probeProvider(
 
   const contentType = outcome.contentType?.split(";", 1)[0]?.trim().toLowerCase();
   return {
-    available:
-      outcome.status >= 200 &&
-      outcome.status < 300 &&
-      contentType === "application/json",
+    available: outcome.status >= 200 && outcome.status < 300 && contentType === "application/json",
     statusClass: outcome.statusClass,
     durationMs: outcome.durationMs,
   };
@@ -189,10 +177,12 @@ export async function getProviderAvailability(
         }
       }
     } finally {
-      await db.rateLimitBucket.updateMany({
-        where: { key: probeLockKey },
-        data: { resetAt: now() },
-      }).catch(() => undefined);
+      await db.rateLimitBucket
+        .updateMany({
+          where: { key: probeLockKey },
+          data: { resetAt: now() },
+        })
+        .catch(() => undefined);
     }
 
     return {

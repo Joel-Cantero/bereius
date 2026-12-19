@@ -5,14 +5,8 @@ export function register(): void {
     // Amplify request runtimes cannot own the persistent outbox scheduler.
     if (getEnv()?.AMPLIFY) return;
   } catch (error) {
-    if (
-      process.env.NEXT_RUNTIME === "nodejs" &&
-      process.env.NODE_ENV === "production"
-    ) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Invalid environment configuration";
+    if (process.env.NEXT_RUNTIME === "nodejs" && process.env.NODE_ENV === "production") {
+      const message = error instanceof Error ? error.message : "Invalid environment configuration";
 
       process.stderr.write(`${message}\n`);
       process.exit(1);
@@ -31,8 +25,7 @@ export function register(): void {
   void import("@/modules/booking/services/scheduler")
     .then(({ registerScheduler }) => registerScheduler())
     .catch((error: unknown) => {
-      const message =
-        error instanceof Error ? error.message : "Unknown scheduler failure";
+      const message = error instanceof Error ? error.message : "Unknown scheduler failure";
       // console rather than process.stderr: this module is also analysed for
       // the Edge runtime, where Node APIs are unavailable.
       console.error(`Booking scheduler failed to start: ${message}`);

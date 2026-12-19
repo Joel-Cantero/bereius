@@ -37,9 +37,7 @@ async function getCurrentSessionUserId(request: NextRequest, origin: string) {
     params: Promise.resolve({ nextauth: ["session"] }),
   });
   if (!response.ok) return null;
-  const session = (await response.json().catch(() => null)) as
-    | { user?: { id?: unknown } }
-    | null;
+  const session = (await response.json().catch(() => null)) as { user?: { id?: unknown } } | null;
   return typeof session?.user?.id === "string" ? session.user.id : null;
 }
 
@@ -61,20 +59,10 @@ export async function GET(request: NextRequest) {
     return stateRedirect(canonical.origin, preflight.locale, "invalid_link");
   }
 
-  const currentUserId = await getCurrentSessionUserId(
-    request,
-    canonical.origin,
-  );
-  const sessionResult = evaluateSignupActivationSession(
-    preflight.candidate,
-    currentUserId,
-  );
+  const currentUserId = await getCurrentSessionUserId(request, canonical.origin);
+  const sessionResult = evaluateSignupActivationSession(preflight.candidate, currentUserId);
   if (sessionResult.status === "session_conflict") {
-    return stateRedirect(
-      canonical.origin,
-      sessionResult.locale,
-      "session_conflict",
-    );
+    return stateRedirect(canonical.origin, sessionResult.locale, "session_conflict");
   }
 
   const { candidate } = sessionResult;

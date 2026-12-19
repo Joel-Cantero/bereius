@@ -7,10 +7,7 @@ export const LOGIN_CODE_LENGTH = 10;
 
 const FORMATTING_PATTERN = /[\s-]+/gu;
 
-const LOGIN_CODE_PATTERN = new RegExp(
-  `^[${LOGIN_CODE_ALPHABET}]{${LOGIN_CODE_LENGTH}}$`,
-  "u",
-);
+const LOGIN_CODE_PATTERN = new RegExp(`^[${LOGIN_CODE_ALPHABET}]{${LOGIN_CODE_LENGTH}}$`, "u");
 
 export function normalizeLoginCode(value: string) {
   return value.replace(FORMATTING_PATTERN, "").toUpperCase();

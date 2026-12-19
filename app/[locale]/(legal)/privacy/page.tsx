@@ -8,7 +8,15 @@ import { noIndexMetadata, publicPageMetadata } from "@/lib/seo";
 import { PRIVACY_NOTICE_VERSION } from "@/modules/signup/policy";
 import { parseSignupLocale } from "@/modules/signup/schema";
 
-const sections = ["collection", "use", "sharing", "retention", "security", "choices", "changes"] as const;
+const sections = [
+  "collection",
+  "use",
+  "sharing",
+  "retention",
+  "security",
+  "choices",
+  "changes",
+] as const;
 
 type PrivacyPageProps = { params: Promise<{ locale: string }> };
 
@@ -39,7 +47,10 @@ export default async function PrivacyPage({ params }: PrivacyPageProps) {
     <main className="min-h-svh bg-background px-6 py-10 md:px-10">
       <article className="mx-auto flex w-full max-w-3xl flex-col gap-8 py-6 md:py-10">
         <header className="flex flex-col gap-3">
-          <Link href="/" className="w-fit text-sm font-medium text-muted-foreground hover:text-foreground">
+          <Link
+            href="/"
+            className="w-fit text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
             {PROJECT_NAME}
           </Link>
           <h1 className="text-3xl font-semibold">{t("title")}</h1>

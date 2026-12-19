@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "ignorePatterns": [
+    ".agents/**",
+    "generated/**",
+    "coverage/**",
+    "pnpm-lock.yaml",
+    "next-env.d.ts",
+    "emails/next-env.d.ts",
+    "specs/**",
+    "**/*.md"
+  ]
+}

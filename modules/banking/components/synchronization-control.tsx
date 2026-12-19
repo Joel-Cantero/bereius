@@ -19,10 +19,7 @@ import type { BankSyncIncidentCode } from "@/modules/banking/schema";
 export interface SynchronizationControlProps {
   synchronization: BankSynchronizationSummary;
   locale?: "en" | "es" | "ca";
-  action: (
-    previous: BankSyncActionState,
-    formData: FormData,
-  ) => Promise<BankSyncActionState>;
+  action: (previous: BankSyncActionState, formData: FormData) => Promise<BankSyncActionState>;
   advanceAction: (runId: string) => Promise<BankSyncPageActionState>;
 }
 
@@ -109,14 +106,11 @@ export function SynchronizationControl({
   );
   const showCooldown = Boolean(
     synchronization.configured &&
-      !synchronization.manualRefreshAllowed &&
-      !active &&
-      synchronization.manualRefreshAvailableAt,
+    !synchronization.manualRefreshAllowed &&
+    !active &&
+    synchronization.manualRefreshAvailableAt,
   );
-  const disabled =
-    pending ||
-    processing ||
-    (!active && !synchronization.manualRefreshAllowed);
+  const disabled = pending || processing || (!active && !synchronization.manualRefreshAllowed);
 
   useEffect(() => {
     if (state.status !== "accepted" && state.status !== "already_running") return;
@@ -151,9 +145,7 @@ export function SynchronizationControl({
             continue;
           }
           if (progress.status === "retrying") {
-            await wait(
-              Math.max(1_000, Date.parse(progress.nextAttemptAt) - Date.now()),
-            );
+            await wait(Math.max(1_000, Date.parse(progress.nextAttemptAt) - Date.now()));
             continue;
           }
           if (progress.status === "error") {
@@ -184,10 +176,7 @@ export function SynchronizationControl({
 
   useEffect(() => {
     if (!active || pending || processing) return;
-    const interval = window.setInterval(
-      () => refresh(),
-      BANK_SYNC_POLL_INTERVAL_MS,
-    );
+    const interval = window.setInterval(() => refresh(), BANK_SYNC_POLL_INTERVAL_MS);
     return () => window.clearInterval(interval);
   }, [active, pending, processing]);
 
@@ -219,88 +208,98 @@ export function SynchronizationControl({
             {t("synchronization.details")}
           </summary>
           <div className="mt-3 flex flex-col gap-3">
-        {latestRun ? (
-          <Badge
-            aria-live="polite"
-            aria-atomic="true"
-            variant={
-              latestRun.status === "FAILED"
-                ? "destructive"
-                : latestRun.status === "SUCCEEDED"
-                  ? "secondary"
-                  : "outline"
-            }
-          >
-            {t(statusMessageKeys[latestRun.status])}
-          </Badge>
-        ) : null}
-      {latestRun ? (
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
-          <span>{t("synchronization.progress.pages", { count: latestRun.pageCount })}</span>
-          <span>{t("synchronization.progress.items", { count: latestRun.itemCount })}</span>
-          <span>{t("synchronization.progress.inserted", { count: latestRun.insertedCount })}</span>
-          <span>{t("synchronization.progress.updated", { count: latestRun.updatedCount })}</span>
-          <span>{t("synchronization.progress.unchanged", { count: latestRun.unchangedCount })}</span>
-          <span>{t("synchronization.progress.incidents", { count: latestRun.incidentCount })}</span>
-        </div>
-      ) : null}
+            {latestRun ? (
+              <Badge
+                aria-live="polite"
+                aria-atomic="true"
+                variant={
+                  latestRun.status === "FAILED"
+                    ? "destructive"
+                    : latestRun.status === "SUCCEEDED"
+                      ? "secondary"
+                      : "outline"
+                }
+              >
+                {t(statusMessageKeys[latestRun.status])}
+              </Badge>
+            ) : null}
+            {latestRun ? (
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
+                <span>{t("synchronization.progress.pages", { count: latestRun.pageCount })}</span>
+                <span>{t("synchronization.progress.items", { count: latestRun.itemCount })}</span>
+                <span>
+                  {t("synchronization.progress.inserted", { count: latestRun.insertedCount })}
+                </span>
+                <span>
+                  {t("synchronization.progress.updated", { count: latestRun.updatedCount })}
+                </span>
+                <span>
+                  {t("synchronization.progress.unchanged", { count: latestRun.unchangedCount })}
+                </span>
+                <span>
+                  {t("synchronization.progress.incidents", { count: latestRun.incidentCount })}
+                </span>
+              </div>
+            ) : null}
 
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        {synchronization.latestSuccessfulAt ? (
-          <p>
-            {t("synchronization.lastSuccess", {
-              date: formatDate(locale, synchronization.latestSuccessfulAt),
-            })}
-          </p>
-        ) : null}
-        {latestRun?.finishedAt ? (
-          <p>
-            {t("synchronization.finishedAt", {
-              date: formatDate(locale, latestRun.finishedAt),
-            })}
-          </p>
-        ) : null}
-        {latestRun?.nextAttemptAt && latestRun.status === "RETRYING" ? (
-          <p>
-            {t("synchronization.nextAttempt", {
-              date: formatDate(locale, latestRun.nextAttemptAt),
-            })}
-          </p>
-        ) : null}
-        <p>
-          {t("synchronization.pendingProposals", {
-            count: synchronization.pendingProposalCount,
-          })}
-        </p>
-      </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              {synchronization.latestSuccessfulAt ? (
+                <p>
+                  {t("synchronization.lastSuccess", {
+                    date: formatDate(locale, synchronization.latestSuccessfulAt),
+                  })}
+                </p>
+              ) : null}
+              {latestRun?.finishedAt ? (
+                <p>
+                  {t("synchronization.finishedAt", {
+                    date: formatDate(locale, latestRun.finishedAt),
+                  })}
+                </p>
+              ) : null}
+              {latestRun?.nextAttemptAt && latestRun.status === "RETRYING" ? (
+                <p>
+                  {t("synchronization.nextAttempt", {
+                    date: formatDate(locale, latestRun.nextAttemptAt),
+                  })}
+                </p>
+              ) : null}
+              <p>
+                {t("synchronization.pendingProposals", {
+                  count: synchronization.pendingProposalCount,
+                })}
+              </p>
+            </div>
 
-      {latestRun?.failureCode || synchronization.incidents.length > 0 ? (
-        <ul className="flex flex-col gap-1 text-sm text-amber-800 dark:text-amber-300">
-          {latestRun?.failureCode ? (
-            <li>{t(incidentMessageKeys[latestRun.failureCode])}</li>
-          ) : null}
-          {synchronization.incidents.map((incident) => (
-            <li key={`${incident.pageNumber}:${incident.itemIndex ?? "page"}:${incident.code}`}>
-              {t(
-                incident.itemIndex === null
-                  ? "synchronization.incidentAtPage"
-                  : "synchronization.incidentAtItem",
-                {
-                  reason: t(incidentMessageKeys[incident.code]),
-                  page: incident.pageNumber,
-                  item: incident.itemIndex ?? 0,
-                },
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+            {latestRun?.failureCode || synchronization.incidents.length > 0 ? (
+              <ul className="flex flex-col gap-1 text-sm text-amber-800 dark:text-amber-300">
+                {latestRun?.failureCode ? (
+                  <li>{t(incidentMessageKeys[latestRun.failureCode])}</li>
+                ) : null}
+                {synchronization.incidents.map((incident) => (
+                  <li
+                    key={`${incident.pageNumber}:${incident.itemIndex ?? "page"}:${incident.code}`}
+                  >
+                    {t(
+                      incident.itemIndex === null
+                        ? "synchronization.incidentAtPage"
+                        : "synchronization.incidentAtItem",
+                      {
+                        reason: t(incidentMessageKeys[incident.code]),
+                        page: incident.pageNumber,
+                        item: incident.itemIndex ?? 0,
+                      },
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
 
-      {degraded ? (
-        <p className="text-sm text-muted-foreground">{t("synchronization.retainedData")}</p>
-      ) : null}
-        </div>
-      </details>
+            {degraded ? (
+              <p className="text-sm text-muted-foreground">{t("synchronization.retainedData")}</p>
+            ) : null}
+          </div>
+        </details>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

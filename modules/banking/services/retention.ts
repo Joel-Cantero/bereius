@@ -25,9 +25,7 @@ function boundedSize(value: number | undefined, fallback: number) {
 }
 
 function retentionFloorAt(now: Date) {
-  const floor = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-  );
+  const floor = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   floor.setUTCDate(floor.getUTCDate() - BANK_RETENTION_DAYS);
   return floor;
 }
@@ -46,10 +44,7 @@ export async function runBankRetention(
     options.movementBatchSize,
     BANK_RETENTION_MOVEMENT_BATCH_SIZE,
   );
-  const runBatchSize = boundedSize(
-    options.runBatchSize,
-    BANK_RETENTION_RUN_BATCH_SIZE,
-  );
+  const runBatchSize = boundedSize(options.runBatchSize, BANK_RETENTION_RUN_BATCH_SIZE);
   const candidateFloor = retentionFloorAt(now);
   const accountIds = await db.holdedTreasuryAccount.findMany({
     orderBy: { id: "asc" },
@@ -84,8 +79,7 @@ export async function runBankRetention(
       let effectiveFloor = account.retentionFloorDate;
       let advanced = 0;
       if (!effectiveFloor || candidateFloor > effectiveFloor) {
-        const requiredWindowStart =
-          account.retentionFloorDate ?? account.importStartDate;
+        const requiredWindowStart = account.retentionFloorDate ?? account.importStartDate;
         const authorizingRun = await transaction.bankSyncRun.findFirst({
           where: {
             accountId,
@@ -169,9 +163,6 @@ export async function runBankRetention(
     return deleted.count;
   });
 
-  logger.info(
-    { event: "bank_retention_completed", ...summary },
-    "bank retention completed",
-  );
+  logger.info({ event: "bank_retention_completed", ...summary }, "bank retention completed");
   return summary;
 }

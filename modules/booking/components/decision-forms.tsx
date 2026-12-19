@@ -19,7 +19,13 @@ const IDLE: DecisionActionState = { status: "idle" };
 function QuoteProgress({ open }: { open: boolean }) {
   const t = useTranslations("Bookings.actions");
 
-  return <ProgressDialog open={open} title={t("quoteProgressTitle")} description={t("quoteProgressDescription")} />;
+  return (
+    <ProgressDialog
+      open={open}
+      title={t("quoteProgressTitle")}
+      description={t("quoteProgressDescription")}
+    />
+  );
 }
 
 function ErrorMessage({ state }: { state: DecisionActionState }) {
@@ -56,18 +62,12 @@ export function DecisionForm({
   const reasonId = `reason-${bookingRequestId}-${label}`;
 
   const buttonVariant =
-    variant === "danger"
-      ? "destructive"
-      : variant === "secondary"
-        ? "outline"
-        : "default";
+    variant === "danger" ? "destructive" : variant === "secondary" ? "outline" : "default";
 
   return (
     <form action={formAction} className="flex flex-col gap-2">
       <input type="hidden" name="bookingRequestId" value={bookingRequestId} />
-      {expectedFrom ? (
-        <input type="hidden" name="expectedFrom" value={expectedFrom} />
-      ) : null}
+      {expectedFrom ? <input type="hidden" name="expectedFrom" value={expectedFrom} /> : null}
 
       {requiresReason ? (
         <div className="flex flex-col gap-1">
@@ -98,7 +98,13 @@ export function DecisionForm({
   );
 }
 
-export function QuoteResendForm({ action, bookingRequestId, disabled = false, label, showProcessingError = true }: {
+export function QuoteResendForm({
+  action,
+  bookingRequestId,
+  disabled = false,
+  label,
+  showProcessingError = true,
+}: {
   action: DecisionAction;
   bookingRequestId: string;
   disabled?: boolean;
@@ -111,15 +117,29 @@ export function QuoteResendForm({ action, bookingRequestId, disabled = false, la
   return (
     <form action={formAction} className="flex flex-col items-start gap-2">
       <input type="hidden" name="bookingRequestId" value={bookingRequestId} />
-      <Button type="submit" variant="outline" disabled={disabled || pending || state.status === "done"}>
-        {pending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
+      <Button
+        type="submit"
+        variant="outline"
+        disabled={disabled || pending || state.status === "done"}
+      >
+        {pending ? (
+          <LoaderCircle className="animate-spin" aria-hidden="true" />
+        ) : (
+          <Send aria-hidden="true" />
+        )}
         {label ?? t("resendQuote")}
       </Button>
       <QuoteProgress open={pending} />
-      {state.status === "done" ? <p role="status" className="text-sm text-muted-foreground">{t("quoteProcessed")}</p> : null}
-      {state.status !== "error" || state.reason !== "quote_processing_failed" || showProcessingError
-        ? <ErrorMessage state={state} />
-        : null}
+      {state.status === "done" ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("quoteProcessed")}
+        </p>
+      ) : null}
+      {state.status !== "error" ||
+      state.reason !== "quote_processing_failed" ||
+      showProcessingError ? (
+        <ErrorMessage state={state} />
+      ) : null}
     </form>
   );
 }
@@ -180,8 +200,18 @@ export function AdvanceEditor({
           defaultValue={defaultAmount}
           className="w-32"
         />
-        <Button type="submit" variant="ghost" size="icon-sm" aria-label={t("saveAdvance")} disabled={pending}>
-          {pending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
+        <Button
+          type="submit"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("saveAdvance")}
+          disabled={pending}
+        >
+          {pending ? (
+            <LoaderCircle className="animate-spin" aria-hidden="true" />
+          ) : (
+            <Check aria-hidden="true" />
+          )}
         </Button>
         <Button
           type="button"

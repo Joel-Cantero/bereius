@@ -32,7 +32,14 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
   const t = await getTranslations({ locale, namespace: "Login" });
   const { PROJECT_NAME, AMPLIFY } = getEnv();
   if (AMPLIFY) {
-    return <AmplifyAuth config={AMPLIFY} locale={locale} destination={callbackUrl} brand={PROJECT_NAME} />;
+    return (
+      <AmplifyAuth
+        config={AMPLIFY}
+        locale={locale}
+        destination={callbackUrl}
+        brand={PROJECT_NAME}
+      />
+    );
   }
 
   return (

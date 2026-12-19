@@ -1,28 +1,142 @@
 {
-  "BookingMail": { "confirmed": {"subject": "Reserva confirmada: {start} – {end}", "greeting": "Hola, {name}:", "intro": "Hemos recibido el pago de {amount} y vuestra reserva está confirmada.", "details": "Datos de la estancia:", "arrival": "Entrada: {date}", "departure": "Salida: {date}", "headcount": "Personas: {count}", "board": "Régimen: {board}", "selfCatering": "Derecho a cocina", "fullBoard": "Pensión completa", "invoice": "Recibiréis la factura del anticipo en un correo aparte.", "questions": "Si tenéis cualquier duda, escribidnos a {email}.", "closing": "¡Hasta pronto!", "testNotice": "[Prueba] Ejemplo del correo que recibe el cliente cuando se confirma una reserva."}, "cancelled": {"subject": "Reserva cancelada: {start} – {end}", "greeting": "Hola, {name}:", "intro": "Os confirmamos que hemos cancelado vuestra reserva.", "reason": "Motivo: {reason}", "details": "Datos de la reserva cancelada:", "estimate": "Presupuesto: {number}", "arrival": "Entrada: {date}", "departure": "Salida: {date}", "headcount": "Personas: {count}", "board": "Régimen: {board}", "selfCatering": "Derecho a cocina", "fullBoard": "Pensión completa", "questions": "Si tenéis cualquier duda, escribidnos a {email}.", "closing": "Saludos cordiales,"}, "rejected": {"subject": "Solicitud de reserva no aceptada: {start} – {end}", "greeting": "Hola, {name}:", "intro": "Lamentamos comunicaros que no podemos aceptar vuestra solicitud de reserva.", "reason": "Motivo: {reason}", "details": "Datos de la solicitud:", "estimate": "Presupuesto: {number}", "arrival": "Entrada: {date}", "departure": "Salida: {date}", "headcount": "Personas: {count}", "board": "Régimen: {board}", "selfCatering": "Derecho a cocina", "fullBoard": "Pensión completa", "questions": "Si tenéis cualquier duda, escribidnos a {email}.", "closing": "Saludos cordiales,"} },
+  "BookingMail": {
+    "confirmed": {
+      "subject": "Reserva confirmada: {start} – {end}",
+      "greeting": "Hola, {name}:",
+      "intro": "Hemos recibido el pago de {amount} y vuestra reserva está confirmada.",
+      "details": "Datos de la estancia:",
+      "arrival": "Entrada: {date}",
+      "departure": "Salida: {date}",
+      "headcount": "Personas: {count}",
+      "board": "Régimen: {board}",
+      "selfCatering": "Derecho a cocina",
+      "fullBoard": "Pensión completa",
+      "invoice": "Recibiréis la factura del anticipo en un correo aparte.",
+      "questions": "Si tenéis cualquier duda, escribidnos a {email}.",
+      "closing": "¡Hasta pronto!",
+      "testNotice": "[Prueba] Ejemplo del correo que recibe el cliente cuando se confirma una reserva."
+    },
+    "cancelled": {
+      "subject": "Reserva cancelada: {start} – {end}",
+      "greeting": "Hola, {name}:",
+      "intro": "Os confirmamos que hemos cancelado vuestra reserva.",
+      "reason": "Motivo: {reason}",
+      "details": "Datos de la reserva cancelada:",
+      "estimate": "Presupuesto: {number}",
+      "arrival": "Entrada: {date}",
+      "departure": "Salida: {date}",
+      "headcount": "Personas: {count}",
+      "board": "Régimen: {board}",
+      "selfCatering": "Derecho a cocina",
+      "fullBoard": "Pensión completa",
+      "questions": "Si tenéis cualquier duda, escribidnos a {email}.",
+      "closing": "Saludos cordiales,"
+    },
+    "rejected": {
+      "subject": "Solicitud de reserva no aceptada: {start} – {end}",
+      "greeting": "Hola, {name}:",
+      "intro": "Lamentamos comunicaros que no podemos aceptar vuestra solicitud de reserva.",
+      "reason": "Motivo: {reason}",
+      "details": "Datos de la solicitud:",
+      "estimate": "Presupuesto: {number}",
+      "arrival": "Entrada: {date}",
+      "departure": "Salida: {date}",
+      "headcount": "Personas: {count}",
+      "board": "Régimen: {board}",
+      "selfCatering": "Derecho a cocina",
+      "fullBoard": "Pensión completa",
+      "questions": "Si tenéis cualquier duda, escribidnos a {email}.",
+      "closing": "Saludos cordiales,"
+    }
+  },
   "Customers": {
-    "title": "Clientes", "search": "Buscar clientes", "empty": "Sin clientes", "unavailable": "WordPress no está disponible o no está configurado.",
-    "bookingDirectory": "Clientes de las reservas", "bookingDirectoryDescription": "Clientes registrados en las solicitudes de reserva. Los datos fiscales se mantienen en la reserva.",
-    "bookingSearch": "Buscar por nombre, NIF o correo", "bookingEmpty": "No hay clientes que coincidan con la búsqueda.", "invalidSearch": "La búsqueda no es válida; bórrala e inténtalo de nuevo.",
-    "bookingCount": "{count, plural, one {# cliente} other {# clientes}}", "bookingNoStay": "Sin estancias",
-    "bookingColumns": { "customer": "Cliente", "bookings": "Reservas", "lastStay": "Última estancia" }, "openBooking": "Abrir reserva",
-    "pagination": { "previous": "Anterior", "next": "Siguiente", "page": "Página {page} de {pages}" },
+    "title": "Clientes",
+    "search": "Buscar clientes",
+    "empty": "Sin clientes",
+    "unavailable": "WordPress no está disponible o no está configurado.",
+    "bookingDirectory": "Clientes de las reservas",
+    "bookingDirectoryDescription": "Clientes registrados en las solicitudes de reserva. Los datos fiscales se mantienen en la reserva.",
+    "bookingSearch": "Buscar por nombre, NIF o correo",
+    "bookingEmpty": "No hay clientes que coincidan con la búsqueda.",
+    "invalidSearch": "La búsqueda no es válida; bórrala e inténtalo de nuevo.",
+    "bookingCount": "{count, plural, one {# cliente} other {# clientes}}",
+    "bookingNoStay": "Sin estancias",
+    "bookingColumns": {
+      "customer": "Cliente",
+      "bookings": "Reservas",
+      "lastStay": "Última estancia"
+    },
+    "openBooking": "Abrir reserva",
+    "pagination": {
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "page": "Página {page} de {pages}"
+    },
     "wordpressTools": "Clientes y delegados de WordPress",
     "wordpressDescription": "Configura la conexión y gestiona la sincronización de clientes de WordPress.",
-    "selectCustomer": "Ningún cliente seleccionado", "delegates": "Delegados", "noDelegates": "Sin delegados", "invite": "Invitar delegado",
-    "settings": "Conexión WordPress", "origin": "Origen HTTPS", "username": "Usuario de servicio", "password": "Contraseña de aplicación",
-    "synchronization": "Sincronización", "writesEnabled": "Permitir actualizar principales", "automaticSync": "Sincronización diaria",
-    "save": "Guardar", "verify": "Verificar conexión", "preview": "Simular", "apply": "Sincronizar", "history": "Historial", "noRuns": "Sin ejecuciones",
-    "close": "Cerrar", "cancel": "Cancelar", "revoke": "Revocar acceso", "resend": "Reenviar invitación", "reinvite": "Volver a invitar",
-    "revokeTitle": "¿Revocar el acceso?", "revokeBody": "El delegado perderá el acceso inmediatamente. La cuenta se conservará.", "review": "Revisión pendiente", "runFailed": "La ejecución no se ha completado.",
-    "fields": { "first_name": "Nombre", "last_name": "Apellidos", "email": "Correo electrónico", "phone": "Teléfono" },
+    "selectCustomer": "Ningún cliente seleccionado",
+    "delegates": "Delegados",
+    "noDelegates": "Sin delegados",
+    "invite": "Invitar delegado",
+    "settings": "Conexión WordPress",
+    "origin": "Origen HTTPS",
+    "username": "Usuario de servicio",
+    "password": "Contraseña de aplicación",
+    "synchronization": "Sincronización",
+    "writesEnabled": "Permitir actualizar principales",
+    "automaticSync": "Sincronización diaria",
+    "save": "Guardar",
+    "verify": "Verificar conexión",
+    "preview": "Simular",
+    "apply": "Sincronizar",
+    "history": "Historial",
+    "noRuns": "Sin ejecuciones",
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "revoke": "Revocar acceso",
+    "resend": "Reenviar invitación",
+    "reinvite": "Volver a invitar",
+    "revokeTitle": "¿Revocar el acceso?",
+    "revokeBody": "El delegado perderá el acceso inmediatamente. La cuenta se conservará.",
+    "review": "Revisión pendiente",
+    "runFailed": "La ejecución no se ha completado.",
+    "fields": {
+      "first_name": "Nombre",
+      "last_name": "Apellidos",
+      "email": "Correo electrónico",
+      "phone": "Teléfono"
+    },
     "statuses": { "pending": "Invitación pendiente", "active": "Activo", "revoked": "Revocado" },
-    "projection": { "queued": "Holded pendiente", "retrying": "Holded en reintento", "idle": "Sin proyección pendiente" },
-    "outcomes": { "saved": "Guardado", "verified": "Conexión verificada", "completed": "Ejecución completada" },
+    "projection": {
+      "queued": "Holded pendiente",
+      "retrying": "Holded en reintento",
+      "idle": "Sin proyección pendiente"
+    },
+    "outcomes": {
+      "saved": "Guardado",
+      "verified": "Conexión verificada",
+      "completed": "Ejecución completada"
+    },
     "modes": { "PREVIEW": "Simulación", "APPLY": "Sincronización" },
     "runStatuses": { "RUNNING": "En curso", "SUCCEEDED": "Completada", "FAILED": "Fallida" },
-    "changes": { "create": "Creaciones", "update": "Actualizaciones", "unchanged": "Sin cambios", "conflict": "Conflictos", "orphan_review": "Ausentes de Holded" },
-    "errors": { "invalid": "Revisa los datos del formulario.", "forbidden": "Se requiere una sesión de administrador.", "connection": "No se ha podido confirmar la operación.", "unknown": "Resultado desconocido. No se ha repetido el envío.", "writes_disabled": "Las escrituras no están habilitadas o la conexión no está verificada.", "preview_required": "Se requiere una simulación reciente con esta configuración.", "sync_busy": "Ya hay una sincronización en curso.", "rate_limited": "Se ha alcanzado el límite temporal de operaciones.", "settings_changed": "La configuración ha cambiado durante la ejecución." }
+    "changes": {
+      "create": "Creaciones",
+      "update": "Actualizaciones",
+      "unchanged": "Sin cambios",
+      "conflict": "Conflictos",
+      "orphan_review": "Ausentes de Holded"
+    },
+    "errors": {
+      "invalid": "Revisa los datos del formulario.",
+      "forbidden": "Se requiere una sesión de administrador.",
+      "connection": "No se ha podido confirmar la operación.",
+      "unknown": "Resultado desconocido. No se ha repetido el envío.",
+      "writes_disabled": "Las escrituras no están habilitadas o la conexión no está verificada.",
+      "preview_required": "Se requiere una simulación reciente con esta configuración.",
+      "sync_busy": "Ya hay una sincronización en curso.",
+      "rate_limited": "Se ha alcanzado el límite temporal de operaciones.",
+      "settings_changed": "La configuración ha cambiado durante la ejecución."
+    }
   },
   "Email": {
     "loginMagicLink": {
@@ -209,9 +323,38 @@
   },
   "Calendar": {
     "bookingLinks": {
-      "title": "Vinculación al calendario", "event": "Evento", "choose": "Selecciona un evento", "unnamed": "Sin descripción", "confirm": "Confirmo esta vinculación", "link": "Vincular al calendario", "unlink": "Desvincular", "manageLink": "Gestionar vinculación", "noCandidates": "No hay eventos disponibles para estas fechas.", "openCalendar": "Abrir el calendario", "confirmed": "Reserva confirmada", "needsReview": "Revisar", "history": "Historial de vinculación", "linked": "Vinculado", "unlinked": "Desvinculado", "operator": "Operador",
-      "review": { "changed": "Revisar: el evento o la reserva han cambiado.", "missing": "Revisar: el evento vinculado ya no aparece en el calendario.", "source_changed": "Revisar: la fuente del calendario ha cambiado.", "unverified": "No se ha podido verificar el vínculo. Se conserva la reserva." },
-      "errors": { "unauthenticated": "Debes iniciar sesión.", "forbidden": "No tienes permiso para realizar esta acción.", "invalid": "Selecciona un evento y confirma la vinculación.", "state_changed": "La reserva, el vínculo o el evento han cambiado. Actualiza la página e inténtalo de nuevo.", "conflict": "La reserva o el evento ya tienen un vínculo. Actualiza la página.", "unavailable": "No se puede consultar el calendario en este momento.", "not_configured": "El calendario aún no está configurado.", "unknown": "No se ha podido completar la vinculación." }
+      "title": "Vinculación al calendario",
+      "event": "Evento",
+      "choose": "Selecciona un evento",
+      "unnamed": "Sin descripción",
+      "confirm": "Confirmo esta vinculación",
+      "link": "Vincular al calendario",
+      "unlink": "Desvincular",
+      "manageLink": "Gestionar vinculación",
+      "noCandidates": "No hay eventos disponibles para estas fechas.",
+      "openCalendar": "Abrir el calendario",
+      "confirmed": "Reserva confirmada",
+      "needsReview": "Revisar",
+      "history": "Historial de vinculación",
+      "linked": "Vinculado",
+      "unlinked": "Desvinculado",
+      "operator": "Operador",
+      "review": {
+        "changed": "Revisar: el evento o la reserva han cambiado.",
+        "missing": "Revisar: el evento vinculado ya no aparece en el calendario.",
+        "source_changed": "Revisar: la fuente del calendario ha cambiado.",
+        "unverified": "No se ha podido verificar el vínculo. Se conserva la reserva."
+      },
+      "errors": {
+        "unauthenticated": "Debes iniciar sesión.",
+        "forbidden": "No tienes permiso para realizar esta acción.",
+        "invalid": "Selecciona un evento y confirma la vinculación.",
+        "state_changed": "La reserva, el vínculo o el evento han cambiado. Actualiza la página e inténtalo de nuevo.",
+        "conflict": "La reserva o el evento ya tienen un vínculo. Actualiza la página.",
+        "unavailable": "No se puede consultar el calendario en este momento.",
+        "not_configured": "El calendario aún no está configurado.",
+        "unknown": "No se ha podido completar la vinculación."
+      }
     },
     "title": "Calendario",
     "description": "Calendario de reservas",
@@ -273,7 +416,10 @@
     },
     "links": {
       "home": { "label": "Inicio", "description": "Pendientes, cobros y próximas llegadas." },
-      "bookings": { "label": "Reservas", "description": "Revisa solicitudes y gestiona las estancias." },
+      "bookings": {
+        "label": "Reservas",
+        "description": "Revisa solicitudes y gestiona las estancias."
+      },
       "customers": { "label": "Clientes", "description": "Directorio de clientes de reservas." },
       "calendar": {
         "label": "Calendario",
@@ -843,7 +989,11 @@
       "unlinked": "Sin vincular"
     },
     "count": "{count, plural, =0 {Ningún presupuesto} one {1 presupuesto} other {# presupuestos}}",
-    "pagination": { "previous": "Anterior", "next": "Siguiente", "page": "Página {page} de {pages}" },
+    "pagination": {
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "page": "Página {page} de {pages}"
+    },
     "empty": "Ningún contrato coincide con este filtro.",
     "noKey": "Sin la clave de Holded no se pueden leer los presupuestos. Guárdala en Integraciones.",
     "unavailable": "Holded no ha respondido, así que no se puede mostrar la lista de presupuestos.",
@@ -1079,7 +1229,22 @@
     }
   },
   "Bookings": {
-    "confirmationMail": {"title": "Correo de confirmación", "failed": "El cliente todavía no ha recibido el correo de confirmación de la reserva.", "send": "Enviar el correo de confirmación", "sent": "Correo de confirmación enviado al cliente.", "progressTitle": "Enviando el correo", "progressDescription": "Enviando la confirmación de la reserva al cliente.", "errors": {"unauthenticated": "Vuelve a iniciar sesión para enviarlo.", "forbidden": "No tienes permiso para enviar este correo.", "invalid": "El identificador de la reserva no es válido.", "state_changed": "Este correo ya no se puede enviar. Recarga la página.", "send_failed": "No se ha podido enviar el correo. Revisa la integración de correo y vuelve a intentarlo.", "unknown": "No se ha podido enviar el correo. Vuelve a intentarlo."}},
+    "confirmationMail": {
+      "title": "Correo de confirmación",
+      "failed": "El cliente todavía no ha recibido el correo de confirmación de la reserva.",
+      "send": "Enviar el correo de confirmación",
+      "sent": "Correo de confirmación enviado al cliente.",
+      "progressTitle": "Enviando el correo",
+      "progressDescription": "Enviando la confirmación de la reserva al cliente.",
+      "errors": {
+        "unauthenticated": "Vuelve a iniciar sesión para enviarlo.",
+        "forbidden": "No tienes permiso para enviar este correo.",
+        "invalid": "El identificador de la reserva no es válido.",
+        "state_changed": "Este correo ya no se puede enviar. Recarga la página.",
+        "send_failed": "No se ha podido enviar el correo. Revisa la integración de correo y vuelve a intentarlo.",
+        "unknown": "No se ha podido enviar el correo. Vuelve a intentarlo."
+      }
+    },
     "operations": {
       "stayDetail": "{start} – {end}, {headcount, plural, one {# persona} other {# personas}}",
       "stayChange": "{before} → {after}",
@@ -1129,7 +1294,13 @@
       "count": "{count, plural, one {# solicitud} other {# solicitudes}}",
       "stateLabel": "Estado",
       "allStates": "Todos los estados",
-      "quickFilters": { "label": "Filtrar reservas", "all": "Todas", "review": "Rev. solicitud", "payment": "Esperando anticipo", "confirmed": "Confirmadas" },
+      "quickFilters": {
+        "label": "Filtrar reservas",
+        "all": "Todas",
+        "review": "Rev. solicitud",
+        "payment": "Esperando anticipo",
+        "confirmed": "Confirmadas"
+      },
       "refresh": "Actualizar solicitudes",
       "refreshing": "Actualizando solicitudes…",
       "refreshResult": "{created, plural, one {# solicitud importada} other {# solicitudes importadas}}; {skipped, plural, one {# ya existente} other {# ya existentes}}; {rejected, plural, one {# rechazada} other {# rechazadas}}.",
@@ -1193,7 +1364,14 @@
         }
       },
       "historyOlder": "Mostrar {count, plural, one {# evento anterior} other {# eventos anteriores}}",
-      "sectionNavigation": { "label": "Secciones de la reserva", "summary": "Resumen", "calendar": "Calendario", "documents": "Documentos", "payments": "Pagos", "history": "Historial" },
+      "sectionNavigation": {
+        "label": "Secciones de la reserva",
+        "summary": "Resumen",
+        "calendar": "Calendario",
+        "documents": "Documentos",
+        "payments": "Pagos",
+        "history": "Historial"
+      },
       "workflow": { "title": "Estado del proceso" },
       "nextAction": {
         "title": "Siguiente paso",

@@ -12,7 +12,16 @@ import { retryGoogleCalendarBookingSync } from "@/modules/calendar/services/book
 export type GoogleCalendarBookingActionState =
   | { status: "idle" }
   | { status: "done" }
-  | { status: "error"; reason: "unauthenticated" | "forbidden" | "invalid" | "state_changed" | "sync_failed" | "unknown" };
+  | {
+      status: "error";
+      reason:
+        | "unauthenticated"
+        | "forbidden"
+        | "invalid"
+        | "state_changed"
+        | "sync_failed"
+        | "unknown";
+    };
 
 const schema = z.object({ bookingRequestId: z.string().min(1).max(191) }).strict();
 
@@ -30,7 +39,8 @@ export async function retryGoogleCalendarBookingAction(
     return confirmed ? { status: "done" } : { status: "error", reason: "sync_failed" };
   } catch (error) {
     if (error instanceof AuthorizationError) return { status: "error", reason: error.code };
-    if (error instanceof BookingTransitionError) return { status: "error", reason: "state_changed" };
+    if (error instanceof BookingTransitionError)
+      return { status: "error", reason: "state_changed" };
     if (error instanceof z.ZodError) return { status: "error", reason: "invalid" };
     return { status: "error", reason: "unknown" };
   }

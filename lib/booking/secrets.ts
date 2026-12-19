@@ -38,10 +38,7 @@ export function bookingEnvelopeKey(): Buffer {
 export function sealSecret(plaintext: string): SealedSecret {
   const iv = randomBytes(IV_BYTES);
   const cipher = createCipheriv(ALGORITHM, bookingEnvelopeKey(), iv);
-  const ciphertext = Buffer.concat([
-    cipher.update(plaintext, "utf8"),
-    cipher.final(),
-  ]);
+  const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
 
   return {
     ciphertext: Uint8Array.from(ciphertext),
@@ -59,10 +56,7 @@ export function openSecret(sealed: SealedSecret): string {
   decipher.setAuthTag(sealed.authTag);
 
   try {
-    return Buffer.concat([
-      decipher.update(sealed.ciphertext),
-      decipher.final(),
-    ]).toString("utf8");
+    return Buffer.concat([decipher.update(sealed.ciphertext), decipher.final()]).toString("utf8");
   } catch {
     throw new BookingSecretError(
       "unreadable",

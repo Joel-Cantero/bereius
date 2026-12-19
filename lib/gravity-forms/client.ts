@@ -155,10 +155,7 @@ export function createGravityFormsClient(
       try {
         payload = JSON.parse(outcome.body);
       } catch {
-        throw new GravityFormsError(
-          "malformed_response",
-          "Gravity Forms returned invalid JSON",
-        );
+        throw new GravityFormsError("malformed_response", "Gravity Forms returned invalid JSON");
       }
 
       const parsed = entriesResponseSchema.safeParse(payload);

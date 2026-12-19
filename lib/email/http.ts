@@ -23,9 +23,7 @@ export interface ProviderHttpFailure {
 export type ProviderHttpOutcome = ProviderHttpResponse | ProviderHttpFailure;
 
 function statusClass(status: number) {
-  return status >= 100 && status <= 599
-    ? `${Math.floor(status / 100)}xx`
-    : null;
+  return status >= 100 && status <= 599 ? `${Math.floor(status / 100)}xx` : null;
 }
 
 export function classifyHttpStatus(status: number): EmailSendCategory {
@@ -102,9 +100,7 @@ export async function executeProviderRequest({
 }): Promise<ProviderHttpOutcome> {
   const startedAt = performance.now();
   const timeoutSignal = AbortSignal.timeout(timeoutMs);
-  const signal = init.signal
-    ? AbortSignal.any([init.signal, timeoutSignal])
-    : timeoutSignal;
+  const signal = init.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal;
 
   try {
     const response = await client(logicalUrl, {
@@ -113,11 +109,7 @@ export async function executeProviderRequest({
       redirect: "manual",
       signal,
     });
-    const { body, bodyTooLarge } = await readBoundedBody(
-      response,
-      signal,
-      maxResponseBytes,
-    );
+    const { body, bodyTooLarge } = await readBoundedBody(response, signal, maxResponseBytes);
     return {
       kind: "response",
       status: response.status,

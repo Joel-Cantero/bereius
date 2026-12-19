@@ -4,10 +4,7 @@ import { db } from "@/lib/db";
 import { createHoldedClient, HoldedError } from "@/lib/holded/client";
 import { logger } from "@/lib/logger";
 import { BANK_RETENTION_DAYS, VERIFIED_BANK_CURRENCY } from "@/modules/banking/schema";
-import {
-  IntegrationSettingsError,
-  resolveIntegration,
-} from "@/modules/booking/services/settings";
+import { IntegrationSettingsError, resolveIntegration } from "@/modules/booking/services/settings";
 
 export interface TreasuryAccountOption {
   id: string;
@@ -33,9 +30,7 @@ export interface TreasuryAccountSettings {
 }
 
 export class TreasuryAccountError extends Error {
-  constructor(
-    readonly code: "account_unavailable" | "start_date_locked",
-  ) {
+  constructor(readonly code: "account_unavailable" | "start_date_locked") {
     super(code);
     this.name = "TreasuryAccountError";
   }
@@ -50,9 +45,7 @@ function dateFromBankDate(value: string) {
 }
 
 export function defaultBankImportStartDate(now = new Date()): string {
-  const date = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-  );
+  const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   date.setUTCDate(date.getUTCDate() - BANK_RETENTION_DAYS);
   return bankDate(date);
 }
@@ -77,8 +70,7 @@ export async function listTreasuryAccountOptions(): Promise<TreasuryAccountOptio
     }
 
     const status =
-      error instanceof HoldedError &&
-      (error.code === "unauthorized" || error.code === "not_found")
+      error instanceof HoldedError && (error.code === "unauthorized" || error.code === "not_found")
         ? "unauthorized"
         : "unavailable";
     logger.warn(
@@ -122,9 +114,7 @@ export async function saveTreasuryAccount(command: {
   configuredById: string;
   now?: Date;
 }): Promise<{ accountId: string; runId: string | null }> {
-  const selected = eligibleAccounts(
-    await fetchTreasuryAccounts({ fresh: true }),
-  ).find(
+  const selected = eligibleAccounts(await fetchTreasuryAccounts({ fresh: true })).find(
     (account) => account.id === command.holdedAccountId,
   );
   if (!selected) throw new TreasuryAccountError("account_unavailable");
@@ -147,11 +137,7 @@ export async function saveTreasuryAccount(command: {
         })
       : null;
 
-    if (
-      existing &&
-      previousRun &&
-      bankDate(existing.importStartDate) !== command.importStartDate
-    ) {
+    if (existing && previousRun && bankDate(existing.importStartDate) !== command.importStartDate) {
       throw new TreasuryAccountError("start_date_locked");
     }
 
