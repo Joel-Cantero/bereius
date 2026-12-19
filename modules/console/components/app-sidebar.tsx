@@ -51,7 +51,7 @@ export function AppSidebar({
           >
             <span
               aria-hidden="true"
-              className="size-8 shrink-0 bg-[url('/branding/logo-berea.svg')] bg-contain bg-center bg-no-repeat"
+              className="size-8 shrink-0 bg-[url('/branding/logo-bereius.svg')] bg-contain bg-center bg-no-repeat"
             />
             <span className="truncate text-sm font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
               {brandName}
