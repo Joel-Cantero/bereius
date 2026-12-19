@@ -65,14 +65,13 @@ export default async function LocaleLayout({
     notFound();
   }
   setRequestLocale(locale);
-  const { AMPLIFY, BRAND } = getEnv();
+  const { AMPLIFY } = getEnv();
   const [messages, session] = await Promise.all([getMessages(), getCurrentSession()]);
   // Signed-out visitors only receive the copy their client components need, so the
   // page source never reveals the console's catalog.
   const clientMessages = getSessionUserId(session)
     ? messages
     : { AmplifyAuth: messages.AmplifyAuth, Login: messages.Login };
-  const brandCss = `:root{--primary:${BRAND.primaryColor};--primary-foreground:${BRAND.actionForeground};--ring:${BRAND.primaryColor};--sidebar-primary:${BRAND.primaryColor};--sidebar-primary-foreground:${BRAND.actionForeground}}`;
 
   return (
     <html
@@ -81,7 +80,9 @@ export default async function LocaleLayout({
       suppressHydrationWarning
     >
       <head>
-        <style nonce={nonce}>{brandCss}</style>
+        {/* Runtime brand variables; see app/brand.css/route.ts. */}
+        {/* oxlint-disable-next-line next/no-css-tags */}
+        <link rel="stylesheet" href="/brand.css" precedence="high" />
       </head>
       <body className="min-h-full flex flex-col">
         <ThemeProvider
