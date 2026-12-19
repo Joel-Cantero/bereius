@@ -158,7 +158,7 @@
 - [X] T054 Run the live PostgreSQL/provider command in `specs/20260820-account-deletion/quickstart.md` and verify shared rate limits, rollback, race, session revocation, link invalidation, and log assertions under `tests/integration/`
 - [X] T055 Run `pnpm lint`, `pnpm typecheck`, `RUN_INTEGRATION_TESTS=true pnpm test:coverage`, `pnpm build`, and `pnpm audit:prod` from `package.json` and retain the configured coverage thresholds
 - [X] T056 Run the standalone production-artifact Playwright suite through `scripts/test-e2e.sh` and verify `tests/e2e/account-deletion.spec.ts` in desktop Chromium and the 320 x 900 mobile project
-- [X] T059 Audit the final diff against `docker-compose.yml`, `docker-compose.prod.yml`, `src/generated/protected/`, and `worker/`, confirm no backup/retention/worker path participates, then run `bash .specify/scripts/bash/compliance-check.sh --all` against `specs/20260820-account-deletion/`
+- [X] T059 Audit the final diff against `docker-compose.yml`, `docker-compose.prod.yml`, `src/generated/protected/`, and `worker/`, confirm no backup/retention/worker path participates
 
 ### External Product Validation
 

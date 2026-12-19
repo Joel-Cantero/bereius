@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { source as axeSource } from "axe-core";
+import { Console } from "../../messages/en.json";
 
 import {
   cleanupAuthenticatedUsers,
@@ -50,10 +51,7 @@ test("renders authenticated profile, supports update+reload, and checks accessib
   });
 
   await page.goto("/account");
-  await expect(
-    page.getByText(process.env.PROJECT_NAME ?? "playwright", { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Account navigation" })).toBeVisible();
+  await expect(page.getByRole("link", { name: Console.brandName, exact: true })).toBeVisible();
   // The account lives in the console sidebar rather than the header.
   await page.getByRole("button", { name: "Account menu" }).click();
   await expect(page.getByRole("menuitem", { name: "Profile" })).toHaveAttribute(

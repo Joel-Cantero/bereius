@@ -32,7 +32,7 @@ enforced thresholds. Production build and all 98 E2E tests pass.
 T002 and T004 were marked complete at the user's request; their implementation and investigation
 have not been verified. These checkbox changes are not technical completion evidence.
 
-The global SpecKit checklist is now complete. This does not verify the implementation of T002
+The checklist is now complete. This does not verify the implementation of T002
 or the investigation in T004. T005 closes execution
 and documentation of validation, not completion or merge approval of the entire feature. No
 production changes, commit or push were performed.

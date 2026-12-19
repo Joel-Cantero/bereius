@@ -174,9 +174,6 @@ jobs:
       - name: Audit production dependencies
         run: pnpm audit:prod
 
-      - name: Validate SpecKit compliance
-        run: bash .specify/scripts/bash/compliance-check.sh --all
-
   tests:
     name: Tests and coverage
     needs: changes
@@ -463,7 +460,7 @@ jobs:
                 exit 1
               fi
             done
-            echo "Documentation-only change: static quality and SpecKit compliance were still enforced."
+            echo "Documentation-only change: static quality was still enforced."
           fi
 
           for conditional_result in "$EMAIL_PREVIEW_RESULT" "$IMAGES_RESULT"; do

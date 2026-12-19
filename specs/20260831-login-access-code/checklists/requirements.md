@@ -31,7 +31,7 @@
 
 ## Notes
 
-- Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`.
+- Resolve incomplete items before planning implementation.
 - Validation pass 1 (specify): all items passed. Three areas were recorded as documented assumptions
   rather than `[NEEDS CLARIFICATION]` markers — rate-limit thresholds, login-state history behavior,
   and the reduction of the challenge validity from 15 to 5 minutes (fixed as FR-006 because the email

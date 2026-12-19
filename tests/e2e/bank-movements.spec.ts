@@ -43,6 +43,35 @@ function getPool() {
   return new Pool({ connectionString });
 }
 
+async function configureSyntheticHolded(pool: Pool, authSecret: string) {
+  const { rows: [original] } = await pool.query<Record<string, unknown>>(
+    `SELECT * FROM "IntegrationSettings" WHERE "provider" = 'HOLDED'`,
+  );
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", deriveBookingEnvelopeKey(authSecret), iv);
+  const ciphertext = Buffer.concat([cipher.update(`synthetic-${randomUUID()}`, "utf8"), cipher.final()]);
+  await pool.query(`INSERT INTO "IntegrationSettings"
+    ("provider","config","secretCiphertext","secretIv","secretAuthTag","createdAt","updatedAt")
+    VALUES ('HOLDED',$1,$2,$3,$4,NOW(),NOW())
+    ON CONFLICT ("provider") DO UPDATE SET "config" = EXCLUDED."config",
+      "secretCiphertext" = EXCLUDED."secretCiphertext", "secretIv" = EXCLUDED."secretIv",
+      "secretAuthTag" = EXCLUDED."secretAuthTag"`, [
+    { advanceServiceId: "1".repeat(24), depositServiceId: "2".repeat(24),
+      serviceIdsBySku: {}, negotiatedTaxIds: [], language: "ca" }, ciphertext, iv, cipher.getAuthTag(),
+  ]);
+  return async () => {
+    if (!original) {
+      await pool.query(`DELETE FROM "IntegrationSettings" WHERE "provider" = 'HOLDED'`);
+      return;
+    }
+    await pool.query(`UPDATE "IntegrationSettings" SET "config" = $1,
+      "secretCiphertext" = $2, "secretIv" = $3, "secretAuthTag" = $4
+      WHERE "provider" = 'HOLDED'`, [
+      original.config, original.secretCiphertext, original.secretIv, original.secretAuthTag,
+    ]);
+  };
+}
+
 function localId() {
   return `c${randomUUID().replaceAll("-", "")}`;
 }
@@ -477,7 +506,8 @@ test("shows only income when historical expenses exist", async ({
     page.getByRole("navigation", { name: "Page 1 of 2" }),
   ).toBeVisible();
 
-  await expect(page.getByRole("combobox")).toHaveCount(0);
+  await expect(page.getByRole("combobox")).toHaveCount(1);
+  await expect(page.getByRole("combobox", { name: enMessages.BankMovements.filters.reconciliation })).toBeVisible();
   await page.goto(
     `/bank-movements?account=${account.holdedAccountId}&direction=expense`,
   );
@@ -487,11 +517,15 @@ test("shows only income when historical expenses exist", async ({
   await expect(totals).toContainText(formatEuros(51));
 });
 
-test("requests a manual refresh by keyboard and exposes durable queued progress", async ({
+test("requests a manual refresh by keyboard and records the completed run", async ({
   page,
   context,
   baseURL,
+  request,
 }) => {
+  const fixtureUrl = process.env.E2E_PROVIDER_HTTP_URL;
+  const authSecret = process.env.AUTH_SECRET;
+  if (!fixtureUrl || !authSecret) test.skip(true, "Requires the isolated synthetic provider and AUTH_SECRET");
   const actor = await seedActor("OPERATOR");
   await installAuthSessionCookie(
     context,
@@ -502,25 +536,29 @@ test("requests a manual refresh by keyboard and exposes durable queued progress"
     configuredById: actor.userId,
     active: true,
   });
-  await page.goto(`/bank-movements?account=${account.holdedAccountId}`);
-  const refresh = page.getByRole("button", {
-    name: enMessages.BankMovements.synchronization.refresh,
-  });
-  await tabTo(page, refresh);
-  await page.keyboard.press("Enter");
-
-  await expect(
-    page.getByText(enMessages.BankMovements.synchronization.accepted),
-  ).toBeVisible();
-  await expect.poll(() => readManualRun(account.id)).toMatchObject({
-    trigger: "MANUAL",
-    requestedById: actor.userId,
-  });
-  await expect(
-    page.getByText(
-      /Waiting to synchronize|Synchronization in progress/u,
-    ),
-  ).toBeVisible();
+  const pool = getPool();
+  try {
+    const restore = await configureSyntheticHolded(pool, authSecret!);
+    try {
+      const fixture = await request.post(`${fixtureUrl}/control/holded/page`, {
+        data: { target: "holded.movements", urlIncludes: account.holdedAccountId, items: [] },
+      });
+      expect(fixture.ok()).toBe(true);
+      await page.goto(`/bank-movements?account=${account.holdedAccountId}`);
+      const refresh = page.getByRole("button", { name: enMessages.BankMovements.synchronization.refresh });
+      await tabTo(page, refresh);
+      await page.keyboard.press("Enter");
+      await expect.poll(() => readManualRun(account.id)).toMatchObject({
+        status: "SUCCEEDED",
+        trigger: "MANUAL",
+        requestedById: actor.userId,
+      });
+    } finally {
+      await restore();
+    }
+  } finally {
+    await pool.end();
+  }
 });
 
 test("queues a reconciliation proposal manually by keyboard without premature confirmation", async ({
@@ -574,7 +612,7 @@ test("selects a booking and queues Google confirmation after Holded payment and 
   const booking = await seedBooking("AWAITING_PAYMENT");
   await seedProposal(movement.id, booking, "E-1");
   const pool = getPool();
-  const original = (await pool.query<Record<string, unknown>>('SELECT * FROM "IntegrationSettings" WHERE "provider" = $1', ["HOLDED"])).rows[0];
+  const restore = await configureSyntheticHolded(pool, authSecret!);
   try {
     const identities = await pool.query<{ contactId: string; estimateId: string }>(
       `SELECT c."holdedContactId" AS "contactId",d."holdedId" AS "estimateId"
@@ -587,16 +625,6 @@ test("selects a booking and queues Google confirmation after Holded payment and 
       amount: "301.00", bankDate: "2025-02-01",
     } });
     expect(configured.ok()).toBe(true);
-    const iv = randomBytes(12);
-    const cipher = createCipheriv("aes-256-gcm", deriveBookingEnvelopeKey(authSecret!), iv);
-    const ciphertext = Buffer.concat([cipher.update(`synthetic-${randomUUID()}`, "utf8"), cipher.final()]);
-    await pool.query(`DELETE FROM "IntegrationSettings" WHERE "provider" = 'HOLDED'`);
-    await pool.query(`INSERT INTO "IntegrationSettings"
-      ("provider","config","secretCiphertext","secretIv","secretAuthTag","createdAt","updatedAt")
-      VALUES ('HOLDED',$1,$2,$3,$4,NOW(),NOW())`, [
-      JSON.stringify({ advanceServiceId: "1".repeat(24), depositServiceId: "2".repeat(24),
-        serviceIdsBySku: {}, negotiatedTaxIds: [], language: "ca" }), ciphertext, iv, cipher.getAuthTag(),
-    ]);
     for (const target of localeTargets) {
       await page.goto(`${target.path}?account=${account.holdedAccountId}`);
       const trigger = page.getByRole("button", { name: "Income without contract reference" });
@@ -638,13 +666,7 @@ test("selects a booking and queues Google confirmation after Holded payment and 
     });
     expect(JSON.parse(writes.find((item) => item.logicalUrl.endsWith("/send"))!.body)).toMatchObject({ cc: ["delegate@example.test"] });
   } finally {
-    await pool.query(`DELETE FROM "IntegrationSettings" WHERE "provider" = 'HOLDED'`);
-    if (original) await pool.query(`INSERT INTO "IntegrationSettings"
-      ("provider","config","secretCiphertext","secretIv","secretAuthTag","verifiedAt","updatedById","createdAt","updatedAt")
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [
-      original.provider, original.config, original.secretCiphertext, original.secretIv, original.secretAuthTag,
-      original.verifiedAt, original.updatedById, original.createdAt, original.updatedAt,
-    ]);
+    await restore();
     await request.post(`${fixtureUrl}/control/reset`);
     await pool.end();
   }
@@ -698,8 +720,12 @@ test("keeps movements and unrelated booking decisions available during Holded ou
 
   const booking = await seedBooking("IN_REVIEW");
   await page.goto(`/bookings/${booking.id}`);
-  await page.getByLabel("Reason").fill("Unavailable dates during banking outage");
-  await page.getByRole("button", { name: "Reject" }).click();
+  const { actions, detail } = enMessages.Bookings;
+  await page.getByRole("button", { name: detail.moreActions }).click();
+  await page.getByRole("menuitem", { name: actions.reject }).click();
+  const dialog = page.getByRole("dialog", { name: actions.reject });
+  await dialog.getByLabel("Reason").fill("Unavailable dates during banking outage");
+  await dialog.getByRole("button", { name: actions.reject }).click();
   await expect.poll(() => readBookingState(booking.id)).toBe("REJECTED");
 });
 

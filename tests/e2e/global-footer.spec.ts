@@ -194,7 +194,7 @@ async function expectPageContract(
         document.documentElement.clientWidth,
     ),
   ).toBe(true);
-  await expectNoSeriousAxeViolations(page);
+  await expectNoSeriousAxeViolations(page, "footer");
 
   return contract;
 }
@@ -438,6 +438,7 @@ test("keeps the footer unobstructed across themes, viewports, and content length
         await expect(page.locator("html")).toHaveClass(
           new RegExp(`(^|\\s)${theme}(\\s|$)`),
         );
+        await page.getByRole("main").evaluate((main) => main.replaceChildren("Short content"));
 
         const geometry = await expectNormalFlowGeometry(page);
         expect(

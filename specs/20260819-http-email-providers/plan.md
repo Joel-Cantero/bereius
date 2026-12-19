@@ -4,8 +4,6 @@
 
 **Input**: Feature specification from `/specs/20260819-http-email-providers/spec.md`
 
-**Note**: This template is filled in by the `/speckit.plan` command. See `.specify/templates/plan-template.md` for the execution workflow.
-
 ## Implementation summary
 
 Replace Nodemailer/SMTP with a server-only transactional-email boundary that selects Brevo or
@@ -21,8 +19,8 @@ change. Remove Nodemailer and SMTP wiring after development and production smoke
 
 <!--
   These defaults reflect the project's standard stack (see the constitution at
-  .specify/memory/constitution.md). Keep them unless a feature has a justified
-  reason to differ; fill feature-specific values during /speckit.plan.
+  docs/engineering-principles.md). Keep them unless a feature has a justified
+  reason to differ; fill feature-specific values in the plan.
 -->
 
 **Language/Version**: TypeScript 5.x on Node.js 24 LTS
@@ -91,12 +89,12 @@ change. Remove Nodemailer and SMTP wiring after development and production smoke
 
 ```text
 specs/20260819-http-email-providers/
-├── plan.md              # This file (/speckit.plan command output)
-├── research.md          # Phase 0 output (/speckit.plan command)
-├── data-model.md        # Phase 1 output (/speckit.plan command)
-├── quickstart.md        # Phase 1 output (/speckit.plan command)
-├── contracts/           # Phase 1 output (/speckit.plan command)
-├── tasks.md             # Phase 2 output (/speckit.tasks command - NOT created by /speckit.plan)
+├── plan.md              # This file
+├── research.md          # Phase 0 output
+├── data-model.md        # Phase 1 output
+├── quickstart.md        # Phase 1 output
+├── contracts/           # Phase 1 output
+├── tasks.md             # Phase 2 output
 └── verification.md      # Redacted migration and release-gate evidence created during implementation
 ```
 

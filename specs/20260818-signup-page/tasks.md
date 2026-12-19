@@ -231,7 +231,7 @@ governance after all desired story phases are complete.
 - [x] T064 [P] Document explicit signup versus login lifecycle, approved-policy ownership, pending-account behavior, SMTP reuse, and no-new-secret deployment impact in `README.md`
 - [x] T065 Execute fresh-install, existing-data upgrade, collision-abort, logical backup, clean restore, migration deploy, and signup/login recovery checks and record verified outcomes in `specs/20260818-signup-page/quickstart.md` using `scripts/db-backup.sh` and `scripts/db-restore.sh`
 - [x] T067 Run the lint, typecheck, production audit, integration coverage, production-artifact Playwright, and runner/migrator Docker build gate documented in `specs/20260818-signup-page/quickstart.md` and mirrored by `.github/workflows/ci.yml`
-- [x] T068 Run `.specify/scripts/bash/compliance-check.sh --all` and confirm `specs/20260818-signup-page/spec.md`, `specs/20260818-signup-page/plan.md`, and `specs/20260818-signup-page/tasks.md` remain complete and placeholder-free
+- [x] T068 Confirm `specs/20260818-signup-page/spec.md`, `specs/20260818-signup-page/plan.md`, and `specs/20260818-signup-page/tasks.md` remain complete and placeholder-free
 
 ---
 

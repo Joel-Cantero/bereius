@@ -59,7 +59,7 @@ Retention excludes operation-linked movements. Historical jobs retain their old 
 ## Validation
 
 Focused Vitest tests, real PostgreSQL integration, synthetic provider transport and
-Playwright localized flow. Lint, typecheck, tests, coverage/build/E2E and SpecKit checks
+Playwright localized flow. Lint, typecheck, tests, and coverage/build/E2E checks
 as available. No live fiscal writes or email. Add documentation for failures, recovery,
 migration and compatibility; code rollback does not undo schema or fiscal documents.
 
@@ -73,7 +73,7 @@ migration and compatibility; code rollback does not undo schema or fiscal docume
 - Production standalone Playwright banking journeys: eight passed, including English/Spanish/Catalan
   selection, deferred confirmation, the complete synthetic Holded HTTP flow and a 320px dialog.
   The critical complete financial journey also passed five consecutive repetitions.
-- SpecKit compliance passes for the new feature and for all existing repository features.
+- The new feature's documentation records the implementation and verification results.
 - Production dependency audit passes the configured high-severity gate; existing three low and
   two moderate findings remain outside this feature's dependency scope.
 - No production database, fiscal provider write, real email or deployment was used.

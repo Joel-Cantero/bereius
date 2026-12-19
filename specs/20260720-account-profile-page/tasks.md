@@ -259,4 +259,4 @@ After Phase 2, separate developers may prepare tests and isolated files for each
 - No profile mutation may accept client identity or use create/upsert/mass assignment.
 - Existing email magic-link sign-in remains existing-user-only; this feature defines a reusable future-registration name invariant but does not add or change registration.
 - Application logs must remain free of names, emails, submitted profile values, image URLs, and session tokens.
-- After all tasks are checked, the registered `after_implement` hooks run `bash .specify/scripts/bash/compliance-check.sh --all` followed by the local quality gate; CI independently repeats compliance, coverage, audit, build, and production E2E checks.
+- After all tasks are checked, run lint, typecheck, and tests. CI independently checks coverage, dependency auditing, builds, and production E2E.

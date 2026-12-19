@@ -437,7 +437,7 @@ describe.skipIf(!runIntegrationTests)("bank movement reconciliation", () => {
 
     const projection = await queryBankMovements({
       direction: "all",
-      reconciliation: "pending",
+      reconciliation: "reconciled",
       from: undefined,
       to: undefined,
       account: accountData.holdedAccountId,

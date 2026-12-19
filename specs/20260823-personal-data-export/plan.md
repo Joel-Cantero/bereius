@@ -4,8 +4,6 @@
 
 **Input**: Feature specification from `/specs/20260823-personal-data-export/spec.md`
 
-**Note**: This template is filled in by the `/speckit-plan` skill; its definition describes the execution workflow.
-
 ## Implementation summary
 
 Add a protected, localized Download your data section before account deletion on Data & Privacy.
@@ -57,7 +55,7 @@ and networks (`traefik_network` ingress plus private `internal`) remain unchange
 non-sensitive `ACCOUNT_DATA_EXPORT_MAX_BYTES` and `ACCOUNT_DATA_EXPORT_TIMEOUT_MS` values to the
 existing environment/deploy wiring; services retain `restart: unless-stopped`.
 
-**CI/CD**: Existing GitHub Actions gates on SpecKit validation, lint, typecheck, configured coverage,
+**CI/CD**: Existing GitHub Actions gates on lint, typecheck, configured coverage,
 automated tests, production build, production dependency audit, and standalone-artifact E2E; the
 opt-in performance cohort runs separately on the target self-hosted Linux ARM64 host
 
@@ -175,7 +173,7 @@ specs/20260823-personal-data-export/
 |   |-- personal-data-export.schema.json
 |   |-- contributor-contract.md
 |   `-- ui-state-machine.md
-`-- tasks.md                                # Created later by /speckit-tasks, not this workflow
+`-- tasks.md                                # Created later
 ```
 
 ### Source Code (repository root)

@@ -4,8 +4,6 @@
 
 **Input**: Feature specification from `/specs/20260826-standardize-ui-primitives/spec.md`
 
-**Note**: This template is filled in by the `/speckit-plan` skill; its definition describes the execution workflow.
-
 ## Implementation summary
 
 Standardize repeated form controls, field errors, action styling, persistent callouts, current-session
@@ -106,14 +104,14 @@ No constitution violation or complexity exception was introduced during design.
 
 ```text
 specs/20260826-standardize-ui-primitives/
-|-- plan.md              # This file (/speckit-plan command output)
-|-- research.md          # Phase 0 output (/speckit-plan command)
-|-- data-model.md        # Phase 1 output (/speckit-plan command)
-|-- quickstart.md        # Phase 1 output (/speckit-plan command)
+|-- plan.md              # This file
+|-- research.md          # Phase 0 output
+|-- data-model.md        # Phase 1 output
+|-- quickstart.md        # Phase 1 output
 |-- validation.md        # Implementation-time automated and manual evidence
 |-- contracts/
 |   `-- ui-primitives.md # UI, semantics, accessibility, and state contract
-`-- tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
+`-- tasks.md             # Phase 2 output
 ```
 
 ### Source Code (repository root)

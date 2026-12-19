@@ -42,7 +42,7 @@ catalogs, and tests.
 volume, environment variable, or secret change.
 
 **CI/CD**: Existing GitHub Actions gates remain authoritative: lint, typecheck, Vitest, production
-build, dependency audit, Spec Kit validation, and production-artifact E2E.
+build, dependency audit, and production-artifact E2E.
 
 **Secrets**: N/A. The footer receives no secret or user-specific value and introduces no runtime
 configuration.
@@ -127,7 +127,7 @@ specs/20260824-global-legal-footer/
 |-- quickstart.md
 |-- contracts/
 |   `-- global-footer-ui.md
-`-- tasks.md                     # Created later by /speckit-tasks
+`-- tasks.md                     # Created later
 ```
 
 ### Source Code (repository root)

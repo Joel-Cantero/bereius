@@ -23,4 +23,4 @@ Preserve server-only domain boundaries and session provenance. Validate input wi
 
 ## Verification
 
-Run real PostgreSQL integration tests for recovery, concurrency, partial failures, accepted resends, and unknown outcomes. Run authorization and localized component tests, then lint, typecheck, complete Vitest, SpecKit compliance, and browser checks for the changed booking workflow.
+Run real PostgreSQL integration tests for recovery, concurrency, partial failures, accepted resends, and unknown outcomes. Run authorization and localized component tests, then lint, typecheck, complete Vitest, and browser checks for the changed booking workflow.

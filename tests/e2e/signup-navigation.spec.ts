@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import en from "../../messages/en.json";
+import es from "../../messages/es.json";
+import ca from "../../messages/ca.json";
 
 import {
   cleanupAuthenticatedUsers,
@@ -47,6 +50,8 @@ const targets = [
     promptAction: "Inicia sessió",
   },
 ] as const;
+
+const consoleMessages = { en: en.Console, es: es.Console, ca: ca.Console };
 
 test.afterEach(async () => {
   await cleanupAuthenticatedUsers();
@@ -97,6 +102,6 @@ test("redirects authenticated visitors away from every localized signup route", 
   for (const target of targets) {
     await page.goto(target.signup);
     await expect(page).toHaveURL(new RegExp(`${target.home.replace("/", "\\/")}$`));
-    await expect(page.getByRole("navigation", { name: target.navigation })).toBeVisible();
+    await expect(page.getByRole("button", { name: consoleMessages[target.locale].userMenu })).toBeVisible();
   }
 });

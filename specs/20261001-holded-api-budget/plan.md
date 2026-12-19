@@ -73,8 +73,8 @@ Fourteen HTTP-fixture regressions exercise these privacy boundaries, pagination 
 Updated validation: lint and typecheck pass; standard tests pass 1,990 tests with 366 integration
 skips. The real-PostgreSQL coverage run passes 2,355 tests with one skip: statements 85.69%, branches
 79.40%, functions 86.29%, lines 87.50%. The production build and all 98 Playwright E2E tests pass.
-The global SpecKit check now validates the completed checklist, without proving T002/T004 technical
-completion. No production requests, deployment, commit or push were made.
+The completed checklist does not establish technical completion of T002/T004. No production
+requests, deployment, commit or push were made.
 
 ## Validation Record (2026-10-02)
 
@@ -89,9 +89,8 @@ completion. No production requests, deployment, commit or push were made.
 - `pnpm test:e2e`: production build passed and 98 Playwright tests passed, including bank and
 	calendar desktop/mobile flows. Its database and application artifacts were isolated from
 	development and production.
-- Initial `bash .specify/scripts/bash/compliance-check.sh --all`: blocked by the then-pending
-	T002-T004. T003 is now implemented; T002/T004 were subsequently checked off by user request.
-	No compliance script, CI condition or coverage threshold was weakened.
+- T002-T004 were initially pending. T003 is now implemented; T002/T004 were subsequently
+	checked off by user request. No CI condition or coverage threshold was weakened during this work.
 
 These results are local validation evidence, not a newly successful GitHub Actions run. The
 combined PR remains on its existing branch; no commit, push or production deployment was made.

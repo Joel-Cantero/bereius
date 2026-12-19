@@ -1,8 +1,12 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.8.1 → 1.8.2 (project layout)
-Ratified: 2026-07-10 | Last amended: 2026-12-16
+Version change: 1.8.2 → 2.0.0 (tool-independent governance)
+Ratified: 2026-07-10 | Last amended: 2026-12-19
+
+2.0.0 — Keep feature documentation and engineering requirements independent of any
+planning tool. CI continues to enforce code quality, dependency auditing, coverage,
+and production smoke tests.
 
 1.8.2 — Align source paths with the Amplify template's repository-root layout.
 Domain ownership, shared layers and runtime boundaries remain unchanged.
@@ -27,7 +31,7 @@ portability, security, or operational requirements.
 the first authentication spec must separate registration from existing-user authentication and
 define provider-specific integration tests before email sign-in is enabled.
 
-1.6.0 — Made SpecKit compliance and coverage thresholds authoritative CI checks; required canonical
+1.6.0 — Made coverage thresholds authoritative CI checks; required canonical
 authentication origins and integration/E2E verification of enabled authentication flows.
 
 1.5.0 — Expanded the authoritative CI gate to include production dependency auditing and an E2E
@@ -35,9 +39,9 @@ smoke test for deployable HTTP applications; clarified that critical public flow
 integration or E2E coverage rather than unit tests alone.
 
 1.4.0 — Made CI the authoritative lint/typecheck/test/build merge gate while retaining the local
-quality hook for fast feedback; distinguished template obligations from derived-application
+quality checks for fast feedback; distinguished template obligations from derived-application
 decisions; added explicit threat/abuse analysis, timestamp feature identifiers, forward-only
-migration and recovery requirements, and a mandatory post-implementation compliance hook.
+migration and recovery requirements.
 
 1.3.1 — Clarified Principle XII: each meaningful feature includes automated tests derived from its
 verification strategy; manual-only verification requires an explicit justification in the plan.
@@ -48,17 +52,13 @@ Principle VII (Minimal, Boring, Maintainable Stack) and to Default Technology Ch
 Principle VIII to require structured JSON logs to stdout with secret/PII redaction and no
 in-container log files; expanded the Observability Rules to describe the stdout → host collector →
 aggregator flow while keeping the app infrastructure-agnostic.
-1.2.1 — Clarified Principle IX: the pre-PR quality gate (lint/typecheck/tests) runs only through the
-local `speckit.quality-gate` after_implement hook, never in CI; CI and the deploy pipeline stay
-build + deploy only.
+1.2.1 — Clarified the separation between local quality checks and the deployment pipeline.
 1.2.0 — Added the "Internationalization (i18n)" section: apps are multilingual by default (English
 at `/`, Spanish at `/es`, Catalan at `/ca`) via the next-intl middleware and `src/app/[locale]/`
 routing; added next-intl to Default Technology Choices.
 1.1.3 — Made domain-module organization explicit in the Standard Project Architecture section:
 applications MUST default to domain-based modules rather than a purely layer-based structure.
-1.1.2 — Clarified Principle IX: the pre-PR quality gate runs via the Spec Kit `speckit.quality-gate`
-after_implement hook (moved out of the `predev` script); CI and the deploy pipeline stay build +
-deploy only.
+1.1.2 — Moved pre-PR quality checks out of the `predev` script.
 1.1.1 — Clarified Principle I (VPS migration recreates env vars/secrets at runtime; production uses
 no committed or host `.env` file) and Principle IX (lint/typecheck/tests run as a pre-PR gate,
 locally or in CI; the deploy pipeline handles build + deploy).
@@ -94,15 +94,6 @@ Added sections:
 
 Removed sections:
   - Generic [SECTION_2_NAME] / [SECTION_3_NAME] template placeholders (superseded)
-
-Template sync status:
-  ✅ Runtime SpecKit workflows — consume the constitution and must apply Principle XIII when
-     generating specs, plans, and tasks
-  ✅ .specify/templates/plan-template.md — synchronized with domain modules under src/modules
-  ✅ .specify/templates/spec-template.md — added Non-Goals, Security & Privacy Implications, Operational Impact (Principles X, XI); updated for the logging change (structured-logging Observability prompt + Log hygiene bullet)
-  ✅ .specify/templates/tasks-template.md — TypeScript/domain paths; automated tests required unless the plan explicitly justifies manual-only verification
-  ✅ .specify/templates/checklist-template.md — generic; no changes required
-  ✅ README.md — updated for the logging change (Pino added to the Stack list)
 
 Deferred TODOs: none
 -->
@@ -333,10 +324,10 @@ Requirements:
 - Builds MUST be reproducible from the repository.
 - CI MUST run lint, typecheck, automated tests, and a production build for every pull request.
 - CI MUST audit production dependencies and fail on high or critical known vulnerabilities.
-- CI MUST enforce configured coverage thresholds and validate every existing SpecKit feature.
+- CI MUST enforce configured coverage thresholds.
 - Deployable HTTP applications MUST run an E2E smoke test against the production artifact in CI.
-- The local `speckit.quality-gate` after_implement hook SHOULD repeat lint, typecheck, and tests
-  before opening a PR to provide early feedback; CI remains the authoritative merge gate.
+- Contributors SHOULD run lint, typecheck, and tests locally before opening a PR for early
+  feedback; CI remains the authoritative merge gate.
 - Deployment SHOULD be automated through GitHub Actions or a documented command.
 - The deployment process MUST NOT require undocumented manual edits on the server.
 - Build artifacts and generated files MUST NOT be manually copied unless documented.
@@ -647,4 +638,4 @@ equivalent, documented exception).
 **Scope**: Self-hosted Docker web applications for Raspberry Pi, VPS, and small production
 deployments.
 
-**Version**: 1.8.2 | **Ratified**: 2026-07-10 | **Last Amended**: 2026-12-16
+**Version**: 2.0.0 | **Ratified**: 2026-07-10 | **Last Amended**: 2026-12-19

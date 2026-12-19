@@ -4,8 +4,6 @@
 
 **Input**: Feature specification from `specs/20260824-branded-transactional-emails/spec.md`
 
-**Note**: This template is filled in by the `/speckit-plan` skill; its definition describes the execution workflow.
-
 ## Implementation summary
 
 Add one pure React Email presentation layer before the existing provider-neutral delivery boundary.
@@ -107,15 +105,15 @@ or sending interface, and the quickstart includes the complete automated release
 
 ```text
 specs/20260824-branded-transactional-emails/
-|-- plan.md              # This file (/speckit-plan command output)
-|-- research.md          # Phase 0 output (/speckit-plan command)
-|-- data-model.md        # Phase 1 output (/speckit-plan command)
-|-- quickstart.md        # Phase 1 output (/speckit-plan command)
+|-- plan.md              # This file
+|-- research.md          # Phase 0 output
+|-- data-model.md        # Phase 1 output
+|-- quickstart.md        # Phase 1 output
 |-- contracts/
 |   |-- email-presentation.md
 |   |-- preview-catalog.md
 |   `-- runtime-configuration.md
-`-- tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
+`-- tasks.md             # Phase 2 output
 ```
 
 ### Source Code (repository root)

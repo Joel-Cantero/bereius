@@ -9,7 +9,6 @@ build
 dist
 .vscode
 .agents
-.specify
 node_modules
 npm-debug.log*
 pnpm-debug.log*

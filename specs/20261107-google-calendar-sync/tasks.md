@@ -103,7 +103,7 @@
 - [X] T031 [P] Update `docs/bank-payment-reconciliation.md` with the distinct calendar-finalization stage and evidence-based recovery rules.
 - [X] T032 Verify migration ordering, compatibility, and backup/recovery steps in `specs/20261107-google-calendar-sync/quickstart.md` and `docs/google-calendar-bookings.md`.
 - [X] T033 Run focused provider, settings, payment, expiry, cancellation, and outbox tests; then run `pnpm lint`, `pnpm typecheck`, `pnpm test`, and relevant `pnpm test:e2e`.
-- [X] T034 Run the repository SpecKit compliance check and confirm all accepted requirements map to tested implementation tasks in `specs/20261107-google-calendar-sync/`.
+- [X] T034 Confirm all accepted requirements map to tested implementation tasks in `specs/20261107-google-calendar-sync/`.
 
 ## Dependencies & Execution Order
 

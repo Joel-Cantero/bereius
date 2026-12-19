@@ -2,7 +2,7 @@
 
 A generic, production-minded architecture for **self-hosted, Dockerized web applications**. It is a full-stack Next.js app with a user interface (UI), application programming interface (API), and Server Actions backed by PostgreSQL. It runs on constrained hardware such as a Raspberry Pi and can move to a virtual private server (VPS) with minimal changes.
 
-The non-negotiable engineering principles for this architecture live in [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
+The authoritative engineering policy lives in [Engineering principles](./docs/engineering-principles.md).
 
 ## Stack
 
@@ -90,11 +90,10 @@ pnpm install
 pnpm dev                      # runs on http://localhost:3000
 ```
 
-`pnpm dev` starts the database in Docker via the `predev` hook, then launches Next.js. Run the quality gate (`lint` → `typecheck` → `test`) before opening a pull request. The Spec Kit `after_implement` hook (`speckit.quality-gate`) runs it automatically. Continuous integration (CI) runs static checks, coverage, production E2E, relevant email previews, and production image builds in parallel as the authoritative merge gate. The same gate validates the exact `main` revision before invoking deployment. The mandatory `speckit.compliance-check` verifies that each feature's spec, plan, and tasks remain complete. To change the schema, edit `prisma/schema.prisma` and run `pnpm db:migrate`.
-
-Spec Kit creates every feature branch from an up-to-date `origin/main`. Before the first spec, push
-the initial main branch (`git push -u origin main`) and commit or stash tracked changes; otherwise
-the mandatory `before_specify` hook stops without creating a branch.
+`pnpm dev` starts the database in Docker via the `predev` hook, then launches Next.js. Run the
+quality checks (`pnpm lint`, `pnpm typecheck`, and `pnpm test`) before opening a pull request.
+Start feature branches from an up-to-date `origin/main` and document feature requirements under
+[`specs/`](./specs/). To change the schema, edit `prisma/schema.prisma` and run `pnpm db:migrate`.
 
 ### Scripts
 
@@ -109,11 +108,15 @@ the mandatory `before_specify` hook stops without creating a branch.
 | `pnpm db:backup:dev` / `db:restore:dev` | Logical development DB backup / restore |
 | `COMPOSE_FILE=<file> pnpm db:backup` / `db:restore` | Backup / restore an explicitly selected Compose stack |
 
+The decorative home background is verified with WebGL and with WebGL unavailable
+in the browser suite rather than counted in Vitest's DOM-emulated coverage.
+
 ## Architecture
 
 The application follows the template's App Router organization at the repository root.
 The localized layout composes [`SiteHeader`](components/site-header.tsx) and
-[`SiteFooter`](components/site-footer.tsx). Route groups under
+[`SiteFooter`](components/site-footer.tsx). The signed-in console keeps the same
+localized legal footer beneath its workspace content. Route groups under
 [`app/[locale]`](app/%5Blocale%5D) separate account entry (`(auth)`),
 policies (`(legal)`), and the workspace (`(console)`) without changing public
 URLs. Reusable UI primitives live in [`components/ui`](components/ui);
@@ -211,12 +214,11 @@ Production runs on AWS Amplify Gen 3, which tracks pushes to `main` independentl
 Validate changes before pushing to `main`, then verify in Amplify that the matching revision
 is active and that the production health endpoint responds.
 
-The local SpecKit hooks provide pre-PR feedback. CI is authoritative and requires lint, typecheck,
-unit/integration tests with coverage thresholds, SpecKit compliance, a production dependency audit,
-a production build, and Playwright smoke tests for routing, CSP, request correlation, and database
-readiness against the standalone artifact. Transactional-email tests use a controlled local HTTP
-fixture that intercepts only the exact official provider URLs and exercises the real Auth.js
-database-session boundary without external traffic.
+CI requires lint, typecheck, unit/integration tests with coverage thresholds, a production
+dependency audit, a production build, and Playwright smoke tests for routing, CSP, request
+correlation, and database readiness against the standalone artifact. Transactional-email tests use
+a controlled local HTTP fixture that intercepts only the exact official provider URLs and
+exercises the real Auth.js database-session boundary without external traffic.
 
 Application code may be reverted only while it remains compatible with the applied schema. Prisma
 migrations are forward-only: recover with a corrective migration in normal operation. For an
@@ -390,7 +392,7 @@ See the [bank payment recovery runbook](docs/bank-payment-reconciliation.md) and
   are SHA-256 hashes, so the limiter does not retain addresses. The adapter rejects implicit user
   creation; the first application spec must still add tests for the chosen account lifecycle.
 - Public endpoints and privileged actions must document threats, abuse controls, trust boundaries,
-  and residual risk in their SpecKit feature specification.
+  and residual risk in their feature documentation.
 
 ## Convert this template into an application
 
@@ -408,7 +410,7 @@ See the [bank payment recovery runbook](docs/bank-payment-reconciliation.md) and
 5. Confirm the `traefik_network` exists on the target host and that the named ARM64 runner is online.
 6. Adapt locales, message catalogs, Auth.js providers, Prisma models, resource limits, retention,
    availability, and monitoring to the derived application's requirements.
-7. Push the initial `main` to `origin`, then start the first real feature through SpecKit. Feature
+7. Push the initial `main` to `origin`, then document the first feature under `specs/`. Feature
   directories use `YYYYMMDD-english-feature-name`; use a distinct concise English suffix for each
   feature created on the same date. The template itself intentionally has no product-specific
   `specs/` directory.

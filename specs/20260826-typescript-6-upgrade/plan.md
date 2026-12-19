@@ -6,7 +6,7 @@
 
 ## Implementation summary
 
-Upgrade the project-local compiler from TypeScript 5.9.3 to the compatible 6.0 patch line by declaring `~6.0.2`, regenerating the lockfile with pnpm 11.22.0, and preserving the current ESLint 9.39.4, `eslint-config-next` 16.3.2, and `typescript-eslint` 8.67.0 stack. Start from the existing `tsconfig.json`, which already passes an isolated TypeScript 6.0.2 typecheck; do not add global types, `rootDir`, suppressions, or permanent migration flags unless a later full-suite failure supplies concrete evidence. Update the active Spec Kit plan template, then prove compatibility through the complete local, CI, production-build, end-to-end, and Docker target matrix.
+Upgrade the project-local compiler from TypeScript 5.9.3 to the compatible 6.0 patch line by declaring `~6.0.2`, regenerating the lockfile with pnpm 11.22.0, and preserving the current ESLint 9.39.4, `eslint-config-next` 16.3.2, and `typescript-eslint` 8.67.0 stack. Start from the existing `tsconfig.json`, which already passes an isolated TypeScript 6.0.2 typecheck; do not add global types, `rootDir`, suppressions, or permanent migration flags unless a later full-suite failure supplies concrete evidence. Record the compiler baseline for future plans, then prove compatibility through the complete local, CI, production-build, end-to-end, and Docker target matrix.
 
 ## Technical Context
 
@@ -18,7 +18,7 @@ Upgrade the project-local compiler from TypeScript 5.9.3 to the compatible 6.0 p
 
 **Storage**: PostgreSQL via Prisma, unchanged; this feature has no schema or stored-data changes
 
-**Testing**: Existing Vitest coverage suite, Playwright production-artifact and email-catalog suites, standalone production build, Prisma generation/deployment checks, lint, typecheck, production dependency audit, Spec Kit compliance, and Docker `runner`/`migrator` builds
+**Testing**: Existing Vitest coverage suite, Playwright production-artifact and email-catalog suites, standalone production build, Prisma generation/deployment checks, lint, typecheck, production dependency audit, and Docker `runner`/`migrator` builds
 
 **Target Platform**: Docker Linux images on ARM64 Raspberry Pi and amd64 VPS/CI; no runtime platform change
 
@@ -40,7 +40,7 @@ Upgrade the project-local compiler from TypeScript 5.9.3 to the compatible 6.0 p
 
 **Constraints**: Keep the compiler on 6.0.x because `typescript-eslint` 8.67.0 requires TypeScript `<6.1.0`; preserve strictness, `skipLibCheck`, both Next.js lint presets, `dom.iterable`, the current no-output multi-area project, and all existing runtime/deployment behavior; do not introduce unrelated lockfile movement
 
-**Scale/Scope**: One root compiler dependency, one lockfile, and one active Spec Kit template; `tsconfig.json`, source, tests, and configuration change only if a reproducible TypeScript 6 diagnostic requires the smallest compatible correction
+**Scale/Scope**: One root compiler dependency, one lockfile, and the planning baseline at the time; `tsconfig.json`, source, tests, and configuration change only if a reproducible TypeScript 6 diagnostic requires the smallest compatible correction
 
 ## Constitution Check
 
@@ -72,11 +72,11 @@ specs/20260826-typescript-6-upgrade/
 |-- checklists/
 |   `-- requirements.md  # Completed specification quality gate
 |-- spec.md              # Feature requirements and acceptance criteria
-|-- plan.md              # This file (/speckit-plan command output)
-|-- research.md          # Phase 0 output (/speckit-plan command)
-|-- data-model.md        # Phase 1 output (/speckit-plan command)
-|-- quickstart.md        # Phase 1 output (/speckit-plan command)
-`-- tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
+|-- plan.md              # This file
+|-- research.md          # Phase 0 output
+|-- data-model.md        # Phase 1 output
+|-- quickstart.md        # Phase 1 output
+`-- tasks.md             # Phase 2 output
 ```
 
 `contracts/` is intentionally omitted because the migration changes no public API, CLI, event, UI, file-format, or service interface.
@@ -87,7 +87,6 @@ specs/20260826-typescript-6-upgrade/
 package.json                                    # Change TypeScript range to ~6.0.2
 pnpm-lock.yaml                                  # Regenerate only the compiler/peer snapshots
 tsconfig.json                                   # Validate unchanged; edit only for proven diagnostics
-.specify/templates/overrides/plan-template.md   # Change future baseline to TypeScript 6.0.x
 
 src/**, tests/**, *.ts, *.mts                   # Conditional: minimal fixes only if TS 6 reports errors
 .github/workflows/ci.yml                        # Validation reference; no planned change

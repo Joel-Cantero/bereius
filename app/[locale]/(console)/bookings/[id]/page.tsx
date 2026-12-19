@@ -502,7 +502,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                     bookingRequestId={booking.id}
                     disabled={linkedEstimate?.delivery?.status === "IN_FLIGHT"}
                     showProcessingError={false}
-                    label={t(linkedEstimateUnsent ? "actions.sendQuote" : "actions.resendQuote")}
+                    label={quoteActionLabel}
                   />
                 </div>
               ) : null}

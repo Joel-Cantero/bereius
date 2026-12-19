@@ -4,8 +4,6 @@
 
 **Input**: Feature specification from `/specs/20260818-signup-page/spec.md`
 
-**Note**: This template is filled in by the `/speckit.plan` command. See `.specify/templates/plan-template.md` for the execution workflow.
-
 ## Implementation summary
 
 Add a separate localized signup flow that creates or reuses an inactive account, sends a
@@ -47,7 +45,7 @@ CI gate.
 **Deployment**: Docker Compose; networks `traefik_network` (external ingress) + `internal` (private); services use `restart: unless-stopped`
 
 **CI/CD**: Pull-request CI on GitHub-hosted x64 runners; existing deployment on the self-hosted
-ARM64 runner. The current lint, typecheck, audit, migration, SpecKit compliance, coverage,
+ARM64 runner. The current lint, typecheck, audit, migration, coverage,
 production-artifact Playwright, and Docker-image checks remain authoritative.
 
 **Secrets**: Development uses the existing local `.env`; production uses no `.env` file. Existing
@@ -119,12 +117,12 @@ three per address in 15 minutes across login and signup.
 
 ```text
 specs/20260818-signup-page/
-├── plan.md              # This file (/speckit.plan command output)
-├── research.md          # Phase 0 output (/speckit.plan command)
-├── data-model.md        # Phase 1 output (/speckit.plan command)
-├── quickstart.md        # Phase 1 output (/speckit.plan command)
-├── contracts/           # Phase 1 output (/speckit.plan command)
-└── tasks.md             # Phase 2 output (/speckit.tasks command - NOT created by /speckit.plan)
+├── plan.md              # This file
+├── research.md          # Phase 0 output
+├── data-model.md        # Phase 1 output
+├── quickstart.md        # Phase 1 output
+├── contracts/           # Phase 1 output
+└── tasks.md             # Phase 2 output
 ```
 
 ### Source Code (repository root)

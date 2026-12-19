@@ -4,8 +4,6 @@
 
 **Input**: Feature specification from `specs/20261008-customer-account-management/spec.md`
 
-**Note**: This template is filled in by the `/speckit-plan` skill; its definition describes the execution workflow.
-
 ## Summary
 
 Add a customer domain using the existing encrypted integration settings, admin authorization and scheduler. WordPress exposes bounded principal reconciliation and administrative delegation endpoints and remains the delegate authority. Bereius reads complete Holded fiscal snapshots, previews differences and executes explicitly enabled writes. Reconciliation uses database leases and records safe run history. A localized admin-only Clients page hosts connection settings, search, run history and delegate controls.
@@ -61,12 +59,12 @@ Add a customer domain using the existing encrypted integration settings, admin a
 
 ```text
 specs/20261008-customer-account-management/
-|-- plan.md              # This file (/speckit-plan command output)
-|-- research.md          # Phase 0 output (/speckit-plan command)
-|-- data-model.md        # Phase 1 output (/speckit-plan command)
-|-- quickstart.md        # Phase 1 output (/speckit-plan command)
-|-- contracts/           # Phase 1 output (/speckit-plan command)
-`-- tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
+|-- plan.md              # This file
+|-- research.md          # Phase 0 output
+|-- data-model.md        # Phase 1 output
+|-- quickstart.md        # Phase 1 output
+|-- contracts/           # Phase 1 output
+`-- tasks.md             # Phase 2 output
 ```
 
 ### Source Code (repository root)

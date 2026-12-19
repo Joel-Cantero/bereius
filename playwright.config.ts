@@ -40,6 +40,7 @@ const standaloneStaticAssetsCommand = [
   `mkdir -p ${distDir}/standalone/${distDir}`,
   `rm -rf ${distDir}/standalone/${distDir}/static`,
   `cp -R ${distDir}/static ${distDir}/standalone/${distDir}/static`,
+  `cp -R public ${distDir}/standalone/`,
   `node ${distDir}/standalone/server.js`,
 ].join(" && ");
 

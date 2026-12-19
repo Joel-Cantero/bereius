@@ -159,7 +159,7 @@
 - [x] T057 [P] Add standalone startup cases for malformed required branding, redacted diagnostics, pre-health exit, and absent preview/future production routes in tests/e2e/transactional-email-startup.spec.ts
 - [x] T058 [P] Extend release-package architecture checks for locked runtime dependencies, standalone tracing completeness, no React Email CLI/UI package, no preview artifact in the runner, and no Prisma migration in tests/unit/email-architecture.test.ts and tests/unit/email-migration.test.ts
 - [x] T059 Execute both-provider standalone E2E, the production runner build, and non-secret Compose service inspection exactly as documented in specs/20260824-branded-transactional-emails/quickstart.md using scripts/test-e2e.sh, docker/Dockerfile, and docker-compose.prod.yml
-- [x] T060 Run lint, typecheck, coverage, production build, production dependency audit, full Spec Kit validation, `git diff --check`, and final no-migration/no-preview/no-send-surface review from specs/20260824-branded-transactional-emails/quickstart.md and .github/workflows/ci.yml
+- [x] T060 Run lint, typecheck, coverage, production build, production dependency audit, `git diff --check`, and final no-migration/no-preview/no-send-surface review from specs/20260824-branded-transactional-emails/quickstart.md and .github/workflows/ci.yml
 
 ---
 

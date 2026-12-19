@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Sources of truth
 
-- Treat `.specify/memory/constitution.md` as the authoritative engineering policy and `README.md` as the operational overview. Do not duplicate or weaken their requirements.
+- Treat `docs/engineering-principles.md` as the authoritative engineering policy and `README.md` as the operational overview. Do not duplicate or weaken their requirements.
 - For feature work, read the applicable artifacts under `specs/<feature>/` before editing implementation code.
 - `emails/` is a separate Next.js application with its own `AGENTS.md`, configuration, and tests.
 - Read `docs/berea-cat-wordpress.md` before touching booking intake, Holded integration, or customer identity. It describes the upstream WordPress site, its customer area, the booking form's field mapping, and the nightly Holded sync.
@@ -38,4 +38,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Run the narrowest relevant test while iterating.
 - Before considering implementation complete, run `pnpm lint`, `pnpm typecheck`, and `pnpm test` when the environment permits.
-- Use `pnpm test:coverage`, `pnpm audit:prod`, the SpecKit compliance check, production build, and `pnpm test:e2e` when the change or requested quality gate requires the full CI-equivalent suite. CI remains authoritative.
+- Use `pnpm test:coverage`, `pnpm audit:prod`, the production build, and `pnpm test:e2e` when the change or requested quality gate requires the full CI-equivalent suite. CI remains authoritative.

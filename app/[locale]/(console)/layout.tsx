@@ -1,6 +1,7 @@
 import { setRequestLocale } from "next-intl/server";
 
 import { PublicSiteLayout } from "@/components/public-site-layout";
+import { SiteFooter } from "@/components/site-footer";
 import { getEnv } from "@/lib/env";
 import { ConsoleShell } from "@/modules/console/components/console-shell";
 import { parseLoginLocale } from "@/modules/login/schema";
@@ -20,10 +21,9 @@ export default async function ConsoleLayout({
   const locale = parseLoginLocale((await params).locale);
   setRequestLocale(locale);
   const navigation = await buildConsoleNavigation(locale);
+  const { BRAND, AMPLIFY } = getEnv();
 
   if (!navigation) {
-    const { BRAND, AMPLIFY } = getEnv();
-
     return (
       <PublicSiteLayout
         locale={locale}
@@ -46,6 +46,7 @@ export default async function ConsoleLayout({
       labels={navigation.labels}
     >
       {children}
+      <SiteFooter locale={locale} projectName={BRAND.productName} supportEmail={BRAND.supportEmail} />
     </ConsoleShell>
   );
 }

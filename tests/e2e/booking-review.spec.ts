@@ -199,7 +199,11 @@ test("approves a request without sending the quote email", async ({ page, contex
   const booking = await seedBookingRequest();
 
   await page.goto(`/es/bookings/${booking.id}`);
-  await page.getByRole("button", { name: esMessages.Bookings.actions.approveWithoutEmail }).click();
+  const { actions, detail } = esMessages.Bookings;
+  await page.getByRole("button", { name: detail.moreActions }).click();
+  await page.getByRole("menuitem", { name: actions.approveWithoutEmail }).click();
+  await page.getByRole("dialog", { name: actions.approveWithoutEmail })
+    .getByRole("button", { name: actions.approveWithoutEmail }).click();
 
   await expect.poll(() => readBookingState(booking.id)).toBe("AWAITING_PAYMENT");
   await expect(page.getByText(esMessages.Bookings.errors.quote_processing_failed)).toBeVisible();
@@ -265,10 +269,15 @@ test("requires a reason to reject and records it", async ({ page, context, baseU
 
   await page.goto(`/bookings/${booking.id}`);
 
-  const reason = page.getByLabel("Reason");
+  const { actions, detail } = enMessages.Bookings;
+  await page.getByRole("button", { name: detail.moreActions }).click();
+  await page.getByRole("menuitem", { name: actions.reject }).click();
+  const dialog = page.getByRole("dialog", { name: actions.reject });
+  const reason = dialog.getByLabel("Reason");
   await expect(reason).toBeVisible();
+  await expect(reason).toHaveAttribute("required", "");
   await reason.fill("The dates are no longer available");
-  await page.getByRole("button", { name: "Reject" }).click();
+  await dialog.getByRole("button", { name: actions.reject }).click();
 
   await expect.poll(() => readBookingState(booking.id)).toBe("REJECTED");
 
@@ -311,7 +320,8 @@ for (const [locale, messages] of Object.entries({ en: enMessages, es: esMessages
         );
         const prefix = locale === "en" ? "" : `/${locale}`;
         await page.goto(`${prefix}/bookings/${booking.id}`);
-        const button = page.getByRole("button", { name: messages.Bookings.actions.generateQuote });
+        const attention = page.getByRole("region", { name: messages.Bookings.detail.attention });
+        const button = attention.getByRole("button", { name: messages.Bookings.actions.generateQuote });
         await expect(button).toBeEnabled();
         const logs = page.getByRole("region", { name: messages.Bookings.detail.history });
         await expect(logs).toContainText(messages.Bookings.operations.events.QUOTE_FAILED);

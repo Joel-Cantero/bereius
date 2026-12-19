@@ -169,7 +169,7 @@ description: "Implementation tasks for active session management"
 
 - [X] T059 Create the opt-in 10-warm-up/100-measurement individual and bulk ARM64 cohorts with nearest-rank p50/p95/max reporting and a two-second p95 gate in `tests/e2e/account-security.performance.spec.ts`
 - [X] T060 Add `RUN_ACCOUNT_SECURITY_PERF` selection while preserving ordinary E2E behavior and production-artifact isolation in `scripts/test-e2e.sh`
-- [X] T061 Run every focused unit, live-PostgreSQL/provider, full coverage, lint, typecheck, build, production audit, and standalone E2E command documented in `specs/20260821-account-session-management/quickstart.md`, then run `bash .specify/scripts/bash/compliance-check.sh --all`, fixing only feature regressions in their owning files
+- [X] T061 Run every focused unit, live-PostgreSQL/provider, full coverage, lint, typecheck, build, production audit, and standalone E2E command documented in `specs/20260821-account-session-management/quickstart.md`, fixing only feature regressions in their owning files
 - [X] T062 Execute the quiesced staging rollout/failure/retry drill plus desktop/mobile visual and VoiceOver checks documented in `specs/20260821-account-session-management/quickstart.md`, and verify the data/operations diff introduces no unplanned service, secret, config, metadata, or recovery mechanism
 
 ---

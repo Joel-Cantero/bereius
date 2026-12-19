@@ -33,7 +33,7 @@ description: "Implementation tasks for the TypeScript 6 upgrade"
 
 **CRITICAL**: Do not change the compiler until this phase confirms that the starting graph is reproducible and the protected configuration files are unchanged.
 
-- [X] T002 Run a frozen pnpm 11.22.0 install from `package.json` and `pnpm-lock.yaml`, then confirm `tsconfig.json`, `eslint.config.mjs`, `next.config.ts`, and `.specify/templates/overrides/plan-template.md` match the planned baseline recorded in `specs/20260826-typescript-6-upgrade/research.md`
+- [X] T002 Run a frozen pnpm 11.22.0 install from `package.json` and `pnpm-lock.yaml`, then confirm `tsconfig.json`, `eslint.config.mjs`, and `next.config.ts` match the planned baseline recorded in `specs/20260826-typescript-6-upgrade/research.md`
 
 **Checkpoint**: The TypeScript 5.9.3 baseline is reproducible and the allowed migration surfaces are known.
 
@@ -85,8 +85,8 @@ description: "Implementation tasks for the TypeScript 6 upgrade"
 
 ### Migration Record and Template
 
-- [X] T015 [P] [US3] Change the `Language/Version` default from TypeScript 5.x to TypeScript 6.0.x in `.specify/templates/overrides/plan-template.md` without altering any other template default
-- [X] T016 [US3] Resolve the active plan template with `specify preset resolve plan-template`, verify `.specify/templates/overrides/plan-template.md` reports TypeScript 6.0.x, and confirm every pre-existing `specs/**/plan.md` remains unchanged
+- [X] T015 [P] [US3] Change the `Language/Version` default from TypeScript 5.x to TypeScript 6.0.x in the planning template used for that migration without altering any other template default
+- [X] T016 [US3] Verify that the documented compiler baseline is TypeScript 6.0.x and confirm every pre-existing `specs/**/plan.md` remains unchanged
 - [X] T017 [US3] Finalize the implementation-evidence section in `specs/20260826-typescript-6-upgrade/research.md` with the resolved compiler, peer compatibility, full-suite result, changed-file list, and evidence-backed `tsconfig.json` global-type decision
 
 **Checkpoint**: User Story 3 is complete when future planning uses the new baseline and the migration rationale is reviewable without altering history.
@@ -98,7 +98,7 @@ description: "Implementation tasks for the TypeScript 6 upgrade"
 **Purpose**: Reconcile all stories, verify recovery and scope, and prepare the mandatory post-implementation gates.
 
 - [X] T018 Run the complete sequence and recovery review in `specs/20260826-typescript-6-upgrade/quickstart.md`, run `git diff --check`, and verify the final files satisfy every invariant in `specs/20260826-typescript-6-upgrade/data-model.md` without exposing `.env` or secret values
-- [X] T019 Mark every completed item in `specs/20260826-typescript-6-upgrade/tasks.md`, then execute the mandatory `after_implement` compliance and quality-gate commands declared in `.specify/extensions.yml`, resolving any failure without weakening `package.json`, `tsconfig.json`, `eslint.config.mjs`, or the required test matrix
+- [X] T019 Mark every completed item in `specs/20260826-typescript-6-upgrade/tasks.md`, then run lint, typecheck, and tests, resolving any failure without weakening `package.json`, `tsconfig.json`, `eslint.config.mjs`, or the required test matrix
 
 ---
 
@@ -132,7 +132,7 @@ description: "Implementation tasks for the TypeScript 6 upgrade"
 - **User Story 1 (Phase 3)**: T003-T007 depend on T002 and execute in order because they mutate and validate the same dependency/configuration state.
 - **User Story 2 (Phase 4)**: Depends on T007. T008-T011 may run in parallel on distinct generated output surfaces; T012-T014 complete the integrated and scope checks.
 - **User Story 3 (Phase 5)**: T015 can start after T002 in parallel with US1. T016 depends on T015. T017 depends on the final evidence from T007 and T008-T014.
-- **Polish (Phase 6)**: T018 depends on all three stories. T019 is last because the mandatory compliance hook requires every task checkbox to be complete.
+- **Polish (Phase 6)**: T018 depends on all three stories. T019 is last because final verification requires the implementation tasks to be complete.
 
 ### User Story Dependency Graph
 
@@ -188,7 +188,7 @@ Then run T012, T013, and T014 in order for integrated E2E, deployment images, an
 T015 can run after T002 while US1 proceeds, because it changes only the active template:
 
 ```text
-Task: "T015 update .specify/templates/overrides/plan-template.md"
+Task: "T015 record the updated compiler baseline"
 Task: "T003-T007 complete the compiler migration in parallel"
 ```
 

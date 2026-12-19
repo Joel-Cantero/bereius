@@ -4,8 +4,6 @@
 
 **Input**: Feature specification from `/specs/20261107-google-calendar-sync/spec.md`
 
-**Note**: This template is filled in by the `/speckit-plan` skill; its definition describes the execution workflow.
-
 ## Summary
 
 Add a separately configured, writable Google Calendar using a service account while preserving the existing read-only ICS source. Persist a stable reservation-to-event identity and enqueue confirmation synchronization through the existing PostgreSQL outbox. Payments remain recorded while the booking stays `AWAITING_PAYMENT`; only a successful, reconciled Google event creation allows the booking to transition to `CONFIRMED`. Cancellation deletes the linked event before changing booking state. Google credentials use the existing encrypted integration envelope.
@@ -14,7 +12,7 @@ Add a separately configured, writable Google Calendar using a service account wh
 
 <!--
   These defaults reflect the project's standard stack (see the constitution at
-  .specify/memory/constitution.md). Keep them unless the feature has a justified
+  docs/engineering-principles.md). Keep them unless the feature has a justified
   reason to differ; complete feature-specific values during planning.
 -->
 
@@ -68,12 +66,12 @@ Add a separately configured, writable Google Calendar using a service account wh
 
 ```text
 specs/20261107-google-calendar-sync/
-|-- plan.md              # This file (/speckit-plan command output)
-|-- research.md          # Phase 0 output (/speckit-plan command)
-|-- data-model.md        # Phase 1 output (/speckit-plan command)
-|-- quickstart.md        # Phase 1 output (/speckit-plan command)
-|-- contracts/           # Phase 1 output (/speckit-plan command)
-`-- tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
+|-- plan.md              # This file
+|-- research.md          # Phase 0 output
+|-- data-model.md        # Phase 1 output
+|-- quickstart.md        # Phase 1 output
+|-- contracts/           # Phase 1 output
+`-- tasks.md             # Phase 2 output
 ```
 
 ### Source Code (repository root)

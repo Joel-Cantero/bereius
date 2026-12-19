@@ -34,4 +34,4 @@
 - Validation iteration 1 found no placeholders or clarification markers and confirmed explicit coverage of requirements, verification, and measurable outcomes.
 - Validation iteration 2 clarified that mail-service unavailability produces an account-independent public outcome and fixed the generic confirmation text for all three locales.
 - The `login-03` visual reference, localized routes, `Retry-After`, and equal public HTTP outcomes are retained as explicit product constraints supplied by the feature owner; no language, framework, storage design, or internal API structure is prescribed.
-- The specification is ready for `/speckit.plan`.
+- The specification is ready for implementation planning.

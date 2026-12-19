@@ -139,7 +139,7 @@ This baseline was captured before editing `package.json` or `pnpm-lock.yaml` and
 
 - `package.json`: TypeScript declaration only, from `^5` to `~6.0.2`.
 - `pnpm-lock.yaml`: TypeScript 6.0.3 resolution and unavoidable TypeScript-qualified peer snapshots only.
-- `.specify/templates/overrides/plan-template.md`: future-plan baseline only, from TypeScript 5.x to TypeScript 6.0.x.
+- Planning baseline: updated from TypeScript 5.x to TypeScript 6.0.x.
 - `specs/20260826-typescript-6-upgrade/`: the new specification, checklist, plan, research, data model, quickstart, and task evidence for this feature.
 
 The final global-type decision is to leave `compilerOptions.types` absent. The complete compiler, build, test, and image matrix provides no reproducible need for an explicit list, and `tsconfig.json` remains unchanged.

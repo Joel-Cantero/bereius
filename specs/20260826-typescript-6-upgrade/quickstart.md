@@ -57,7 +57,6 @@ corepack pnpm db:generate
 corepack pnpm lint
 corepack pnpm typecheck
 corepack pnpm audit:prod
-bash .specify/scripts/bash/compliance-check.sh --all
 corepack pnpm test:coverage
 corepack pnpm build
 corepack pnpm test:e2e
@@ -103,7 +102,7 @@ Review the output and confirm:
 - `pnpm-lock.yaml` changes only TypeScript resolution and unavoidable TypeScript-qualified peer snapshots.
 - ESLint, Next.js, React, Prisma, Node.js, and pnpm versions do not move.
 - `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, source, and tests remain unchanged unless a documented TS 6 diagnostic required a minimal correction.
-- `.specify/templates/overrides/plan-template.md` reports TypeScript 6.0.x.
+- The documented compiler baseline is TypeScript 6.0.x.
 - No pre-existing feature under `specs/**` is rewritten to update its historical compiler reference.
 
 ## 6. Recovery Check

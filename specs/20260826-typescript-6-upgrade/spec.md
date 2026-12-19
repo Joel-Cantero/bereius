@@ -68,7 +68,7 @@ As a future maintainer, I can see why global type selection was retained or chan
 ### Verification Strategy
 
 - Record the pre-change compiler version plus baseline lint and type-check results before changing dependencies.
-- Verify a frozen clean installation, the resolved local compiler version, database code generation, lint, type checking, production dependency audit, Spec Kit compliance, coverage tests, production build, and end-to-end tests.
+- Verify a frozen clean installation, the resolved local compiler version, database code generation, lint, type checking, production dependency audit, coverage tests, production build, and end-to-end tests.
 - Build the `runner` and `migrator` image targets using the same inputs and target definitions used by CI.
 - Compare the dependency and lockfile changes against the baseline to confirm that only the intended compiler migration and unavoidable resolution changes are present.
 - Review any source or configuration correction against a before-and-after behavior test and confirm that no product behavior changed.
@@ -87,7 +87,7 @@ As a future maintainer, I can see why global type selection was retained or chan
 - **FR-008**: Every new TypeScript 6 diagnostic MUST be resolved through a minimal, explicitly typed correction that preserves observable application behavior.
 - **FR-009**: The migration record MUST state whether an explicit Node global type selection is required and MUST cite validation across application code, tests, configuration, and scripts; it MUST be added only when that validation requires it.
 - **FR-010**: The migration MUST retain the current multi-area no-output project shape, keep iterable browser-library types, avoid adding a source root, and avoid permanently enabling diagnostic-only stable type ordering.
-- **FR-011**: Database code generation, lint, type checking, production dependency audit, Spec Kit compliance, coverage tests, production build, and end-to-end tests MUST all pass after the migration.
+- **FR-011**: Database code generation, lint, type checking, production dependency audit, coverage tests, production build, and end-to-end tests MUST all pass after the migration.
 - **FR-012**: The `runner` and `migrator` deployment image targets MUST both build successfully through the CI-equivalent workflow.
 - **FR-013**: The active implementation-plan template MUST identify TypeScript 6.0.x as the current toolchain baseline.
 - **FR-014**: Existing plans and other historical artifacts under `specs/**` MUST NOT be rewritten to reflect the new compiler version.

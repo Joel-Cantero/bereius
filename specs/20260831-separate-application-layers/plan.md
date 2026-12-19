@@ -4,8 +4,6 @@
 
 **Input**: Feature specification from `/specs/20260831-separate-application-layers/spec.md`
 
-**Note**: This template is filled in by the `/speckit-plan` skill; its definition describes the execution workflow.
-
 ## Summary
 
 Refactor signup activation and account-deletion verification so their route handlers retain only
@@ -46,7 +44,7 @@ signup and account-deletion journeys against the standalone production artifact.
 **Deployment**: Docker Compose; networks `traefik_network` (external ingress) + `internal` (private); services use `restart: unless-stopped`
 
 **CI/CD**: Existing GitHub Actions pull-request gate on GitHub-hosted Linux x64 runners: frozen
-install, Prisma generation, lint, typecheck, production audit, SpecKit compliance, PostgreSQL-backed
+install, Prisma generation, lint, typecheck, production audit, PostgreSQL-backed
 coverage tests, build/image validation, and production-artifact E2E. No workflow step changes.
 
 **Secrets**: Reuse `AUTH_SECRET`, canonical `NEXTAUTH_URL`, Auth.js cookies, and current email
@@ -157,7 +155,7 @@ specs/20260831-separate-application-layers/
 |-- contracts/
 |   |-- application-boundaries.md
 |   `-- http-compatibility.md
-`-- tasks.md                              # Created later by /speckit-tasks
+`-- tasks.md                              # Created later
 ```
 
 ### Source Code (repository root)

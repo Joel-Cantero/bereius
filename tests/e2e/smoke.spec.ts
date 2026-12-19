@@ -45,6 +45,30 @@ test("serves localized pages with strict CSP and request correlation", async ({
   expect(cspViolations).toEqual([]);
 });
 
+test("renders the home background with WebGL", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const background = page.locator('[data-slot="dither"]');
+  await expect(background).toHaveAttribute("data-state", "ready");
+  await expect(background.locator("canvas")).toBeVisible();
+});
+
+test("keeps the home usable without WebGL", async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+      apply(target, canvas, args) {
+        return args[0] === "webgl2" ? null : Reflect.apply(target, canvas, args);
+      },
+    });
+  });
+  await page.goto("/");
+  const background = page.locator('[data-slot="dither"]');
+  await expect(background).toHaveAttribute("data-state", "fallback");
+  await expect(background).toHaveCSS("background-image", /radial-gradient/);
+  await page.getByRole("main").getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
 test("reports database readiness", async ({ request }) => {
   const response = await request.get("/api/health");
   expect(response.status()).toBe(200);

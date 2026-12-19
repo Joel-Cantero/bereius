@@ -31,7 +31,7 @@ Independent test: Admin-only UI calls authoritative lifecycle endpoints and show
 ## Phase 5: Validation and Rollout
 
 - [x] T010 Update docs/berea-cat-wordpress.md and the superseded delegation contract; document preview-first rollout and validate PHP, migrations, lint, typecheck, unit/integration and relevant E2E checks.
-- [x] T011 Execute mandatory SpecKit compliance and quality-gate hooks and record verified outcomes in quickstart.md.
+- [x] T011 Run lint, typecheck, and tests and record verified outcomes in quickstart.md.
 
 ## Dependencies
 

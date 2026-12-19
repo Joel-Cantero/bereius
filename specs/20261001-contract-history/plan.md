@@ -14,7 +14,7 @@ Remove negative payment lines from new quote generation. On explicit resend, rea
 
 ## Verification
 
-Use provider HTTP fixtures for correction payloads, real-PostgreSQL quote tests for creation/resend/idempotency, localized UI tests for timeline grouping/status/tooltip, and Playwright for hover, focus, ordering, and mobile fit. Run lint, typecheck, standard Vitest, and SpecKit compliance before opening the PR. Record any unavailable release gate without weakening it.
+Use provider HTTP fixtures for correction payloads, real-PostgreSQL quote tests for creation/resend/idempotency, localized UI tests for timeline grouping/status/tooltip, and Playwright for hover, focus, ordering, and mobile fit. Run lint, typecheck, and standard Vitest before opening the PR. Record any unavailable release gate without weakening it.
 
 ## Verification Results
 

@@ -68,16 +68,8 @@ pnpm audit:prod
 
 Expected outcome: all commands succeed and configured coverage thresholds remain met.
 
-After implementation tasks are checked, run the same compliance boundary used by CI and the
-registered `after_implement` hook:
-
-```bash
-bash .specify/scripts/bash/compliance-check.sh --all
-```
-
-Expected outcome: every Spec Kit feature passes and every implementation task is complete. The
-registered local quality-gate hook then repeats lint, typecheck, and tests; CI independently runs
-compliance, coverage, audit, build, and production E2E.
+Confirm the implementation tasks are complete, then run `pnpm lint`, `pnpm typecheck`, and
+`pnpm test`. CI independently checks coverage, dependency auditing, the build, and production E2E.
 
 ## Production-Artifact E2E
 

@@ -297,7 +297,7 @@ specs/20260916-holded-bank-movements/
 |   |-- holded-treasury-api.md
 |   |-- bank-movements-ui.md
 |   `-- reconciliation.md
-`-- tasks.md                         # Phase 2 only; not created by /speckit-plan
+`-- tasks.md                         # Phase 2 only
 ```
 
 ### Source Code (Repository Root)

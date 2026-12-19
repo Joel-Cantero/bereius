@@ -20,6 +20,7 @@ overrides:
   sharp: 0.35.5
   source-map-js: 1.2.2
   uuid: 11.1.1
+  vite: 8.1.7
 
 patchedDependencies:
   next-auth@4.24.15: patches/next-auth@4.24.15.patch

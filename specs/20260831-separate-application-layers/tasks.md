@@ -151,7 +151,7 @@ three stories are complete.
 - [X] T032 Run RUN_INTEGRATION_TESTS=true pnpm test:coverage using vitest.config.ts across tests/unit/ and tests/integration/, including tests/integration/email-response-time.test.ts, and retain the configured 80/75/80/80 coverage thresholds
 - [X] T033 Run pnpm build, pnpm audit:prod, and pnpm test:e2e using package.json, next.config.ts, tests/e2e/signup-onboarding.spec.ts, and tests/e2e/account-deletion.spec.ts and resolve only feature regressions
 - [X] T034 [P] Review the feature-owned diff for package.json, pnpm-lock.yaml, prisma/schema.prisma, prisma/migrations/, src/generated/, .env.example, docker/, docker-compose.yml, docker-compose.prod.yml, and .github/workflows/ and confirm this feature adds no dependency, schema, generated code, environment, container, deployment, indexing, or CI change while preserving the unrelated baseline from T002
-- [X] T035 Execute every validation scenario in specs/20260831-separate-application-layers/quickstart.md, mark completed tasks in specs/20260831-separate-application-layers/tasks.md, and then run .specify/scripts/bash/compliance-check.sh --all
+- [X] T035 Execute every validation scenario in specs/20260831-separate-application-layers/quickstart.md and mark completed tasks in specs/20260831-separate-application-layers/tasks.md
 
 ---
 

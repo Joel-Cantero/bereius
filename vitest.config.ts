@@ -43,6 +43,8 @@ export default defineConfig({
         "i18n/navigation.ts",
         "i18n/request.ts",
         "lib/db.ts",
+        // The decorative WebGL renderer and its fallback are exercised in Chromium.
+        "components/ui/dither.tsx",
       ],
       thresholds: {
         statements: 80,

@@ -133,15 +133,7 @@ pnpm audit:prod
 Expected outcome: every command succeeds, configured coverage thresholds remain met, and the build
 contains protected localized Security pages plus same-origin account-security handlers.
 
-After implementation tasks are complete, run SpecKit compliance:
-
-```bash
-bash .specify/scripts/bash/compliance-check.sh --all
-```
-
-Expected outcome: every feature artifact validates and every implementation task is checked. The
-registered `after_implement` hooks then run compliance and the local quality gate; CI repeats the
-authoritative checks.
+Confirm the implementation tasks are complete and the validation commands above pass.
 
 ## Production-artifact end-to-end tests
 

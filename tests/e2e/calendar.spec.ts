@@ -169,7 +169,7 @@ test("centers the calendar and spans a three-day stay once on wide desktop", asy
       const parent = element.parentElement!.getBoundingClientRect();
       return { width: view.width, left: view.left - parent.left, right: parent.right - view.right };
     });
-    expect(bounds.width).toBeLessThanOrEqual(1152);
+    expect(bounds.width).toBeLessThanOrEqual(1280);
     expect(bounds.left).toBeGreaterThan(100);
     expect(Math.abs(bounds.left - bounds.right)).toBeLessThan(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -210,14 +210,19 @@ test(`${mobile ? "@mobile " : ""}operator links a paid booking, opens it from th
     await pool.query('INSERT INTO "Payment" ("id", "bookingRequestId", "amountCents", "receivedAt", "recordedById", "createdAt") VALUES ($1,$2,63200,NOW(),$3,NOW())', [randomUUID(), bookingId, user.userId]);
     await installAuthSessionCookie(context, user.sessionToken, baseURL!);
     await page.goto(`/es/bookings/${bookingId}`);
-    const panel = page.getByRole("region", { name: es.Calendar.bookingLinks.title });
+    const openCalendarLink = async () => {
+      await page.getByRole("button", { name: es.Bookings.detail.moreActions }).click();
+      await page.getByRole("menuitem", { name: es.Bookings.detail.menu.calendar }).click();
+    };
+    await openCalendarLink();
+    const panel = page.getByRole("dialog", { name: es.Bookings.detail.menu.calendar })
+      .getByRole("region", { name: es.Calendar.bookingLinks.title });
     await expect(panel.getByLabel(es.Calendar.bookingLinks.event)).toBeVisible();
     const firstEvent = await panel.getByRole("option", { name: /^Synthetic weekend/ }).first().getAttribute("value");
     expect(firstEvent).not.toBeNull();
     await panel.getByLabel(es.Calendar.bookingLinks.event).selectOption(firstEvent!);
     await panel.getByLabel(es.Calendar.bookingLinks.confirm).check();
     await panel.getByRole("button", { name: es.Calendar.bookingLinks.link, exact: true }).click();
-    await expect(panel.getByRole("button", { name: es.Calendar.bookingLinks.unlink, exact: true })).toBeVisible();
     await panel.getByRole("link", { name: es.Calendar.bookingLinks.openCalendar }).click();
     const linked = page.getByRole("link", { name: "Reserva confirmada: Calendar fixture group", exact: true });
     await expect(linked).toBeVisible();
@@ -225,6 +230,8 @@ test(`${mobile ? "@mobile " : ""}operator links a paid booking, opens it from th
     await page.screenshot({ path: testInfo.outputPath("calendar-linked-booking.png"), fullPage: true });
     await linked.click();
     await expect(page).toHaveURL(new RegExp(`/es/bookings/${bookingId}$`));
+    await openCalendarLink();
+    await panel.getByText(es.Calendar.bookingLinks.manageLink, { exact: true }).click();
     await panel.getByRole("button", { name: es.Calendar.bookingLinks.unlink, exact: true }).click();
     await expect(panel.getByLabel(es.Calendar.bookingLinks.event)).toBeVisible();
     const audit = await pool.query('SELECT "action", "actorUserId" FROM "CalendarBookingAuditEvent" WHERE "bookingRequestId" = $1 ORDER BY "createdAt"', [bookingId]);

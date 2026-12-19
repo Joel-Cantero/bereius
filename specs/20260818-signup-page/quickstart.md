@@ -243,5 +243,4 @@ docker build --target runner --tag "${PROJECT_NAME}-signup:latest" --file docker
 docker build --target migrator --tag "${PROJECT_NAME}-signup-migrate:latest" --file docker/Dockerfile .
 ```
 
-After implementation, the mandatory SpecKit compliance and quality hooks must also pass. CI remains
-the authoritative merge gate.
+CI remains the authoritative merge gate.

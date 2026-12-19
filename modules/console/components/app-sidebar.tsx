@@ -1,7 +1,5 @@
 "use client";
 
-import Image from "next/image";
-
 import {
   Sidebar,
   SidebarContent,
@@ -54,14 +52,7 @@ export function AppSidebar({
             aria-label={brandName}
             className="flex min-w-0 flex-1 items-center gap-2 rounded-md p-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <Image
-              src="/branding/logo-berea.svg"
-              alt=""
-              width={32}
-              height={32}
-              className="size-8 shrink-0"
-              priority
-            />
+            <span aria-hidden="true" className="size-8 shrink-0 bg-[url('/branding/logo-berea.svg')] bg-contain bg-center bg-no-repeat" />
             <span className="truncate text-sm font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
               {brandName}
             </span>

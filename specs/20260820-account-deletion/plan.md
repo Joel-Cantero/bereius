@@ -4,8 +4,6 @@
 
 **Input**: Feature specification from `/specs/20260820-account-deletion/spec.md`
 
-**Note**: This template is filled in by the `/speckit-plan` skill; its definition describes the execution workflow.
-
 ## Implementation summary
 
 Add a protected, localized Data & Privacy page where the current account holder can request fresh
@@ -54,7 +52,7 @@ participates in the account deletion request path.
 `internal`) remain unchanged; services retain `restart: unless-stopped`.
 
 **CI/CD**: Existing GitHub Actions gates on lint, typecheck, tests, coverage, production build,
-dependency audit, SpecKit validation, and production-artifact E2E smoke coverage.
+dependency audit, and production-artifact E2E smoke coverage.
 
 **Secrets**: Reuse `AUTH_SECRET`, canonical `NEXTAUTH_URL`, and existing email-provider credentials.
 Development uses local `.env`; production injects GitHub Variables/Secrets and stores no host
@@ -187,7 +185,7 @@ specs/20260820-account-deletion/
 |-- contracts/
 |   |-- account-deletion.openapi.yaml
 |   `-- ui-state-machine.md
-`-- tasks.md                         # Created later by /speckit-tasks
+`-- tasks.md                         # Created later
 ```
 
 ### Source Code (repository root)

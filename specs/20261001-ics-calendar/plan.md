@@ -4,7 +4,7 @@ Reuse console navigation, booking authorization, encrypted IntegrationSettings a
 
 ## Verification Strategy
 
-Vitest tests cover exclusive ends, folded text, recurrence, unsafe URLs and bounded network failure. Component tests cover monthly navigation and localized empty states. Run lint, typecheck, tests and SpecKit compliance. Perform a read-only live check with the requested source and start the local development server. Rollback application code only; the additive provider enum may remain safely in the database.
+Vitest tests cover exclusive ends, folded text, recurrence, unsafe URLs and bounded network failure. Component tests cover monthly navigation and localized empty states. Run lint, typecheck, and tests. Perform a read-only live check with the requested source and start the local development server. Rollback application code only; the additive provider enum may remain safely in the database.
 
 ## Multi-Day Display
 

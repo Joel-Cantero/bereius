@@ -4,8 +4,6 @@
 
 **Input**: Feature specification from `/specs/20260831-login-access-code/spec.md`
 
-**Note**: This template is filled in by the `/speckit-plan` skill; its definition describes the execution workflow.
-
 ## Summary
 
 Add a 10-character access code as a second representation of the existing single-use login challenge,
@@ -87,17 +85,17 @@ abstraction beyond two columns on an existing model and one route that follows a
 
 ```text
 specs/20260831-login-access-code/
-|-- plan.md              # This file (/speckit-plan command output)
-|-- research.md          # Phase 0 output (/speckit-plan command)
-|-- data-model.md        # Phase 1 output (/speckit-plan command)
-|-- quickstart.md        # Phase 1 output (/speckit-plan command)
-|-- contracts/           # Phase 1 output (/speckit-plan command)
+|-- plan.md              # This file
+|-- research.md          # Phase 0 output
+|-- data-model.md        # Phase 1 output
+|-- quickstart.md        # Phase 1 output
+|-- contracts/           # Phase 1 output
 |   |-- login-code-endpoint.md
 |   |-- login-ui-states.md
 |   `-- email-presentation.md
 |-- checklists/
 |   `-- requirements.md
-`-- tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
+`-- tasks.md             # Phase 2 output
 ```
 
 ### Source Code (repository root)

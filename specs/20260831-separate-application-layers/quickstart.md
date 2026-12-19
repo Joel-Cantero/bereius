@@ -135,7 +135,6 @@ pnpm typecheck
 RUN_INTEGRATION_TESTS=true pnpm test:coverage
 pnpm build
 pnpm audit:prod
-bash .specify/scripts/bash/compliance-check.sh --all
 pnpm test:e2e
 ```
 
@@ -144,7 +143,7 @@ Expected outcomes:
 - Every command succeeds and configured coverage thresholds remain met.
 - Existing signup onboarding and account-deletion browser journeys pass with no visible change.
 - No new runtime or development dependency is installed.
-- SpecKit reports no unresolved marker or incomplete feature artifact.
+- Feature documentation has no unresolved markers or incomplete artifacts.
 
 ## Scope and Operations Check
 
