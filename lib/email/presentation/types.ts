@@ -41,8 +41,6 @@ export type EmailVariantValues = {
     readonly actionUrl: string;
     readonly verificationCode: string;
   };
-  readonly signupActivation: { readonly actionUrl: string };
-  readonly existingAccountSignupNotice: { readonly actionUrl: string };
   readonly accountDeletionReauthentication: { readonly actionUrl: string };
   readonly accountSecurityReauthentication: { readonly actionUrl: string };
   readonly personalDataExportConfirmation: { readonly actionUrl: string };

@@ -6,8 +6,6 @@ import type { EmailLocale, EmailVariant, LocalizedEmailCopy } from "./types";
 
 export const OPERATIONAL_EMAIL_VARIANTS = [
   "loginMagicLink",
-  "signupActivation",
-  "existingAccountSignupNotice",
   "accountDeletionReauthentication",
   "accountSecurityReauthentication",
   "personalDataExportConfirmation",

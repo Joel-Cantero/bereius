@@ -3,5 +3,5 @@ export const branding = {
   siteUrl: "https://bereius.berea.cat",
   supportEmail: "hola@berea.cat",
   logo: "/branding/logo-bereius.svg",
-  colors: { primary: "#679436" },
+  colors: { primary: "#527a2c" },
 } as const;

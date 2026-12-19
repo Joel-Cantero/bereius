@@ -146,36 +146,6 @@
       "privacyLabel": "Privacy Notice",
       "legalLabel": "Sent by"
     },
-    "signupActivation": {
-      "subject": "Complete your {productName} signup",
-      "previewText": "Finish creating your account within 15 minutes.",
-      "heading": "Complete your signup",
-      "paragraphs": [
-        "Finish creating your account within 15 minutes.",
-        "This activation link can be used once."
-      ],
-      "actionLabel": "Complete signup",
-      "fallbackInstruction": "Or copy and paste this address into your browser:",
-      "supportLabel": "Questions? Contact",
-      "termsLabel": "Terms of Use",
-      "privacyLabel": "Privacy Notice",
-      "legalLabel": "Sent by"
-    },
-    "existingAccountSignupNotice": {
-      "subject": "A {productName} account already exists",
-      "previewText": "An account already exists for this email address.",
-      "heading": "An account already exists",
-      "paragraphs": [
-        "An account already exists for this email address. Sign in instead.",
-        "No new account or activation link was created."
-      ],
-      "actionLabel": "Sign in",
-      "fallbackInstruction": "Or copy and paste this address into your browser:",
-      "supportLabel": "Questions? Contact",
-      "termsLabel": "Terms of Use",
-      "privacyLabel": "Privacy Notice",
-      "legalLabel": "Sent by"
-    },
     "accountDeletionReauthentication": {
       "subject": "Confirm your {productName} account deletion",
       "previewText": "Authenticate before continuing account deletion.",

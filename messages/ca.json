@@ -146,36 +146,6 @@
       "privacyLabel": "Avís de privacitat",
       "legalLabel": "Enviat per"
     },
-    "signupActivation": {
-      "subject": "Completa el teu registre a {productName}",
-      "previewText": "Acaba de crear el teu compte en un termini de 15 minuts.",
-      "heading": "Completa el teu registre",
-      "paragraphs": [
-        "Acaba de crear el teu compte en un termini de 15 minuts.",
-        "Aquest enllaç d'activació només es pot utilitzar una vegada."
-      ],
-      "actionLabel": "Completa el registre",
-      "fallbackInstruction": "O copia i enganxa aquesta adreça al navegador:",
-      "supportLabel": "Tens preguntes? Contacta amb",
-      "termsLabel": "Condicions d'ús",
-      "privacyLabel": "Avís de privacitat",
-      "legalLabel": "Enviat per"
-    },
-    "existingAccountSignupNotice": {
-      "subject": "Ja existeix un compte de {productName}",
-      "previewText": "Ja existeix un compte per a aquesta adreça electrònica.",
-      "heading": "Ja existeix un compte",
-      "paragraphs": [
-        "Ja existeix un compte per a aquesta adreça electrònica. Inicia la sessió.",
-        "No s'ha creat cap compte ni enllaç d'activació nous."
-      ],
-      "actionLabel": "Inicia sessió",
-      "fallbackInstruction": "O copia i enganxa aquesta adreça al navegador:",
-      "supportLabel": "Tens preguntes? Contacta amb",
-      "termsLabel": "Condicions d'ús",
-      "privacyLabel": "Avís de privacitat",
-      "legalLabel": "Enviat per"
-    },
     "accountDeletionReauthentication": {
       "subject": "Confirma l'eliminació del teu compte de {productName}",
       "previewText": "Autentica't abans de continuar amb l'eliminació del compte.",

@@ -154,36 +154,6 @@
       "privacyLabel": "Aviso de privacidad",
       "legalLabel": "Enviado por"
     },
-    "signupActivation": {
-      "subject": "Completa tu registro en {productName}",
-      "previewText": "Termina de crear tu cuenta en un plazo de 15 minutos.",
-      "heading": "Completa tu registro",
-      "paragraphs": [
-        "Termina de crear tu cuenta en un plazo de 15 minutos.",
-        "Este enlace de activación solo se puede usar una vez."
-      ],
-      "actionLabel": "Completar registro",
-      "fallbackInstruction": "O copia y pega esta dirección en el navegador:",
-      "supportLabel": "¿Tienes preguntas? Contacta con",
-      "termsLabel": "Términos de uso",
-      "privacyLabel": "Aviso de privacidad",
-      "legalLabel": "Enviado por"
-    },
-    "existingAccountSignupNotice": {
-      "subject": "Ya existe una cuenta de {productName}",
-      "previewText": "Ya existe una cuenta para esta dirección de correo.",
-      "heading": "Ya existe una cuenta",
-      "paragraphs": [
-        "Ya existe una cuenta para esta dirección de correo. Inicia sesión.",
-        "No se ha creado ninguna cuenta ni enlace de activación nuevos."
-      ],
-      "actionLabel": "Iniciar sesión",
-      "fallbackInstruction": "O copia y pega esta dirección en el navegador:",
-      "supportLabel": "¿Tienes preguntas? Contacta con",
-      "termsLabel": "Términos de uso",
-      "privacyLabel": "Aviso de privacidad",
-      "legalLabel": "Enviado por"
-    },
     "accountDeletionReauthentication": {
       "subject": "Confirma la eliminación de tu cuenta de {productName}",
       "previewText": "Autentícate antes de continuar con la eliminación de la cuenta.",
