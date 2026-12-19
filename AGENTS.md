@@ -19,7 +19,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Stack and architecture
 
-- Use the repository's installed stack: Next.js 16 App Router, React 19, TypeScript 6, PostgreSQL, Prisma 7, Zod 4, NextAuth 4, next-intl, Tailwind CSS 4, Vitest, and Playwright.
+- Use the repository's installed stack: Next.js 16 App Router, React 19, TypeScript 6, PostgreSQL, Prisma 7, Zod 4, NextAuth 4, next-intl, Tailwind CSS 4, and the Node.js test runner.
 - Organize product code by domain under `modules/<domain>`. Keep shared framework, UI, and infrastructure code in `app`, `components`, `lib`, or `server` as appropriate.
 - Preserve the normal dependency direction: client UI -> API route or Server Action -> domain service -> `lib/db.ts`/Prisma. Server Components may call server-only domain services directly.
 - Keep client components free of Prisma, secrets, Node-only modules, and server-only services. Mark server-only modules with `import "server-only"`.
@@ -38,4 +38,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Run the narrowest relevant test while iterating.
 - Before considering implementation complete, run `pnpm lint`, `pnpm typecheck`, and `pnpm test` when the environment permits.
-- Use `pnpm test:coverage`, `pnpm audit:prod`, the production build, and `pnpm test:e2e` when the change or requested quality gate requires the full CI-equivalent suite. CI remains authoritative.
+- Use `pnpm audit:prod` and validate the Amplify build and HTTP health check on the pull request. CI remains authoritative.
