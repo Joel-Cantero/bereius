@@ -455,8 +455,7 @@
         "reference": "Referencia al presupuesto",
         "stay": "Estancia: {dates}",
         "received": "Recibido el {date} · esperado {expected}",
-        "none": "No hay ningún movimiento bancario que encaje con las reservas pendientes de pago.",
-        "more": "{count, plural, one {Y # reserva más.} other {Y # reservas más.}}"
+        "none": "No hay ningún movimiento bancario que encaje con las reservas pendientes de pago."
       },
       "openQueue": "Abrir reservas",
       "openPayments": "Revisar pagos",

@@ -119,9 +119,9 @@ export default async function Home({ params }: HomePageProps) {
                 {t("dashboard.suggestions.description")}
               </p>
             </div>
-            {dashboard.suggestionTotal > 0 ? (
+            {dashboard.suggestions.length > 0 ? (
               <Badge variant="secondary" className="tabular-nums">
-                {dashboard.suggestionTotal}
+                {dashboard.suggestions.length}
               </Badge>
             ) : null}
           </CardHeader>
@@ -183,13 +183,6 @@ export default async function Home({ params }: HomePageProps) {
             ) : (
               <p className="text-sm text-muted-foreground">{t("dashboard.suggestions.none")}</p>
             )}
-            {dashboard.suggestionTotal > dashboard.suggestions.length ? (
-              <p className="text-sm text-muted-foreground">
-                {t("dashboard.suggestions.more", {
-                  count: dashboard.suggestionTotal - dashboard.suggestions.length,
-                })}
-              </p>
-            ) : null}
           </CardContent>
         </Card>
       </section>

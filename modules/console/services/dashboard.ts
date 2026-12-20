@@ -7,8 +7,6 @@ import {
 } from "@/modules/banking/services/queries";
 import { madridDate } from "@/modules/calendar/dates";
 
-const DASHBOARD_SUGGESTION_LIMIT = 10;
-
 /** Each booking awaiting a payment contributes its best-matching bank movement, if any. */
 export async function getConsoleDashboard() {
   const today = madridDate(new Date());
@@ -77,8 +75,7 @@ export async function getConsoleDashboard() {
   return {
     today,
     counts: { review, awaitingPayment },
-    suggestions: suggestions.slice(0, DASHBOARD_SUGGESTION_LIMIT),
-    suggestionTotal: suggestions.length,
+    suggestions,
     arrivals: arrivals.map((booking) => ({
       id: booking.id,
       customerName: booking.customer.name,

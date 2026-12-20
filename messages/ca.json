@@ -447,8 +447,7 @@
         "reference": "Referència al pressupost",
         "stay": "Estada: {dates}",
         "received": "Rebut el {date} · esperat {expected}",
-        "none": "No hi ha cap moviment bancari que encaixi amb les reserves pendents de pagament.",
-        "more": "{count, plural, one {I # reserva més.} other {I # reserves més.}}"
+        "none": "No hi ha cap moviment bancari que encaixi amb les reserves pendents de pagament."
       },
       "openQueue": "Obre les reserves",
       "openPayments": "Revisa els pagaments",

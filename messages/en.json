@@ -444,8 +444,7 @@
         "reference": "Estimate reference",
         "stay": "Stay: {dates}",
         "received": "Received {date} · expected {expected}",
-        "none": "No bank movement matches the bookings awaiting payment.",
-        "more": "{count, plural, one {And # more booking.} other {And # more bookings.}}"
+        "none": "No bank movement matches the bookings awaiting payment."
       },
       "openQueue": "Open bookings",
       "openPayments": "Review payments",
