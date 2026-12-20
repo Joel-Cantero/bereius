@@ -1307,10 +1307,11 @@
       "unnumberedDocument": "Sense número",
       "holdedLookup": {
         "title": "Documents de Holded sense vincular",
-        "description": "Cerca a Holded pressupostos i factures d'aquest client que no estan vinculats a cap reserva de bereius.",
+        "description": "Cerca a Holded les factures generades a partir del pressupost d'aquesta reserva que no estan vinculades a bereius.",
         "search": "Cerca a Holded",
         "searching": "Cercant…",
-        "none": "No hi ha cap document de Holded d'aquest client sense vincular.",
+        "none": "No hi ha cap factura d'aquest pressupost sense vincular.",
+        "noEstimate": "Aquesta reserva no té cap pressupost vinculat.",
         "numbersUpdated": "{count, plural, one {S'ha actualitzat el número d'un document.} other {S'han actualitzat els números de # documents.}}",
         "unnumbered": "Sense número",
         "open": "Obre a Holded",

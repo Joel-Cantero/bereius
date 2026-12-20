@@ -66,8 +66,8 @@ as a candidate, does not receive automatic proposals, invalidates pending ones o
 is refused with `movement_reconciled_in_holded`. Unreconcile it in Holded and synchronize first.
 Holded numbers an invoice only on approval, so the `RECONCILED` stage rereads it and stores that
 number on the booking's document. On the booking page, "Search Holded" runs only on request: it
-lists the customer's Holded estimates and invoices that no booking links, and fills in missing
-numbers of the booking's own documents.
+lists the Holded invoices converted from the booking's estimate (`from.id`) that no booking links,
+and fills in missing numbers of the booking's own documents.
 An interrupted claimed job is detected after 15 minutes. Its unfinished operation is parked UNKNOWN;
 an already SENT operation may safely retry its local transaction without contacting Holded.
 These claims also block manual payment, cancellation, advance editing and estimate relinking.

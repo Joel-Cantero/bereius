@@ -7,7 +7,7 @@ import { resolveIntegration } from "@/modules/booking/services/settings";
 
 export interface UnlinkedHoldedDocument {
   holdedId: string;
-  type: "estimate" | "invoice";
+  type: "invoice";
   number: string | null;
   date: string | null;
   totalCents: number | null;
@@ -15,8 +15,10 @@ export interface UnlinkedHoldedDocument {
 }
 
 export interface HoldedDocumentLookup {
+  /** False when the booking has no estimate in bereius, so there is nothing to trace. */
+  hasEstimate: boolean;
   documents: UnlinkedHoldedDocument[];
-  /** Linked invoices whose missing Holded number this lookup filled in. */
+  /** Linked documents whose missing Holded number this lookup filled in. */
   numbersUpdated: number;
 }
 
@@ -33,9 +35,9 @@ function calendarDate(value: string | null): string | null {
 }
 
 /**
- * Lists the customer's Holded estimates and invoices that no booking records,
- * on the operator's request, and fills in numbers Holded assigned to this
- * booking's invoices after they were recorded.
+ * On the operator's request, lists the Holded invoices converted from this
+ * booking's estimate that no booking records, and fills in numbers Holded
+ * assigned to the booking's documents after they were recorded.
  */
 export async function lookupHoldedDocuments(
   bookingRequestId: string,
@@ -44,10 +46,13 @@ export async function lookupHoldedDocuments(
     where: { id: bookingRequestId },
     select: {
       customer: { select: { holdedContactId: true, taxId: true } },
-      documents: { select: { id: true, holdedId: true, documentNumber: true } },
+      documents: { select: { id: true, type: true, holdedId: true, documentNumber: true } },
     },
   });
   if (!booking) throw new ContactSyncError("unknown_booking");
+
+  const estimateId = booking.documents.find((document) => document.type === "ESTIMATE")?.holdedId;
+  if (!estimateId) return { hasEstimate: false, documents: [], numbersUpdated: 0 };
 
   const { secret } = await resolveIntegration("HOLDED");
   const client = createHoldedClient(secret, undefined, "booking.contacts");
@@ -60,15 +65,22 @@ export async function lookupHoldedDocuments(
     client.listEstimatesByContact(contactId, { fresh: true }),
     client.listInvoicesByContact(contactId, { fresh: true }),
   ]);
-  const remote = [
-    ...estimates.map((item) => ({ ...item, type: "estimate" as const })),
-    ...invoices.map((item) => ({ ...item, type: "invoice" as const })),
-  ];
+
+  const fromEstimate = [];
+  for (const invoice of invoices) {
+    // The list may omit the source; only then is the invoice read individually.
+    const source =
+      invoice.source === undefined
+        ? (await client.getInvoiceEvidence(invoice.id)).source
+        : invoice.source && { id: invoice.source.id, doc_type: invoice.source.docType };
+    if (source?.id === estimateId && source.doc_type === "estimate") fromEstimate.push(invoice);
+  }
 
   let numbersUpdated = 0;
+  const known = [...estimates.filter((item) => item.id === estimateId), ...fromEstimate];
   for (const document of booking.documents) {
     if (document.documentNumber) continue;
-    const number = remote.find((item) => item.id === document.holdedId)?.number;
+    const number = known.find((item) => item.id === document.holdedId)?.number;
     if (!number) continue;
     const updated = await db.holdedDocument.updateMany({
       where: { id: document.id, documentNumber: null },
@@ -80,20 +92,21 @@ export async function lookupHoldedDocuments(
   const linked = new Set(
     (
       await db.holdedDocument.findMany({
-        where: { holdedId: { in: remote.map((item) => item.id) } },
+        where: { holdedId: { in: fromEstimate.map((item) => item.id) } },
         select: { holdedId: true },
       })
     ).map((document) => document.holdedId),
   );
 
   return {
+    hasEstimate: true,
     numbersUpdated,
-    documents: remote
+    documents: fromEstimate
       .filter((item) => !linked.has(item.id))
       .sort((a, b) => sortableDate(b.date) - sortableDate(a.date))
       .map((item) => ({
         holdedId: item.id,
-        type: item.type,
+        type: "invoice" as const,
         number: item.number,
         date: calendarDate(item.date),
         totalCents: item.totalCents,

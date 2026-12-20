@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ExternalLink, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { holdedEstimateUrl, holdedInvoiceUrl } from "@/lib/holded/links";
+import { holdedInvoiceUrl } from "@/lib/holded/links";
 import {
   type HoldedDocumentLookupState,
   lookupHoldedDocumentsAction,
@@ -48,7 +48,9 @@ export function HoldedDocumentLookup({ bookingRequestId }: { bookingRequestId: s
                 {t("numbersUpdated", { count: state.numbersUpdated })}
               </p>
             ) : null}
-            {state.documents.length === 0 ? (
+            {!state.hasEstimate ? (
+              <p className="text-sm text-muted-foreground">{t("noEstimate")}</p>
+            ) : state.documents.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("none")}</p>
             ) : (
               <ul className="divide-y text-sm">
@@ -70,11 +72,7 @@ export function HoldedDocumentLookup({ bookingRequestId }: { bookingRequestId: s
                         .join(" · ")}
                     </span>
                     <a
-                      href={
-                        document.type === "estimate"
-                          ? holdedEstimateUrl(document.holdedId)
-                          : holdedInvoiceUrl(document.holdedId)
-                      }
+                      href={holdedInvoiceUrl(document.holdedId)}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 text-muted-foreground hover:underline focus-visible:underline"

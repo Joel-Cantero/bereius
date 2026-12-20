@@ -1319,10 +1319,11 @@
       "unnumberedDocument": "Sin número",
       "holdedLookup": {
         "title": "Documentos de Holded sin vincular",
-        "description": "Busca en Holded presupuestos y facturas de este cliente que no están vinculados a ninguna reserva de bereius.",
+        "description": "Busca en Holded las facturas generadas a partir del presupuesto de esta reserva que no están vinculadas a bereius.",
         "search": "Buscar en Holded",
         "searching": "Buscando…",
-        "none": "No hay ningún documento de Holded de este cliente sin vincular.",
+        "none": "No hay ninguna factura de este presupuesto sin vincular.",
+        "noEstimate": "Esta reserva no tiene ningún presupuesto vinculado.",
         "numbersUpdated": "{count, plural, one {Se ha actualizado el número de un documento.} other {Se han actualizado los números de # documentos.}}",
         "unnumbered": "Sin número",
         "open": "Ver en Holded",
