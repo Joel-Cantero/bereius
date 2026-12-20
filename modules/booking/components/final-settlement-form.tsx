@@ -8,32 +8,28 @@ import { ProgressDialog } from "@/components/progress-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { DecisionActionState } from "@/modules/booking/actions/decisions";
-import { calculateFinalSettlement } from "@/modules/booking/services/pricing";
+import type { getFinalSettlementTerms } from "@/modules/booking/services/final-settlement";
+import {
+  calculateFinalSettlement,
+  MAX_FINAL_UNITS,
+  validFinalUnits,
+} from "@/modules/booking/services/pricing";
 
 const IDLE: DecisionActionState = { status: "idle" };
 
 export function FinalSettlementForm({
   action,
   bookingRequestId,
-  startDate,
-  endDate,
-  headcount,
-  unitPriceCents,
+  terms,
   advanceCents,
   depositCents,
-  estimateTotalCents,
   retryWarning,
 }: {
   action: (previous: DecisionActionState, formData: FormData) => Promise<DecisionActionState>;
   bookingRequestId: string;
-  startDate: string;
-  endDate: string;
-  headcount: number;
-  /** Null when the booking was never quoted here; the operator enters the agreed price. */
-  unitPriceCents: number | null;
+  terms: Extract<Awaited<ReturnType<typeof getFinalSettlementTerms>>, { status: "ready" }>;
   advanceCents: number;
   depositCents: number;
-  estimateTotalCents: number | null;
   /** A previous send ended without a confirmed outcome; Holded must be checked first. */
   retryWarning: boolean;
 }) {
@@ -42,79 +38,139 @@ export function FinalSettlementForm({
   const locale = useLocale();
   const id = useId();
   const [state, formAction, pending] = useActionState(action, IDLE);
-  const [finalHeadcount, setFinalHeadcount] = useState(String(headcount));
+  const firstReplacement = terms.replacements.length === 1 ? terms.replacements[0] : null;
+  const [replacementIndex, setReplacementIndex] = useState(
+    firstReplacement ? String(firstReplacement.index) : "",
+  );
+  const [units, setUnits] = useState(String(terms.match?.units ?? firstReplacement?.units ?? ""));
   const [creditDeposit, setCreditDeposit] = useState(true);
-  const [agreedUnitPrice, setAgreedUnitPrice] = useState("");
-  const money = (cents: number) =>
-    new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(cents / 100);
+  const [tariffSku, setTariffSku] = useState("");
+  const currency = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" });
+  const money = (cents: number) => currency.format(cents / 100);
 
-  const parsedHeadcount = Number(finalHeadcount);
-  const priceCents =
-    unitPriceCents ??
-    (/^\d{1,6}([.,]\d{1,2})?$/.test(agreedUnitPrice.trim())
-      ? Math.round(Number(agreedUnitPrice.trim().replace(",", ".")) * 100)
-      : null);
-  let settlement: ReturnType<typeof calculateFinalSettlement> | null = null;
-  if (priceCents !== null && Number.isInteger(parsedHeadcount) && parsedHeadcount >= 1) {
-    try {
-      settlement = calculateFinalSettlement({
-        startDate: new Date(startDate),
-        endDate: new Date(endDate),
-        actualHeadcount: parsedHeadcount,
-        agreedUnitPriceCents: priceCents,
-        paidAdvanceCents: advanceCents,
-        paidDepositCents: depositCents,
-        creditDeposit,
-      });
-    } catch {
-      settlement = null;
-    }
-  }
+  const parsedUnits = Number(units);
+  const replaced =
+    terms.match ?? terms.replacements.find(({ index }) => String(index) === replacementIndex);
+  const rate = terms.match?.rate ?? terms.tariffs.find(({ sku }) => sku === tariffSku)?.rate;
+  const settlement =
+    rate && validFinalUnits(parsedUnits) && (replaced || terms.replacements.length === 0)
+      ? calculateFinalSettlement({
+          units: parsedUnits,
+          rate,
+          otherLinesCents: terms.subtotalCents - (replaced?.totalCents ?? 0),
+          paidAdvanceCents: advanceCents,
+          paidDepositCents: depositCents,
+          creditDeposit,
+        })
+      : null;
   const payable = settlement !== null && settlement.balanceCents > 0;
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <input type="hidden" name="bookingRequestId" value={bookingRequestId} />
+      <input type="hidden" name="revision" value={terms.revision} />
       <p className="text-sm text-muted-foreground">{t("description")}</p>
+      {terms.match ? (
+        <p className="text-sm">
+          {terms.estimateNumber ? `${terms.estimateNumber} · ` : null}
+          {terms.match.name}
+        </p>
+      ) : (
+        <>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-tariff`} className="text-sm font-medium">
+              {t("tariff")}
+            </label>
+            <select
+              id={`${id}-tariff`}
+              name="tariffSku"
+              className="min-h-8 rounded-lg border border-input bg-background px-2 text-sm focus-visible:ring-3 focus-visible:ring-ring/50"
+              value={tariffSku}
+              onChange={(event) => setTariffSku(event.target.value)}
+              aria-describedby={`${id}-tariff-hint`}
+              required
+            >
+              <option value="">{t("chooseTariff")}</option>
+              {terms.tariffs.map(({ sku }) => (
+                <option key={sku} value={sku}>
+                  {t(sku.startsWith("pc") ? "fullBoard" : "selfCatering")} · {sku.toUpperCase()}
+                </option>
+              ))}
+            </select>
+            <p id={`${id}-tariff-hint`} className="text-xs text-muted-foreground">
+              {t("tariffHint")}
+            </p>
+          </div>
+          {terms.replacements.length > 1 ? (
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${id}-line`} className="text-sm font-medium">
+                {t("lineToReplace")}
+              </label>
+              <select
+                id={`${id}-line`}
+                name="replacementIndex"
+                className="min-h-8 rounded-lg border border-input bg-background px-2 text-sm focus-visible:ring-3 focus-visible:ring-ring/50"
+                value={replacementIndex}
+                onChange={(event) => {
+                  const index = event.target.value;
+                  setReplacementIndex(index);
+                  setUnits(
+                    String(
+                      terms.replacements.find((line) => String(line.index) === index)?.units ?? "",
+                    ),
+                  );
+                }}
+                required
+              >
+                <option value="">{t("chooseLine")}</option>
+                {terms.replacements.map(({ index, name, totalCents }) => (
+                  <option key={index} value={index}>
+                    {t("lineOption", {
+                      number: index + 1,
+                      name: name ?? "",
+                      total: money(totalCents),
+                    })}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : firstReplacement ? (
+            <input type="hidden" name="replacementIndex" value={firstReplacement.index} />
+          ) : null}
+        </>
+      )}
       <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-headcount`} className="text-sm font-medium">
-          {t("headcount")}
+        <label htmlFor={`${id}-units`} className="text-sm font-medium">
+          {t("units")}
         </label>
         <Input
-          id={`${id}-headcount`}
-          name="finalHeadcount"
+          id={`${id}-units`}
+          name="units"
           type="number"
           inputMode="numeric"
           min={1}
+          max={MAX_FINAL_UNITS}
           step={1}
           required
-          value={finalHeadcount}
-          onChange={(event) => setFinalHeadcount(event.target.value)}
+          value={units}
+          onChange={(event) => setUnits(event.target.value)}
+          aria-describedby={`${id}-units-hint`}
           className="max-w-32"
         />
-        <p className="text-xs text-muted-foreground">{t("headcountHint", { count: headcount })}</p>
+        <p id={`${id}-units-hint`} className="text-xs text-muted-foreground">
+          {replaced?.units != null ? t("originalUnits", { count: replaced.units }) : t("unitsHint")}
+        </p>
       </div>
-      {unitPriceCents === null ? (
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-price`} className="text-sm font-medium">
-            {t("unitPrice")}
-          </label>
-          <Input
-            id={`${id}-price`}
-            name="agreedUnitPrice"
-            inputMode="decimal"
-            pattern="\d{1,6}([.,]\d{1,2})?"
-            required
-            value={agreedUnitPrice}
-            onChange={(event) => setAgreedUnitPrice(event.target.value)}
-            className="max-w-32"
-          />
-          <p className="text-xs text-muted-foreground">
-            {estimateTotalCents !== null
-              ? t("unitPriceHintWithTotal", { total: money(estimateTotalCents) })
-              : t("unitPriceHint")}
-          </p>
-        </div>
+      {rate ? (
+        <p className="text-sm">
+          {t(rate.taxIncluded ? "unitPriceGross" : "unitPriceNet", {
+            price: new Intl.NumberFormat(locale, {
+              style: "currency",
+              currency: "EUR",
+              maximumFractionDigits: 8,
+            }).format(rate.price),
+          })}
+        </p>
       ) : null}
       <label className="flex items-start gap-2 text-sm">
         <input

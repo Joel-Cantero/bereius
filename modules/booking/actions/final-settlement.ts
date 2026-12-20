@@ -14,20 +14,20 @@ import {
   startStayReview,
 } from "@/modules/booking/services/final-settlement";
 import { BookingTransitionError } from "@/modules/booking/services/lifecycle";
+import { MAX_FINAL_UNITS } from "@/modules/booking/services/pricing";
 import { QuotingError } from "@/modules/booking/services/quoting";
 
 const reviewSchema = z.object({ bookingRequestId: z.string().trim().min(1).max(120) });
 
 const contractSchema = reviewSchema.extend({
-  finalHeadcount: z.coerce.number().int().min(1).max(10_000),
+  units: z.coerce.number().int().min(1).max(MAX_FINAL_UNITS),
   creditDeposit: z.enum(["on"]).optional(),
-  agreedUnitPrice: z
+  revision: z.string().regex(/^[a-f0-9]{64}$/u),
+  tariffSku: z
     .string()
-    .trim()
-    .regex(/^\d{1,6}([.,]\d{1,2})?$/)
-    .transform((value) => Math.round(Number(value.replace(",", ".")) * 100))
-    .pipe(z.number().int().min(1))
+    .regex(/^(?:pc|dc)(?:30|40|60|80)$/u)
     .optional(),
+  replacementIndex: z.coerce.number().int().nonnegative().optional(),
 });
 
 function errorReason(error: unknown): Extract<DecisionActionState, { status: "error" }>["reason"] {
@@ -75,16 +75,20 @@ export async function sendFinalContractAction(
     const actor = await requireBookingActor();
     const input = contractSchema.parse({
       bookingRequestId: formData.get("bookingRequestId"),
-      finalHeadcount: formData.get("finalHeadcount"),
+      units: formData.get("units"),
       creditDeposit: formData.get("creditDeposit") ?? undefined,
-      agreedUnitPrice: formData.get("agreedUnitPrice") ?? undefined,
+      revision: formData.get("revision"),
+      tariffSku: formData.get("tariffSku") || undefined,
+      replacementIndex: formData.get("replacementIndex") || undefined,
     });
     await sendFinalContract({
       bookingRequestId: input.bookingRequestId,
       actorUserId: actor.userId,
-      finalHeadcount: input.finalHeadcount,
+      units: input.units,
       creditDeposit: input.creditDeposit === "on",
-      agreedUnitPriceCents: input.agreedUnitPrice,
+      revision: input.revision,
+      tariffSku: input.tariffSku,
+      replacementIndex: input.replacementIndex,
     });
   } catch (error) {
     const reason = errorReason(error);

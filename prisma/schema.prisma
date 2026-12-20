@@ -325,6 +325,7 @@ model BookingRequest {
   depositCents        Int?
   // Final settlement, recorded once the operator has reviewed the stay.
   finalHeadcount      Int?
+  finalUnits          Int?
   depositCredited     Boolean?
   finalStayTotalCents Int?
   finalBalanceCents   Int?

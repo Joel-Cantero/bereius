@@ -311,6 +311,10 @@ introduced.
   final payment. While a booking awaits its advance, an operator can email the customer a payment
   reminder from **Other actions**, at most once every 24 hours; each send is recorded in the
   booking history.
+  At stay review, the settlement takes the quantity and exact unit price from the linked Holded
+  estimate. Operators can correct the billable units without changing the booking headcount.
+  When Holded does not identify a usable stay line, the operator chooses a configured full-board
+  or self-catering rate. The final estimate is sent only after its remaining balance is verified.
 - **Bounded retention.** Unmatched, unprotected bank movements age out after 90 days once a complete
   exhausted scan has advanced the account's retention floor. Payment-linked movements and pending or
   confirmed reconciliation evidence and payment-operation claims remain protected, while old operational runs and incidents are

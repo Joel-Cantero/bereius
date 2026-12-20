@@ -46,6 +46,7 @@ import {
   startStayReviewAction,
 } from "@/modules/booking/actions/final-settlement";
 import { FinalSettlementForm } from "@/modules/booking/components/final-settlement-form";
+import { getFinalSettlementTerms } from "@/modules/booking/services/final-settlement";
 import {
   AuthorizationError,
   requireBookingActor,
@@ -168,6 +169,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
 
   const awaitingFinalPayment =
     booking.state === "AWAITING_FINAL_PAYMENT" && !booking.finalPaymentOperation;
+  const linkedEstimate = booking.documents.find((document) => document.type === "ESTIMATE");
   const [
     contact,
     paymentCandidates,
@@ -175,6 +177,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     confirmationMail,
     staySyncFailed,
     paymentReminder,
+    finalSettlementTerms,
   ] = await Promise.all([
     inspectCustomerContact(booking.id),
     booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation
@@ -188,8 +191,10 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     booking.state === "AWAITING_PAYMENT"
       ? getPaymentReminderView(booking.id)
       : Promise.resolve(null),
+    booking.state === "REVIEWING_STAY" && linkedEstimate
+      ? getFinalSettlementTerms(booking, linkedEstimate.holdedId)
+      : null,
   ]);
-  const linkedEstimate = booking.documents.find((document) => document.type === "ESTIMATE");
   const linkedEstimateId = linkedEstimate?.holdedId ?? null;
   const linkedEstimateNeedsRefresh =
     booking.state === "AWAITING_PAYMENT" &&
@@ -1085,26 +1090,25 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                 {booking.state === "REVIEWING_STAY" ? (
                   <div className="flex flex-col gap-3 rounded-lg border p-4">
                     <h3 className="text-sm font-medium">{t("finalSettlement.title")}</h3>
-                    {booking.advanceCents !== null &&
-                    booking.depositCents !== null &&
-                    booking.payments.length > 0 ? (
+                    {finalSettlementTerms?.status === "ready" &&
+                    booking.advanceCents !== null &&
+                    booking.depositCents !== null ? (
                       <FinalSettlementForm
+                        key={finalSettlementTerms.revision}
                         action={sendFinalContractAction}
                         bookingRequestId={booking.id}
-                        startDate={booking.startDate.toISOString()}
-                        endDate={booking.endDate.toISOString()}
-                        headcount={booking.finalHeadcount ?? booking.headcount}
-                        unitPriceCents={booking.unitPriceCents}
+                        terms={finalSettlementTerms}
                         advanceCents={booking.advanceCents}
                         depositCents={booking.depositCents}
-                        estimateTotalCents={linkedEstimate?.totalCents ?? null}
                         retryWarning={
                           finalContractDelivery === "FAILED" || finalContractDelivery === "UNKNOWN"
                         }
                       />
                     ) : (
                       <p role="alert" className="text-sm">
-                        {t("errors.final_missing_terms")}
+                        {t(
+                          `errors.${finalSettlementTerms?.status === "error" ? finalSettlementTerms.reason : "final_missing_terms"}`,
+                        )}
                       </p>
                     )}
                   </div>
@@ -1115,8 +1119,19 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                   <div className="flex flex-col gap-2">
                     <h3 className="text-sm font-medium">{t("finalSettlement.summary")}</h3>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                      <dt className="text-muted-foreground">{t("finalSettlement.headcount")}</dt>
-                      <dd>{booking.finalHeadcount}</dd>
+                      {booking.finalUnits !== null ? (
+                        <>
+                          <dt className="text-muted-foreground">{t("finalSettlement.units")}</dt>
+                          <dd>{booking.finalUnits}</dd>
+                        </>
+                      ) : booking.finalHeadcount !== null ? (
+                        <>
+                          <dt className="text-muted-foreground">
+                            {t("finalSettlement.headcount")}
+                          </dt>
+                          <dd>{booking.finalHeadcount}</dd>
+                        </>
+                      ) : null}
                       <dt className="text-muted-foreground">{t("finalSettlement.stayTotal")}</dt>
                       <dd>{cents(booking.finalStayTotalCents)}</dd>
                       <dt className="text-muted-foreground">{t("finalSettlement.houseClean")}</dt>

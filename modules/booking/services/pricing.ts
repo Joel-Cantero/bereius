@@ -22,6 +22,7 @@ export class BookingPricingError extends Error {
     readonly code:
       | "invalid_stay"
       | "invalid_headcount"
+      | "invalid_units"
       | "invalid_unit_price"
       | "invalid_total"
       | "invalid_deposit"
@@ -171,18 +172,81 @@ export function quoteStay(input: StayQuoteInput): StayQuote {
   };
 }
 
+export const MAX_FINAL_UNITS = 1_000_000;
+
+export function validFinalUnits(units: number): boolean {
+  return Number.isSafeInteger(units) && units > 0 && units <= MAX_FINAL_UNITS;
+}
+
+export function classifySettlementLines<
+  T extends { line: { serviceId?: string; name?: string; price: number; units: number } },
+>(
+  entries: T[],
+  stayServiceIds: ReadonlySet<string>,
+  deductionServiceIds: readonly string[],
+  deductionNames: readonly string[],
+) {
+  const kept = entries.filter(
+    ({ line }) =>
+      !(
+        line.price < 0 &&
+        (deductionNames.includes(line.name?.trim() ?? "") ||
+          (line.serviceId !== undefined && deductionServiceIds.includes(line.serviceId)))
+      ),
+  );
+  const candidates = kept.filter(
+    ({ line }) =>
+      line.price > 0 &&
+      (line.serviceId === undefined || !deductionServiceIds.includes(line.serviceId)),
+  );
+  const matches = candidates.filter(
+    ({ line }) =>
+      (line.serviceId !== undefined && stayServiceIds.has(line.serviceId)) ||
+      /^(?:pensió completa|pens[ií][oó]n completa|dret de cuina|derecho de cocina|full board|self.catering)\b/iu.test(
+        line.name?.trim() ?? "",
+      ),
+  );
+  return {
+    kept,
+    match: matches.length === 1 && validFinalUnits(matches[0].line.units) ? matches[0] : null,
+    replacements: matches.length > 0 ? matches : candidates,
+  };
+}
+
+export interface SettlementRate {
+  price: number;
+  vatPercent: number;
+  discount: number;
+  taxIncluded: boolean;
+}
+
+function roundCents(amount: number): number {
+  const scaled = Math.abs(amount) * 100;
+  return Math.sign(amount) * Math.round(scaled + Number.EPSILON * scaled);
+}
+
+/** Holded keeps more precision than the PDF displays. Round the line base and VAT, not the unit. */
+export function settlementLineTotal(rate: SettlementRate, units: number): number {
+  const amount = units * rate.price * (1 - rate.discount / 100);
+  if (rate.taxIncluded) return roundCents(amount);
+  const netCents = roundCents(amount);
+  return netCents + roundCents((netCents * rate.vatPercent) / 10_000);
+}
+
 export interface FinalSettlementInput {
-  startDate: Date;
-  endDate: Date;
-  actualHeadcount: number;
-  agreedUnitPriceCents: number;
+  units: number;
+  rate: SettlementRate;
+  otherLinesCents: number;
   paidAdvanceCents: number;
   paidDepositCents: number;
   creditDeposit: boolean;
 }
 
 export function calculateFinalSettlement(input: FinalSettlementInput) {
-  if (!Number.isSafeInteger(input.agreedUnitPriceCents) || input.agreedUnitPriceCents <= 0) {
+  if (!validFinalUnits(input.units)) {
+    throw new BookingPricingError("invalid_units", "Stay units must be a positive whole number");
+  }
+  if (!Number.isFinite(input.rate.price) || input.rate.price <= 0) {
     throw new BookingPricingError(
       "invalid_unit_price",
       "A verified original unit price is required",
@@ -198,9 +262,8 @@ export function calculateFinalSettlement(input: FinalSettlementInput) {
     );
   }
 
-  const nights = countNights(input.startDate, input.endDate);
-  const units = nights * billableHeadcount(input.actualHeadcount);
-  const stayTotalCents = units * input.agreedUnitPriceCents;
+  const { units } = input;
+  const stayTotalCents = settlementLineTotal(input.rate, units) + input.otherLinesCents;
   const creditedDepositCents = input.creditDeposit ? input.paidDepositCents : 0;
   const balanceCents = stayTotalCents - input.paidAdvanceCents - creditedDepositCents;
   if (!Number.isSafeInteger(stayTotalCents) || !Number.isSafeInteger(balanceCents)) {

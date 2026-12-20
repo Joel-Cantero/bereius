@@ -412,6 +412,7 @@ function toEstimate(raw: z.infer<typeof estimateSummarySchema>): HoldedEstimateS
 const serviceSchema = z
   .object({
     id: z.string().min(1),
+    name: z.string().nullish(),
     // Reads return money as a decimal string; converted to cents here so no
     // float reaches the pricing engine.
     price: z.union([z.string(), z.number()]).optional(),
@@ -450,6 +451,7 @@ export interface HoldedDocumentLine {
   /** Unit price as the account keeps them: tax included. */
   price: number;
   taxes?: string[];
+  discount?: number;
   /**
    * Chart-of-accounts id. Sent on every line because `PUT /estimates/{id}`
    * drops `service_id`, so a replaced line cannot inherit it from the service.
@@ -459,7 +461,18 @@ export interface HoldedDocumentLine {
 
 export interface HoldedService {
   priceCents: number;
+  price?: number;
+  name?: string;
   accountId: string | null;
+}
+
+export interface HoldedEstimateDetail {
+  id: string;
+  number: string | null;
+  contactId: string;
+  totalCents: number;
+  taxIncluded: boolean;
+  items: HoldedDocumentLine[];
 }
 
 export interface HoldedDocumentInput {
@@ -639,6 +652,7 @@ export interface HoldedClient {
     collectionId: string;
   }): Promise<void>;
   replaceEstimateLines(estimateId: string, items: HoldedDocumentLine[]): Promise<void>;
+  readEstimateDetail(estimateId: string): Promise<HoldedEstimateDetail>;
   /** Rewrites the stay a booking's estimate describes, replacing all its lines. */
   updateEstimate(
     estimateId: string,
@@ -646,6 +660,7 @@ export interface HoldedClient {
       description: string;
       notes: string;
       items: HoldedDocumentLine[];
+      taxIncluded?: boolean;
     },
   ): Promise<void>;
   removeEstimateDeductions(
@@ -901,7 +916,7 @@ export function createHoldedClient(
       service_id: line.serviceId,
       units: line.units,
       price: line.price,
-      discount: 0,
+      discount: line.discount ?? 0,
       taxes: line.taxes ?? [],
       account: line.accountId,
     };
@@ -1540,6 +1555,8 @@ export function createHoldedClient(
           }
           return {
             priceCents: toCents(price),
+            price,
+            name: parsed.data.name?.trim() || undefined,
             accountId: parsed.data.sales_channel_id ?? null,
           };
         },
@@ -1712,6 +1729,48 @@ export function createHoldedClient(
       );
     },
 
+    async readEstimateDetail(estimateId) {
+      const decimal = z.union([z.string().trim().min(1), z.number()]);
+      const schema = z.object({
+        id: z.string(),
+        document_number: z.string().nullish(),
+        contact_id: z.string().min(1),
+        total: decimal,
+        tax_included: z.boolean(),
+        lines: z.array(invoiceLineSchema.extend({ discount: decimal.nullish() })),
+      });
+      const parsed = schema.safeParse(
+        await request("GET", `/estimates/${holdedProviderIdSchema.parse(estimateId)}`),
+      );
+      if (!parsed.success) {
+        throw new HoldedError("malformed_response", "Estimate lines could not be read");
+      }
+      function amount(value: string | number) {
+        const parsed = parseDecimal(value);
+        if (parsed === null) {
+          throw new HoldedError("malformed_response", "Invalid decimal in estimate");
+        }
+        return parsed;
+      }
+      return {
+        id: parsed.data.id,
+        number: parsed.data.document_number?.trim() || null,
+        contactId: parsed.data.contact_id,
+        totalCents: toCents(amount(parsed.data.total)),
+        taxIncluded: parsed.data.tax_included,
+        items: parsed.data.lines.map((line) => ({
+          name: line.name ?? undefined,
+          description: line.description ?? undefined,
+          serviceId: line.service_id ?? undefined,
+          accountId: line.account ?? undefined,
+          price: amount(line.price),
+          units: amount(line.units),
+          taxes: line.taxes,
+          discount: amount(line.discount ?? 0),
+        })),
+      };
+    },
+
     async removeEstimateDeductions(estimateId, input) {
       const schema = z.object({
         id: z.string(),
@@ -1785,7 +1844,7 @@ export function createHoldedClient(
         await request("PUT", `/estimates/${estimateId}`, {
           description: input.description,
           notes: input.notes,
-          tax_included: TAX_INCLUDED,
+          tax_included: input.taxIncluded ?? TAX_INCLUDED,
           items: input.items.map(toLine),
         });
       } finally {
