@@ -33,6 +33,7 @@ export interface MovementTableProps extends Partial<MovementCandidateActions> {
 
 const GREEN_BADGE = "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200";
 const RED_BADGE = "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200";
+const AMBER_BADGE = "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200";
 
 function formatBankDate(value: string, locale: string) {
   return new Intl.DateTimeFormat(locale, {
@@ -116,6 +117,7 @@ export function MovementTable({
                 {row.status === "pending" &&
                 row.direction === "income" &&
                 row.currency === "EUR" &&
+                !row.reconciledInHolded &&
                 !row.operation &&
                 !row.finalOperation &&
                 loadCandidatesAction &&
@@ -132,14 +134,23 @@ export function MovementTable({
                 ) : (
                   (row.concept ?? empty)
                 )}
+                {row.status === "pending" && row.reconciledInHolded ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {t("reconciledInHolded.hint")}
+                  </p>
+                ) : null}
               </TableCell>
               <TableCell className="text-right font-medium tabular-nums">
                 {formatMinorUnits(row.amountMinor, row.currency, locale)}
               </TableCell>
               <TableCell>
-                <Badge className={row.status === "reconciled" ? GREEN_BADGE : RED_BADGE}>
-                  {t(`statuses.${row.status}`)}
-                </Badge>
+                {row.status === "pending" && row.reconciledInHolded ? (
+                  <Badge className={AMBER_BADGE}>{t("reconciledInHolded.label")}</Badge>
+                ) : (
+                  <Badge className={row.status === "reconciled" ? GREEN_BADGE : RED_BADGE}>
+                    {t(`statuses.${row.status}`)}
+                  </Badge>
+                )}
               </TableCell>
               <TableCell>
                 <Badge className={row.direction === "income" ? GREEN_BADGE : RED_BADGE}>

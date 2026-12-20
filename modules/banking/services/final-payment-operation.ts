@@ -11,6 +11,7 @@ import {
 } from "@/lib/holded/client";
 import { logger } from "@/lib/logger";
 import { holdedBankMovementSchema } from "@/modules/banking/schema";
+import { isReconciledInHolded } from "@/modules/banking/services/payment-matching";
 import type { BankPaymentClient } from "@/modules/banking/services/payment-operation";
 import { ReconciliationError } from "@/modules/banking/services/reconciliation-error";
 import {
@@ -69,10 +70,18 @@ export async function processFinalPaymentNow(operationId: string): Promise<Final
 export async function resumeFinalPayment(bookingRequestId: string): Promise<FinalPaymentOutcome> {
   const operation = await db.finalPaymentOperation.findUnique({
     where: { bookingRequestId },
-    select: { id: true, status: true },
+    select: { id: true, status: true, stage: true },
   });
   if (!operation) throw new ReconciliationError("not_found");
-  if (["UNKNOWN", "BLOCKED"].includes(operation.status)) return "requires_review";
+  // Nothing has changed in Holded before the first stage completes, so a block there
+  // (for example a movement the operator has since unreconciled) can safely run again.
+  if (operation.status === "BLOCKED" && operation.stage === "PREPARED") {
+    const reopened = await db.finalPaymentOperation.updateMany({
+      where: { id: operation.id, status: "BLOCKED", stage: "PREPARED" },
+      data: { status: "PENDING", lastFailureCode: null },
+    });
+    if (reopened.count !== 1) return "requires_review";
+  } else if (["UNKNOWN", "BLOCKED"].includes(operation.status)) return "requires_review";
   await reopenJob(finalPaymentJobKey(operation.id));
   return processFinalPaymentNow(operation.id);
 }
@@ -114,6 +123,8 @@ export async function beginFinalPayment(command: {
       }
       if (movement.payment || movement.paymentOperation || movement.finalPaymentOperation)
         throw new ReconciliationError("movement_already_used");
+      if (isReconciledInHolded(movement))
+        throw new ReconciliationError("movement_reconciled_in_holded");
       const estimate = booking.documents.find((doc) => doc.type === "ESTIMATE");
       if (
         !estimate ||

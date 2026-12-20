@@ -1001,6 +1001,39 @@
       "title": "Totals filtrats",
       "income": "Ingressos"
     },
+    "reconciledInHolded": {
+      "label": "Ja conciliat a Holded",
+      "hint": "Desconcilia'l a Holded i sincronitza els moviments per poder-lo vincular a una reserva."
+    },
+    "failures": {
+      "title": "Motiu",
+      "retryHint": "No s'ha fet cap canvi a Holded. Quan ho hagis resolt, torna-ho a provar.",
+      "generic": "La conciliació s'ha aturat ({code}). Revisa el moviment i el document a Holded.",
+      "codes": {
+        "remote_movement_changed": "El moviment bancari ja no coincideix amb Holded: ja hi està conciliat, o n'ha canviat l'import, la data o el compte. Desconcilia'l a Holded o corregeix-lo i torna-ho a provar.",
+        "remote_movement_missing": "No s'ha trobat el moviment bancari a Holded. Comprova que no s'hagi eliminat.",
+        "invalid_remote_movement": "Holded ha retornat el moviment bancari en un format inesperat.",
+        "invalid_remote_cursor": "Holded ha retornat una paginació de moviments inesperada. Torna-ho a provar més tard.",
+        "estimate_not_approved": "El pressupost de Holded no està aprovat, no coincideix amb el contacte o n'ha canviat el total.",
+        "fiscal_contact_changed": "Les dades fiscals del contacte han canviat a Holded des que es va preparar la conciliació.",
+        "missing_invoice_series": "No existeix la sèrie de numeració de factures «F» a Holded.",
+        "missing_invoice_services": "No s'han trobat a Holded els serveis de bestreta o dipòsit configurats.",
+        "missing_invoice_accounts": "Els serveis de bestreta o dipòsit no tenen compte comptable a Holded.",
+        "invoice_missing": "No s'ha trobat la factura creada a partir del pressupost.",
+        "invoice_source_mismatch": "La factura de Holded no prové del pressupost d'aquesta reserva.",
+        "invoice_amounts_mismatch": "Els imports de la factura de Holded no coincideixen amb el pagament.",
+        "invoice_not_editable": "Holded no permet modificar la factura (pot estar bloquejada o ja pagada).",
+        "invoice_payment_conflict": "La factura ja té un altre cobrament registrat a Holded.",
+        "local_invoice_conflict": "Ja hi ha una altra factura registrada per a aquesta reserva.",
+        "payment_not_verified": "No s'ha pogut verificar el cobrament registrat a la factura de Holded.",
+        "delivery_not_verified": "Holded no ha confirmat l'enviament de la factura al client.",
+        "delivery_unknown": "No se sap si Holded ha enviat la factura. Comprova-ho a Holded abans de continuar.",
+        "mutation_outcome_unknown": "No se sap si Holded ha aplicat l'últim canvi. Comprova-ho a Holded abans de continuar.",
+        "interrupted_mutation": "La conciliació es va interrompre mentre modificava Holded. Comprova-ho a Holded abans de continuar.",
+        "operation_changed": "La conciliació ha canviat mentre s'executava. Actualitza la pàgina.",
+        "unexpected": "S'ha produït un error inesperat. Torna-ho a provar."
+      }
+    },
     "proposals": {
       "title": "Proposta de conciliació",
       "estimate": "Pressupost {number}",
@@ -1023,6 +1056,7 @@
         "movement_ineligible": "El moviment ja no compleix les regles de conciliació.",
         "amount_mismatch": "L'import del moviment ja no coincideix amb el pagament esperat.",
         "movement_already_used": "Aquest moviment ja està vinculat a un pagament.",
+        "movement_reconciled_in_holded": "Aquest ingrés ja està conciliat a Holded. Desconcilia'l a Holded i sincronitza els moviments abans de vincular-lo.",
         "payment_failed": "No s'ha pogut completar la conciliació a Holded. Torna-ho a provar des de la reserva.",
         "requires_review": "La conciliació necessita revisió a Holded abans de continuar.",
         "calendar_failed": "Pagament conciliat, però no s'han pogut reservar les dates a Google Calendar. Torna-ho a provar des de la reserva.",
@@ -1408,6 +1442,7 @@
         "movement_ineligible": "L'ingrés ja no compleix les regles de data o moneda.",
         "amount_mismatch": "L'ingrés no coincideix exactament amb la resta a pagar.",
         "movement_already_used": "Aquest ingrés ja està vinculat a un altre pagament.",
+        "movement_reconciled_in_holded": "Aquest ingrés ja està conciliat a Holded. Desconcilia'l a Holded i sincronitza els moviments abans de vincular-lo.",
         "payment_failed": "No s'ha pogut completar el pagament final a Holded. Continua'l des de la reserva.",
         "requires_review": "La conciliació necessita revisió a Holded abans de continuar.",
         "calendar_failed": "Pagament conciliat, però no s'han pogut reservar les dates a Google Calendar. Torna-ho a provar des de la reserva.",
@@ -1443,6 +1478,7 @@
         "movement_ineligible": "L'ingrés ja no compleix les regles de data o moneda.",
         "amount_mismatch": "L'ingrés ja no està dins del 5 % de l'import esperat.",
         "movement_already_used": "Aquest ingrés ja està vinculat a un altre pagament.",
+        "movement_reconciled_in_holded": "Aquest ingrés ja està conciliat a Holded. Desconcilia'l a Holded i sincronitza els moviments abans de vincular-lo.",
         "payment_failed": "No s'ha pogut completar la conciliació a Holded. Torna-ho a provar des de la reserva.",
         "requires_review": "La conciliació necessita revisió a Holded abans de continuar.",
         "calendar_failed": "Pagament conciliat, però no s'han pogut reservar les dates a Google Calendar. Torna-ho a provar des de la reserva.",

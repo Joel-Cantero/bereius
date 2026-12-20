@@ -15,6 +15,33 @@ import type {
 const IDLE: ReconciliationActionState = { status: "idle" };
 const RESUMABLE = ["PENDING", "IN_FLIGHT", "FAILED"];
 
+/** Mirrors the services: a block before any Holded change can run again. */
+function isResumable(operation: BankPaymentOperationSummary): boolean {
+  return (
+    RESUMABLE.includes(operation.status) ||
+    (operation.status === "BLOCKED" && operation.stage === "PREPARED")
+  );
+}
+
+function FailureReason({ operation }: { operation: BankPaymentOperationSummary }) {
+  const t = useTranslations("BankMovements.failures");
+  const code = operation.lastFailureCode;
+  if (!code || operation.status === "COMPLETED") return null;
+  const key = `codes.${code}`;
+
+  return (
+    <>
+      <p>
+        <span className="font-medium">{t("title")}:</span>{" "}
+        {t.has(key) ? t(key) : t("generic", { code })}
+      </p>
+      {operation.status === "BLOCKED" && operation.stage === "PREPARED" ? (
+        <p>{t("retryHint")}</p>
+      ) : null}
+    </>
+  );
+}
+
 type ResumeAction = (
   previous: ReconciliationActionState,
   data: FormData,
@@ -76,7 +103,8 @@ export function PaymentOperationStatus({
       <AlertDescription className="flex flex-col gap-2">
         <p role="status">{t(`statuses.${operation.status}`)}</p>
         <p>{t("stage", { stage: t(`stages.${operation.stage}`) })}</p>
-        {resumeAction && RESUMABLE.includes(operation.status) ? (
+        <FailureReason operation={operation} />
+        {resumeAction && isResumable(operation) ? (
           <ResumeForm
             bookingRequestId={operation.bookingRequestId}
             resumeAction={resumeAction}

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "@/lib/db";
+import { notReconciledInHolded } from "@/modules/banking/services/payment-matching";
 import { madridDate } from "@/modules/calendar/dates";
 
 export async function getConsoleDashboard() {
@@ -18,6 +19,7 @@ export async function getConsoleDashboard() {
         payment: null,
         paymentOperation: null,
         finalPaymentOperation: null,
+        ...notReconciledInHolded,
       },
     }),
     db.bookingRequest.count({

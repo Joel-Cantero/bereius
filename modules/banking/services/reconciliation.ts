@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import {
   isAutomaticReconciliationMatch,
   isBookingPaymentCandidate,
+  isReconciledInHolded,
 } from "@/modules/banking/services/payment-matching";
 import { beginBankPayment } from "@/modules/banking/services/payment-operation";
 import { ReconciliationError } from "@/modules/banking/services/reconciliation-error";
@@ -51,6 +52,7 @@ export async function reconcileBankMovements(
           currency: true,
           narrative: true,
           bookingDate: true,
+          providerStatus: true,
           payment: {
             select: {
               id: true,
@@ -103,6 +105,7 @@ export async function reconcileBankMovements(
           proposal.status === "PENDING" &&
           !movement.paymentOperation &&
           (movement.payment !== null ||
+            isReconciledInHolded(movement) ||
             proposal.bookingRequest.state !== "AWAITING_PAYMENT" ||
             !isAutomaticReconciliationMatch(movement, proposal.bookingRequest))
         ) {
@@ -118,7 +121,13 @@ export async function reconcileBankMovements(
           });
         }
       }
-      if (movement.payment || movement.paymentOperation || movement.finalPaymentOperation) continue;
+      if (
+        movement.payment ||
+        movement.paymentOperation ||
+        movement.finalPaymentOperation ||
+        isReconciledInHolded(movement)
+      )
+        continue;
       for (const booking of candidateBookings) {
         if (
           !existingByBooking.has(booking.id) &&
