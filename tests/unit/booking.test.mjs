@@ -55,7 +55,7 @@ test("only allows deleting closed bookings without money or pending work", () =>
     paymentCount: 0,
     hasBankPaymentOperation: false,
     reconciliationProposalCount: 0,
-    documentIssuanceCount: 0,
+    invoiceIssuanceCount: 0,
     nonEstimateDocumentCount: 0,
     googleCalendarEventStatus: "DELETED",
     activeJobCount: 0,
@@ -69,6 +69,7 @@ test("only allows deleting closed bookings without money or pending work", () =>
   assert.equal(bookingDeletionRefusal({ ...clean, paymentCount: 1 }), "money");
   assert.equal(bookingDeletionRefusal({ ...clean, hasBankPaymentOperation: true }), "money");
   assert.equal(bookingDeletionRefusal({ ...clean, nonEstimateDocumentCount: 1 }), "money");
+  assert.equal(bookingDeletionRefusal({ ...clean, invoiceIssuanceCount: 1 }), "money");
   assert.equal(bookingDeletionRefusal({ ...clean, googleCalendarEventStatus: "CREATED" }), "busy");
   assert.equal(bookingDeletionRefusal({ ...clean, activeJobCount: 1 }), "busy");
 });

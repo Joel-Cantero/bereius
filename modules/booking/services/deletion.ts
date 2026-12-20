@@ -41,7 +41,7 @@ export async function deleteBooking(bookingRequestId: string): Promise<void> {
           select: {
             payments: true,
             bankReconciliationProposals: true,
-            documentIssuances: true,
+            documentIssuances: { where: { type: { not: "ESTIMATE" } } },
             documents: { where: { type: { not: "ESTIMATE" } } },
           },
         },
@@ -59,7 +59,7 @@ export async function deleteBooking(bookingRequestId: string): Promise<void> {
       paymentCount: booking._count.payments,
       hasBankPaymentOperation: booking.bankPaymentOperation !== null,
       reconciliationProposalCount: booking._count.bankReconciliationProposals,
-      documentIssuanceCount: booking._count.documentIssuances,
+      invoiceIssuanceCount: booking._count.documentIssuances,
       nonEstimateDocumentCount: booking._count.documents,
       googleCalendarEventStatus: booking.googleCalendarEvent?.status ?? null,
       activeJobCount,

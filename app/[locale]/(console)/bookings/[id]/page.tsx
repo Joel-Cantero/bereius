@@ -331,7 +331,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
       paymentCount: booking.payments.length,
       hasBankPaymentOperation: booking.bankPaymentOperation !== null,
       reconciliationProposalCount: 0,
-      documentIssuanceCount: booking.documentIssuances.length,
+      invoiceIssuanceCount: booking.documentIssuances.length,
       nonEstimateDocumentCount: booking.documents.filter((document) => document.type !== "ESTIMATE")
         .length,
       googleCalendarEventStatus: null,

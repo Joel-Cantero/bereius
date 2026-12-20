@@ -7,7 +7,8 @@ export interface BookingDeletionSnapshot {
   paymentCount: number;
   hasBankPaymentOperation: boolean;
   reconciliationProposalCount: number;
-  documentIssuanceCount: number;
+  /** Invoice issuances; estimate issuances only link the kept Holded estimate. */
+  invoiceIssuanceCount: number;
   /** Holded documents other than the estimate, such as invoices. */
   nonEstimateDocumentCount: number;
   /** Null when the booking never had a Google Calendar event. */
@@ -26,7 +27,7 @@ export function bookingDeletionRefusal(
     booking.paymentCount > 0 ||
     booking.hasBankPaymentOperation ||
     booking.reconciliationProposalCount > 0 ||
-    booking.documentIssuanceCount > 0 ||
+    booking.invoiceIssuanceCount > 0 ||
     booking.nonEstimateDocumentCount > 0
   ) {
     return "money";
