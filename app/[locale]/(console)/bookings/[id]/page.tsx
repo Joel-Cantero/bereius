@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { z } from "zod";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CalendarDays, ExternalLink, TriangleAlert } from "lucide-react";
+import { CalendarDays, ExternalLink, Trash2, TriangleAlert } from "lucide-react";
 
 import type { BookingState } from "@/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
@@ -33,7 +33,13 @@ import {
   updateAdvanceAction,
   updateBookingStayAction,
 } from "@/modules/booking/actions/decisions";
-import { AuthorizationError, requireBookingActor } from "@/modules/booking/authorization";
+import { deleteBookingAction } from "@/modules/booking/actions/deletion";
+import {
+  AuthorizationError,
+  requireBookingActor,
+  type BookingActor,
+} from "@/modules/booking/authorization";
+import { bookingDeletionRefusal } from "@/modules/booking/deletion";
 import { ContactSyncButton } from "@/modules/booking/components/contact-sync";
 import { CustomerChange } from "@/modules/booking/components/customer-change";
 import { resendQuoteAction } from "@/modules/booking/actions/quotes";
@@ -104,8 +110,9 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
   const locale = parseLoginLocale(rawLocale);
   setRequestLocale(locale);
 
+  let actor: BookingActor;
   try {
-    await requireBookingActor();
+    actor = await requireBookingActor();
   } catch (error) {
     if (error instanceof AuthorizationError) {
       redirect(
@@ -316,6 +323,21 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         ? "actions.sendQuote"
         : "actions.resendQuote",
   );
+  // Calendar and job checks need a lock, so the service re-checks before deleting.
+  const canDelete =
+    actor.role === "ADMINISTRATOR" &&
+    bookingDeletionRefusal({
+      state: booking.state,
+      paymentCount: booking.payments.length,
+      hasBankPaymentOperation: booking.bankPaymentOperation !== null,
+      reconciliationProposalCount: 0,
+      documentIssuanceCount: booking.documentIssuances.length,
+      nonEstimateDocumentCount: booking.documents.filter((document) => document.type !== "ESTIMATE")
+        .length,
+      googleCalendarEventStatus: null,
+      activeJobCount: 0,
+    }) === null;
+
   const moreActions: BookingMoreActionsItem[] = [
     ...(canEditStay
       ? [
@@ -486,6 +508,26 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                 bookingRequestId={booking.id}
                 label={t("actions.cancel")}
                 requiresReason
+                variant="danger"
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(canDelete
+      ? [
+          {
+            id: "delete",
+            label: t("actions.delete"),
+            title: t("actions.delete"),
+            description: t("actions.deleteDescription"),
+            icon: <Trash2 aria-hidden="true" />,
+            destructive: true,
+            content: (
+              <DecisionForm
+                action={deleteBookingAction}
+                bookingRequestId={booking.id}
+                label={t("actions.deleteConfirm")}
                 variant="danger"
               />
             ),

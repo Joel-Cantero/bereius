@@ -6,6 +6,7 @@ import {
   calculateFinalSettlement,
   countNights,
 } from "../../modules/booking/services/pricing.ts";
+import { bookingDeletionRefusal } from "../../modules/booking/deletion.ts";
 import { bookingManagementSubject, stayDescription } from "../../modules/booking/wording.ts";
 
 const day = (date) => new Date(`${date}T00:00:00Z`);
@@ -46,4 +47,28 @@ test("keeps localized booking subjects and the Holded stay description format", 
     stayDescription(day("2027-01-05"), day("2027-01-07"), 30, "PC"),
     "05/01/27 - 07/01/27 - 30 persones PC",
   );
+});
+
+test("only allows deleting closed bookings without money or pending work", () => {
+  const clean = {
+    state: "CANCELLED",
+    paymentCount: 0,
+    hasBankPaymentOperation: false,
+    reconciliationProposalCount: 0,
+    documentIssuanceCount: 0,
+    nonEstimateDocumentCount: 0,
+    googleCalendarEventStatus: "DELETED",
+    activeJobCount: 0,
+  };
+  assert.equal(bookingDeletionRefusal(clean), null);
+  assert.equal(
+    bookingDeletionRefusal({ ...clean, state: "REJECTED", googleCalendarEventStatus: null }),
+    null,
+  );
+  assert.equal(bookingDeletionRefusal({ ...clean, state: "APPROVED" }), "state");
+  assert.equal(bookingDeletionRefusal({ ...clean, paymentCount: 1 }), "money");
+  assert.equal(bookingDeletionRefusal({ ...clean, hasBankPaymentOperation: true }), "money");
+  assert.equal(bookingDeletionRefusal({ ...clean, nonEstimateDocumentCount: 1 }), "money");
+  assert.equal(bookingDeletionRefusal({ ...clean, googleCalendarEventStatus: "CREATED" }), "busy");
+  assert.equal(bookingDeletionRefusal({ ...clean, activeJobCount: 1 }), "busy");
 });

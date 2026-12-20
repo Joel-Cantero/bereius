@@ -48,6 +48,8 @@ export type DecisionActionState =
         | "calendar_sync"
         | "stay_busy"
         | "stay_calendar_failed"
+        | "delete_has_money"
+        | "delete_busy"
         | "unknown";
     };
 
