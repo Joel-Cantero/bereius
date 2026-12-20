@@ -21,6 +21,13 @@ const reviewSchema = z.object({ bookingRequestId: z.string().trim().min(1).max(1
 const contractSchema = reviewSchema.extend({
   finalHeadcount: z.coerce.number().int().min(1).max(10_000),
   creditDeposit: z.enum(["on"]).optional(),
+  agreedUnitPrice: z
+    .string()
+    .trim()
+    .regex(/^\d{1,6}([.,]\d{1,2})?$/)
+    .transform((value) => Math.round(Number(value.replace(",", ".")) * 100))
+    .pipe(z.number().int().min(1))
+    .optional(),
 });
 
 function errorReason(error: unknown): Extract<DecisionActionState, { status: "error" }>["reason"] {
@@ -70,12 +77,14 @@ export async function sendFinalContractAction(
       bookingRequestId: formData.get("bookingRequestId"),
       finalHeadcount: formData.get("finalHeadcount"),
       creditDeposit: formData.get("creditDeposit") ?? undefined,
+      agreedUnitPrice: formData.get("agreedUnitPrice") ?? undefined,
     });
     await sendFinalContract({
       bookingRequestId: input.bookingRequestId,
       actorUserId: actor.userId,
       finalHeadcount: input.finalHeadcount,
       creditDeposit: input.creditDeposit === "on",
+      agreedUnitPriceCents: input.agreedUnitPrice,
     });
   } catch (error) {
     const reason = errorReason(error);
