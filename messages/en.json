@@ -16,6 +16,24 @@
       "closing": "See you soon!",
       "testNotice": "[Test] Sample of the email a customer receives when a booking is confirmed."
     },
+    "paymentReminder": {
+      "subject": "Reminder: advance payment pending for your stay from {start} to {end}",
+      "greeting": "Hello {name},",
+      "intro": "We have not yet received the {amount} advance for estimate {number}.",
+      "introWithoutEstimate": "We have not yet received the {amount} advance.",
+      "urgency": "The dates are not reserved until we receive the transfer. Please make it as soon as possible, as other groups are interested in these dates.",
+      "details": "Stay details:",
+      "arrival": "Arrival: {date}",
+      "departure": "Departure: {date}",
+      "headcount": "People: {count}",
+      "board": "Board: {board}",
+      "selfCatering": "Self-catering",
+      "fullBoard": "Full board",
+      "reference": "Please include {number} in the transfer reference. You will find the bank details on the estimate.",
+      "alreadyPaid": "If you have already made it, there is nothing else to do.",
+      "questions": "If you have any questions, write to us at {email}.",
+      "closing": "Kind regards,"
+    },
     "cancelled": {
       "subject": "Booking cancelled: {start} – {end}",
       "greeting": "Hello {name},",
@@ -418,8 +436,17 @@
       "title": "Good morning",
       "review": "Review request",
       "awaitingPayment": "Awaiting advance",
-      "unreconciled": "Income to reconcile",
-      "calendarMissing": "Bookings without calendar",
+      "suggestions": {
+        "title": "Reconciliation suggestions",
+        "description": "Bank movements that match bookings awaiting payment. Open the booking to reconcile them.",
+        "advance": "Advance",
+        "final": "Final payment",
+        "reference": "Estimate reference",
+        "stay": "Stay: {dates}",
+        "received": "Received {date} · expected {expected}",
+        "none": "No bank movement matches the bookings awaiting payment.",
+        "more": "{count, plural, one {And # more booking.} other {And # more bookings.}}"
+      },
       "openQueue": "Open bookings",
       "openPayments": "Review payments",
       "openCalendar": "Open calendar",
@@ -1137,6 +1164,26 @@
     }
   },
   "Bookings": {
+    "paymentReminder": {
+      "action": "Send payment reminder",
+      "title": "Advance payment reminder",
+      "description": "Reminds the customer that the dates are not reserved until we receive the transfer.",
+      "to": "To",
+      "subject": "Subject",
+      "send": "Send reminder",
+      "sent": "Reminder sent to the customer.",
+      "lastSent": "Last reminder sent on {date}.",
+      "tooSoon": "Only one can be sent every 24 hours. The next one can be sent from {date}.",
+      "errors": {
+        "unauthenticated": "Your session has expired. Sign in again.",
+        "forbidden": "You are not allowed to send reminders.",
+        "invalid": "The request is not valid.",
+        "state_changed": "The booking is no longer awaiting the advance. Refresh the page.",
+        "too_soon": "A reminder was already sent in the last 24 hours.",
+        "send_failed": "The email could not be sent. Check the mail settings and try again.",
+        "unknown": "The reminder could not be sent. Try again."
+      }
+    },
     "confirmationMail": {
       "title": "Confirmation email",
       "failed": "The customer has not received the booking confirmation email yet.",
@@ -1161,6 +1208,7 @@
       "depositKept": "deposit kept",
       "empty": "No history has been recorded yet.",
       "reasons": {
+        "send_failed": "The email could not be sent.",
         "unauthorized": "Holded rejected the integration credentials.",
         "not_found": "The document or contact could not be found in Holded.",
         "rate_limited": "Holded's request limit was reached. Try again later.",
@@ -1194,7 +1242,8 @@
         "CUSTOMER_CHANGED": "Request customer changed",
         "STAY_CHANGED": "Stay details changed",
         "STAY_REVIEWED": "Stay reviewed",
-        "ESTIMATE_UPDATED": "Estimate updated in Holded"
+        "ESTIMATE_UPDATED": "Estimate updated in Holded",
+        "PAYMENT_REMINDER_SENT": "Payment reminder sent to the customer"
       }
     },
     "queue": {

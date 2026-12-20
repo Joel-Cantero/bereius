@@ -519,6 +519,7 @@ enum BookingOperationEventType {
   STAY_CHANGED
   ESTIMATE_UPDATED
   STAY_REVIEWED
+  PAYMENT_REMINDER_SENT
 }
 
 model BookingOperationEvent {

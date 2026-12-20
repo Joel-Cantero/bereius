@@ -16,6 +16,24 @@
       "closing": "Fins aviat!",
       "testNotice": "[Prova] Exemple del correu que rep el client quan es confirma una reserva."
     },
+    "paymentReminder": {
+      "subject": "Recordatori: bestreta pendent per a l'estada del {start} al {end}",
+      "greeting": "Hola, {name}:",
+      "intro": "Encara no hem rebut la bestreta de {amount} del pressupost {number}.",
+      "introWithoutEstimate": "Encara no hem rebut la bestreta de {amount}.",
+      "urgency": "Les dates no queden reservades fins que rebem la transferència. Us demanem que la feu tan aviat com sigui possible, ja que hi ha altres grups interessats en aquestes dates.",
+      "details": "Dades de l'estada:",
+      "arrival": "Entrada: {date}",
+      "departure": "Sortida: {date}",
+      "headcount": "Persones: {count}",
+      "board": "Règim: {board}",
+      "selfCatering": "Dret a cuina",
+      "fullBoard": "Pensió completa",
+      "reference": "Indiqueu {number} al concepte de la transferència. Trobareu les dades bancàries al pressupost.",
+      "alreadyPaid": "Si ja l'heu feta, no cal que feu res.",
+      "questions": "Si teniu qualsevol dubte, escriviu-nos a {email}.",
+      "closing": "Salutacions cordials,"
+    },
     "cancelled": {
       "subject": "Reserva cancel·lada: {start} – {end}",
       "greeting": "Hola, {name}:",
@@ -421,8 +439,17 @@
       "title": "Bon dia",
       "review": "Rev. sol·licitud",
       "awaitingPayment": "Esperant bestreta",
-      "unreconciled": "Ingressos per conciliar",
-      "calendarMissing": "Reserves sense calendari",
+      "suggestions": {
+        "title": "Suggeriments de conciliació",
+        "description": "Moviments bancaris que encaixen amb reserves pendents de pagament. Obre la reserva per conciliar-los.",
+        "advance": "Bestreta",
+        "final": "Resta del pagament",
+        "reference": "Referència al pressupost",
+        "stay": "Estada: {dates}",
+        "received": "Rebut el {date} · esperat {expected}",
+        "none": "No hi ha cap moviment bancari que encaixi amb les reserves pendents de pagament.",
+        "more": "{count, plural, one {I # reserva més.} other {I # reserves més.}}"
+      },
       "openQueue": "Obre les reserves",
       "openPayments": "Revisa els pagaments",
       "openCalendar": "Obre el calendari",
@@ -1140,6 +1167,26 @@
     }
   },
   "Bookings": {
+    "paymentReminder": {
+      "action": "Envia recordatori de pagament",
+      "title": "Recordatori de pagament de la bestreta",
+      "description": "Recorda al client que les dates no queden reservades fins que rebem la transferència.",
+      "to": "Per a",
+      "subject": "Assumpte",
+      "send": "Envia el recordatori",
+      "sent": "Recordatori enviat al client.",
+      "lastSent": "Últim recordatori enviat el {date}.",
+      "tooSoon": "Només se'n pot enviar un cada 24 hores. El pròxim es podrà enviar a partir del {date}.",
+      "errors": {
+        "unauthenticated": "La sessió ha caducat. Torna a iniciar sessió.",
+        "forbidden": "No tens permís per enviar recordatoris.",
+        "invalid": "La sol·licitud no és vàlida.",
+        "state_changed": "La reserva ja no està esperant la bestreta. Actualitza la pàgina.",
+        "too_soon": "Ja s'ha enviat un recordatori en les últimes 24 hores.",
+        "send_failed": "No s'ha pogut enviar el correu. Revisa la configuració del correu i torna-ho a provar.",
+        "unknown": "No s'ha pogut enviar el recordatori. Torna-ho a provar."
+      }
+    },
     "confirmationMail": {
       "title": "Correu de confirmació",
       "failed": "El client encara no ha rebut el correu de confirmació de la reserva.",
@@ -1164,6 +1211,7 @@
       "depositKept": "dipòsit retingut",
       "empty": "Encara no hi ha historial registrat.",
       "reasons": {
+        "send_failed": "El correu no s'ha pogut enviar.",
         "unauthorized": "Holded ha rebutjat les credencials de la integració.",
         "not_found": "No s'ha trobat el document o contacte a Holded.",
         "rate_limited": "S'ha arribat al límit de peticions de Holded. Torna-ho a provar més tard.",
@@ -1197,7 +1245,8 @@
         "CUSTOMER_CHANGED": "Client de la sol·licitud canviat",
         "STAY_CHANGED": "Dades de l’estada modificades",
         "STAY_REVIEWED": "Estada revisada",
-        "ESTIMATE_UPDATED": "Pressupost actualitzat a Holded"
+        "ESTIMATE_UPDATED": "Pressupost actualitzat a Holded",
+        "PAYMENT_REMINDER_SENT": "Recordatori de pagament enviat al client"
       }
     },
     "queue": {
