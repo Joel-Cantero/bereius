@@ -7,7 +7,7 @@ import { CalendarDays, ExternalLink, Trash2, TriangleAlert } from "lucide-react"
 import type { BookingState } from "@/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
 import { noIndexMetadata } from "@/lib/seo";
-import { holdedEstimateUrl } from "@/lib/holded/links";
+import { holdedEstimateUrl, holdedInvoiceUrl } from "@/lib/holded/links";
 import {
   confirmBookingPaymentCandidateAction,
   resumeBankPaymentAction,
@@ -675,6 +675,170 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
       ) : null}
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-6">
+          <section id="customer-heading" aria-labelledby="customer-title">
+            <Card>
+              <CardHeader>
+                <CardTitle id="customer-title">{t("detail.customer")}</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+                  <dt className="text-muted-foreground">{t("detail.taxId")}</dt>
+                  <dd className="break-words">{booking.customer.taxId}</dd>
+                  <dt className="text-muted-foreground">{t("detail.email")}</dt>
+                  <dd className="break-all">{booking.customer.email}</dd>
+                  {booking.customer.phone ? (
+                    <>
+                      <dt className="text-muted-foreground">{t("detail.phone")}</dt>
+                      <dd>{booking.customer.phone}</dd>
+                    </>
+                  ) : null}
+                  {booking.customer.addressLine ? (
+                    <>
+                      <dt className="text-muted-foreground">{t("detail.address")}</dt>
+                      <dd className="break-words">
+                        {[
+                          booking.customer.addressLine,
+                          booking.customer.postalCode,
+                          booking.customer.city,
+                          booking.customer.province,
+                        ]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </dd>
+                    </>
+                  ) : null}
+                </dl>
+                <div className="flex flex-col gap-2 border-t pt-3 text-sm">
+                  <p className="font-medium">{t("holdedContact.title")}</p>
+                  {contact.status === "no_key" || contact.status === "unavailable" ? (
+                    <p className="text-muted-foreground">{t(`holdedContact.${contact.status}`)}</p>
+                  ) : null}
+                  {contact.status === "missing" ? (
+                    <>
+                      <ContactSyncButton
+                        action={createContactAction}
+                        bookingRequestId={booking.id}
+                        label={t("holdedContact.create")}
+                      />
+                    </>
+                  ) : null}
+                  {contact.status === "matches" ? (
+                    <p className="text-green-700 dark:text-green-400">
+                      {t("holdedContact.matches")}
+                    </p>
+                  ) : null}
+                  {contact.status === "differs" ? (
+                    <>
+                      <details className="rounded-md border p-3">
+                        <summary className="cursor-pointer font-medium">
+                          {t("holdedContact.showDifferences")}
+                        </summary>
+                        <div className="mt-3 flex flex-col gap-3">
+                          <table className="w-full text-left text-xs">
+                            <thead>
+                              <tr className="text-muted-foreground">
+                                <th scope="col" className="py-1">
+                                  {t("holdedContact.field")}
+                                </th>
+                                <th scope="col" className="py-1">
+                                  {t("holdedContact.ours")}
+                                </th>
+                                <th scope="col" className="py-1">
+                                  {t("holdedContact.theirs")}
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {contact.differences.map((difference) => (
+                                <tr key={difference.field} className="border-t">
+                                  <td className="py-1 text-muted-foreground">
+                                    {t(`holdedContact.fields.${difference.field}`)}
+                                  </td>
+                                  <td className="py-1">{difference.ours ?? "—"}</td>
+                                  <td className="py-1">{difference.theirs ?? "—"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                          <ContactSyncButton
+                            action={updateContactAction}
+                            bookingRequestId={booking.id}
+                            label={t("holdedContact.update")}
+                          />
+                        </div>
+                      </details>
+                    </>
+                  ) : null}
+                </div>
+              </CardContent>
+            </Card>
+          </section>
+
+          <section id="documents-heading" aria-labelledby="documents-title">
+            <Card>
+              <CardHeader>
+                <CardTitle id="documents-title">{t("detail.documents")}</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                {booking.documents.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t("detail.noDocuments")}</p>
+                ) : (
+                  <ul className="divide-y text-sm">
+                    {booking.documents.map((document) => (
+                      <li
+                        key={document.id}
+                        className="flex flex-wrap items-center gap-2 py-3 first:pt-0 last:pb-0"
+                      >
+                        <span className="font-medium">{t(`documentTypes.${document.type}`)}</span>
+                        {document.type === "ESTIMATE" ? (
+                          <>
+                            <Link
+                              href={`/contracts/${document.holdedId}`}
+                              className="hover:underline focus-visible:underline"
+                            >
+                              {document.documentNumber ?? t("detail.openEstimate")}
+                            </Link>
+                            <a
+                              href={holdedEstimateUrl(document.holdedId)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-muted-foreground hover:underline focus-visible:underline"
+                            >
+                              {t("detail.openInHolded")}
+                              <ExternalLink className="size-3.5" aria-hidden="true" />
+                            </a>
+                          </>
+                        ) : (
+                          <>
+                            {document.documentNumber ? (
+                              <span>{document.documentNumber}</span>
+                            ) : null}
+                            <a
+                              href={holdedInvoiceUrl(document.holdedId)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-muted-foreground hover:underline focus-visible:underline"
+                            >
+                              {t("detail.openInHolded")}
+                              <ExternalLink className="size-3.5" aria-hidden="true" />
+                            </a>
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {reserveInvoiceStatus && !reserveInvoiceNeedsAttention ? (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    {t(`detail.${reserveInvoiceStatus}`)}
+                  </p>
+                ) : null}
+              </CardContent>
+            </Card>
+          </section>
+        </div>
+
         <section aria-labelledby="progress-heading" className="min-w-0">
           <Card>
             <CardHeader>
@@ -720,103 +884,6 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                   steps: [],
                 }))}
               />
-            </CardContent>
-          </Card>
-        </section>
-
-        <section id="customer-heading" aria-labelledby="customer-title" className="min-w-0">
-          <Card>
-            <CardHeader>
-              <CardTitle id="customer-title">{t("detail.customer")}</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-                <dt className="text-muted-foreground">{t("detail.taxId")}</dt>
-                <dd className="break-words">{booking.customer.taxId}</dd>
-                <dt className="text-muted-foreground">{t("detail.email")}</dt>
-                <dd className="break-all">{booking.customer.email}</dd>
-                {booking.customer.phone ? (
-                  <>
-                    <dt className="text-muted-foreground">{t("detail.phone")}</dt>
-                    <dd>{booking.customer.phone}</dd>
-                  </>
-                ) : null}
-                {booking.customer.addressLine ? (
-                  <>
-                    <dt className="text-muted-foreground">{t("detail.address")}</dt>
-                    <dd className="break-words">
-                      {[
-                        booking.customer.addressLine,
-                        booking.customer.postalCode,
-                        booking.customer.city,
-                        booking.customer.province,
-                      ]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </dd>
-                  </>
-                ) : null}
-              </dl>
-              <div className="flex flex-col gap-2 border-t pt-3 text-sm">
-                <p className="font-medium">{t("holdedContact.title")}</p>
-                {contact.status === "no_key" || contact.status === "unavailable" ? (
-                  <p className="text-muted-foreground">{t(`holdedContact.${contact.status}`)}</p>
-                ) : null}
-                {contact.status === "missing" ? (
-                  <>
-                    <ContactSyncButton
-                      action={createContactAction}
-                      bookingRequestId={booking.id}
-                      label={t("holdedContact.create")}
-                    />
-                  </>
-                ) : null}
-                {contact.status === "matches" ? (
-                  <p className="text-green-700 dark:text-green-400">{t("holdedContact.matches")}</p>
-                ) : null}
-                {contact.status === "differs" ? (
-                  <>
-                    <details className="rounded-md border p-3">
-                      <summary className="cursor-pointer font-medium">
-                        {t("holdedContact.showDifferences")}
-                      </summary>
-                      <div className="mt-3 flex flex-col gap-3">
-                        <table className="w-full text-left text-xs">
-                          <thead>
-                            <tr className="text-muted-foreground">
-                              <th scope="col" className="py-1">
-                                {t("holdedContact.field")}
-                              </th>
-                              <th scope="col" className="py-1">
-                                {t("holdedContact.ours")}
-                              </th>
-                              <th scope="col" className="py-1">
-                                {t("holdedContact.theirs")}
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {contact.differences.map((difference) => (
-                              <tr key={difference.field} className="border-t">
-                                <td className="py-1 text-muted-foreground">
-                                  {t(`holdedContact.fields.${difference.field}`)}
-                                </td>
-                                <td className="py-1">{difference.ours ?? "—"}</td>
-                                <td className="py-1">{difference.theirs ?? "—"}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                        <ContactSyncButton
-                          action={updateContactAction}
-                          bookingRequestId={booking.id}
-                          label={t("holdedContact.update")}
-                        />
-                      </div>
-                    </details>
-                  </>
-                ) : null}
-              </div>
             </CardContent>
           </Card>
         </section>
@@ -894,58 +961,6 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                       <PaymentForm action={recordPaymentAction} bookingRequestId={booking.id} />
                     </div>
                   </details>
-                ) : null}
-              </CardContent>
-            </Card>
-          </section>
-
-          <section id="documents-heading" aria-labelledby="documents-title">
-            <Card>
-              <CardHeader>
-                <CardTitle id="documents-title">{t("detail.documents")}</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                {booking.documents.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">{t("detail.noDocuments")}</p>
-                ) : (
-                  <ul className="divide-y text-sm">
-                    {booking.documents
-                      .filter((document) => document.type === "ESTIMATE" || document.documentNumber)
-                      .map((document) => (
-                        <li
-                          key={document.id}
-                          className="flex flex-wrap items-center gap-2 py-3 first:pt-0 last:pb-0"
-                        >
-                          <span className="font-medium">{t(`documentTypes.${document.type}`)}</span>
-                          {document.type === "ESTIMATE" ? (
-                            <>
-                              <Link
-                                href={`/contracts/${document.holdedId}`}
-                                className="hover:underline focus-visible:underline"
-                              >
-                                {document.documentNumber ?? t("detail.openEstimate")}
-                              </Link>
-                              <a
-                                href={holdedEstimateUrl(document.holdedId)}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-muted-foreground hover:underline focus-visible:underline"
-                              >
-                                {t("detail.openInHolded")}
-                                <ExternalLink className="size-3.5" aria-hidden="true" />
-                              </a>
-                            </>
-                          ) : document.documentNumber ? (
-                            <span>{document.documentNumber}</span>
-                          ) : null}
-                        </li>
-                      ))}
-                  </ul>
-                )}
-                {reserveInvoiceStatus && !reserveInvoiceNeedsAttention ? (
-                  <p role="status" className="text-sm text-muted-foreground">
-                    {t(`detail.${reserveInvoiceStatus}`)}
-                  </p>
                 ) : null}
               </CardContent>
             </Card>
