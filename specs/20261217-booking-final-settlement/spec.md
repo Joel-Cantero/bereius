@@ -142,7 +142,8 @@ and completion.
   estimate into the final invoice, records and reconciles the exact payment,
   sends the invoice and completes the booking. It mirrors the advance payment
   operation and can be resumed from the booking page.
-- Final payments are linked from the booking page only; the bank movements
-  page does not propose them.
+- Final payments can be linked from the booking page or from an income on the
+  bank movements page, which lists bookings whose final balance equals the
+  income exactly ahead of advance candidates.
 - An unconfirmed final contract delivery can be retried only after the
   operator checks Holded.

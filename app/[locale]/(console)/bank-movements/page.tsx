@@ -18,6 +18,10 @@ import {
   advanceManualBankSyncPageAction,
   requestBankSyncAction,
 } from "@/modules/banking/actions/synchronization";
+import {
+  confirmFinalPaymentCandidateAction,
+  resumeFinalPaymentAction,
+} from "@/modules/banking/actions/final-payment";
 import { MovementFilters } from "@/modules/banking/components/movement-filters";
 import { formatMinorUnits, MovementTable } from "@/modules/banking/components/movement-table";
 import { SynchronizationControl } from "@/modules/banking/components/synchronization-control";
@@ -199,7 +203,9 @@ export default async function BankMovementsPage({ params, searchParams }: BankMo
           dismissAction={dismissReconciliationProposalAction}
           loadCandidatesAction={movementBookingCandidatesAction}
           confirmCandidateAction={confirmBookingPaymentCandidateAction}
+          confirmFinalCandidateAction={confirmFinalPaymentCandidateAction}
           resumeAction={resumeBankPaymentAction}
+          resumeFinalAction={resumeFinalPaymentAction}
         />
       ) : (
         <div className="flex items-center justify-between gap-4 border-y py-8">

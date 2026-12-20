@@ -279,11 +279,46 @@ export async function listMovementBookingCandidates(
       },
     },
   });
-  const candidates = bookings
+  // Final balances are matched exactly, so they come first and need no proximity check.
+  const finalBookings =
+    movement.amountMinor <= BigInt(2_147_483_647)
+      ? await db.bookingRequest.findMany({
+          where: {
+            state: "AWAITING_FINAL_PAYMENT",
+            finalPaymentOperation: null,
+            finalBalanceCents: Number(movement.amountMinor),
+            startDate: { lte: movement.bookingDate },
+          },
+          orderBy: [{ startDate: "asc" }, { id: "asc" }],
+          select: {
+            id: true,
+            startDate: true,
+            endDate: true,
+            customer: { select: { name: true } },
+            documents: { where: { type: "ESTIMATE" }, take: 1, select: { documentNumber: true } },
+          },
+        })
+      : [];
+  const finalCandidates = finalBookings.map((booking) => ({
+    kind: "final" as const,
+    bookingRequestId: booking.id,
+    customerName: booking.customer.name,
+    startDate: booking.startDate.toISOString().slice(0, 10),
+    endDate: booking.endDate.toISOString().slice(0, 10),
+    estimateNumber: booking.documents[0]?.documentNumber ?? "",
+    expectedAmountMinor: movement.amountMinor.toString(),
+    difference: BigInt(0),
+    reference: hasEstimateReference(
+      movement.narrative,
+      booking.documents[0]?.documentNumber ?? null,
+    ),
+  }));
+  const advanceCandidates = bookings
     .filter((booking) => isBookingPaymentCandidate(movement, booking))
     .map((booking) => {
       const expected = expectedPaymentMinor(booking);
       return {
+        kind: "advance" as const,
         bookingRequestId: booking.id,
         customerName: booking.customer.name,
         startDate: booking.startDate.toISOString().slice(0, 10),
@@ -304,12 +339,14 @@ export async function listMovementBookingCandidates(
         a.startDate.localeCompare(b.startDate) ||
         a.bookingRequestId.localeCompare(b.bookingRequestId),
     );
+  const candidates = [...finalCandidates, ...advanceCandidates];
   return {
     status: "ready",
     total: candidates.length,
     candidates: candidates
       .slice((page - 1) * BANK_PAYMENT_CANDIDATE_LIMIT, page * BANK_PAYMENT_CANDIDATE_LIMIT)
       .map((candidate) => ({
+        kind: candidate.kind,
         bookingRequestId: candidate.bookingRequestId,
         customerName: candidate.customerName,
         startDate: candidate.startDate,
@@ -492,6 +529,7 @@ export async function queryBankMovements(
         direction: true,
         payment: { select: { id: true } },
         paymentOperation: { select: { bookingRequestId: true, stage: true, status: true } },
+        finalPaymentOperation: { select: { bookingRequestId: true, stage: true, status: true } },
         account: { select: { holdedAccountId: true, displayName: true } },
         proposals: {
           orderBy: { createdAt: "asc" },
@@ -552,6 +590,7 @@ export async function queryBankMovements(
       status: row.payment ? "reconciled" : "pending",
       direction: row.direction === "INCOME" ? "income" : "expense",
       operation: row.paymentOperation,
+      finalOperation: row.finalPaymentOperation,
       proposals: row.proposals.map((proposal) => ({
         id: proposal.id,
         status: proposalStatuses[proposal.status],
