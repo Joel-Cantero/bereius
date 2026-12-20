@@ -1049,8 +1049,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                 {booking.state === "REVIEWING_STAY" ? (
                   <div className="flex flex-col gap-3 rounded-lg border p-4">
                     <h3 className="text-sm font-medium">{t("finalSettlement.title")}</h3>
-                    {booking.unitPriceCents !== null &&
-                    booking.advanceCents !== null &&
+                    {booking.advanceCents !== null &&
                     booking.depositCents !== null &&
                     booking.payments.length > 0 ? (
                       <FinalSettlementForm
@@ -1062,6 +1061,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                         unitPriceCents={booking.unitPriceCents}
                         advanceCents={booking.advanceCents}
                         depositCents={booking.depositCents}
+                        estimateTotalCents={linkedEstimate?.totalCents ?? null}
                         retryWarning={
                           finalContractDelivery === "FAILED" || finalContractDelivery === "UNKNOWN"
                         }

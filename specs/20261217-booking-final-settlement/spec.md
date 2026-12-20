@@ -53,7 +53,10 @@ and completion.
   invoice is never modified.
 - A booking without verifiable original terms or evidence of the advance and
   deposit requires operator review before a final contract can be sent. The
-  current catalogue price is never used as a fallback.
+  current catalogue price is never used as a fallback. When only the agreed
+  unit price is missing (for example, an imported booking), the operator enters
+  it from the original estimate during the stay review, and it is stored and
+  recorded in the review history.
 - A partial, excess or already-linked transfer cannot close the booking.
 - A zero or negative balance, refund or disputed deposit is not reconciled
   against a fictitious transfer. These cases are held for operator review and

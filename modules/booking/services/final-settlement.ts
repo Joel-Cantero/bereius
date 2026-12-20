@@ -91,6 +91,8 @@ export async function sendFinalContract(
     actorUserId: string;
     finalHeadcount: number;
     creditDeposit: boolean;
+    /** Only used when the booking predates stored quote terms (e.g. imported). */
+    agreedUnitPriceCents?: number;
   },
   overrides: { client?: HoldedClient; config?: HoldedConfig } = {},
 ): Promise<void> {
@@ -108,12 +110,13 @@ export async function sendFinalContract(
     if (!booking) throw new FinalSettlementError("unknown_booking");
     if (booking.state !== "REVIEWING_STAY") throw new FinalSettlementError("wrong_state");
     const estimate = booking.documents[0];
+    const unitPriceCents = booking.unitPriceCents ?? command.agreedUnitPriceCents ?? null;
     // The agreed terms and the advance payment are the only valid basis; the
     // current catalogue price is never a fallback.
     if (
       !estimate ||
       !booking.customer.holdedContactId ||
-      booking.unitPriceCents === null ||
+      unitPriceCents === null ||
       booking.advanceCents === null ||
       booking.depositCents === null ||
       booking.payments.length === 0
@@ -128,7 +131,7 @@ export async function sendFinalContract(
         startDate: booking.startDate,
         endDate: booking.endDate,
         actualHeadcount: command.finalHeadcount,
-        agreedUnitPriceCents: booking.unitPriceCents,
+        agreedUnitPriceCents: unitPriceCents,
         paidAdvanceCents: booking.advanceCents,
         paidDepositCents: booking.depositCents,
         creditDeposit: command.creditDeposit,
@@ -140,6 +143,7 @@ export async function sendFinalContract(
     await tx.bookingRequest.update({
       where: { id: bookingRequestId },
       data: {
+        unitPriceCents,
         finalHeadcount: command.finalHeadcount,
         depositCredited: command.creditDeposit,
         finalStayTotalCents: settlement.stayTotalCents,
@@ -154,6 +158,7 @@ export async function sendFinalContract(
         details: {
           headcount: { before: booking.headcount, after: command.finalHeadcount },
           depositCredited: command.creditDeposit,
+          unitPriceCents,
           stayTotalCents: settlement.stayTotalCents,
           balanceCents: settlement.balanceCents,
         },
@@ -165,10 +170,10 @@ export async function sendFinalContract(
       where: { holdedDocumentId: estimate.id },
       data: { status: "PREPARED", attemptedAt: null, acceptedAt: null, lastFailureCode: null },
     });
-    return { booking, estimate, settlement };
+    return { booking, estimate, settlement, unitPriceCents };
   });
 
-  const { booking, estimate, settlement } = prepared;
+  const { booking, estimate, settlement, unitPriceCents } = prepared;
   const resolved = overrides.config
     ? { config: overrides.config, secret: "" }
     : await resolveIntegration("HOLDED");
@@ -197,7 +202,7 @@ export async function sendFinalContract(
     {
       ...stayLine,
       units: settlement.units,
-      price: booking.unitPriceCents! / 100,
+      price: unitPriceCents / 100,
       description: stayPhrase(booking.startDate, booking.endDate, command.finalHeadcount, nights),
     },
     {

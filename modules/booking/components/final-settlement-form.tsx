@@ -21,6 +21,7 @@ export function FinalSettlementForm({
   unitPriceCents,
   advanceCents,
   depositCents,
+  estimateTotalCents,
   retryWarning,
 }: {
   action: (previous: DecisionActionState, formData: FormData) => Promise<DecisionActionState>;
@@ -28,9 +29,11 @@ export function FinalSettlementForm({
   startDate: string;
   endDate: string;
   headcount: number;
-  unitPriceCents: number;
+  /** Null when the booking was never quoted here; the operator enters the agreed price. */
+  unitPriceCents: number | null;
   advanceCents: number;
   depositCents: number;
+  estimateTotalCents: number | null;
   /** A previous send ended without a confirmed outcome; Holded must be checked first. */
   retryWarning: boolean;
 }) {
@@ -41,18 +44,24 @@ export function FinalSettlementForm({
   const [state, formAction, pending] = useActionState(action, IDLE);
   const [finalHeadcount, setFinalHeadcount] = useState(String(headcount));
   const [creditDeposit, setCreditDeposit] = useState(true);
+  const [agreedUnitPrice, setAgreedUnitPrice] = useState("");
   const money = (cents: number) =>
     new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(cents / 100);
 
   const parsedHeadcount = Number(finalHeadcount);
+  const priceCents =
+    unitPriceCents ??
+    (/^\d{1,6}([.,]\d{1,2})?$/.test(agreedUnitPrice.trim())
+      ? Math.round(Number(agreedUnitPrice.trim().replace(",", ".")) * 100)
+      : null);
   let settlement: ReturnType<typeof calculateFinalSettlement> | null = null;
-  if (Number.isInteger(parsedHeadcount) && parsedHeadcount >= 1) {
+  if (priceCents !== null && Number.isInteger(parsedHeadcount) && parsedHeadcount >= 1) {
     try {
       settlement = calculateFinalSettlement({
         startDate: new Date(startDate),
         endDate: new Date(endDate),
         actualHeadcount: parsedHeadcount,
-        agreedUnitPriceCents: unitPriceCents,
+        agreedUnitPriceCents: priceCents,
         paidAdvanceCents: advanceCents,
         paidDepositCents: depositCents,
         creditDeposit,
@@ -85,6 +94,28 @@ export function FinalSettlementForm({
         />
         <p className="text-xs text-muted-foreground">{t("headcountHint", { count: headcount })}</p>
       </div>
+      {unitPriceCents === null ? (
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${id}-price`} className="text-sm font-medium">
+            {t("unitPrice")}
+          </label>
+          <Input
+            id={`${id}-price`}
+            name="agreedUnitPrice"
+            inputMode="decimal"
+            pattern="\d{1,6}([.,]\d{1,2})?"
+            required
+            value={agreedUnitPrice}
+            onChange={(event) => setAgreedUnitPrice(event.target.value)}
+            className="max-w-32"
+          />
+          <p className="text-xs text-muted-foreground">
+            {estimateTotalCents !== null
+              ? t("unitPriceHintWithTotal", { total: money(estimateTotalCents) })
+              : t("unitPriceHint")}
+          </p>
+        </div>
+      ) : null}
       <label className="flex items-start gap-2 text-sm">
         <input
           type="checkbox"
