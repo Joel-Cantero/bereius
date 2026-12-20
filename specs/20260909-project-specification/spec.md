@@ -215,7 +215,8 @@ and headcount must be a positive whole number within the same supported range as
 creation. A stale form must not overwrite another operator's edit.
 
 When the booking already has a Holded estimate, the change records a job, run immediately within
-the same request, that reprices the stay, updates the same estimate in place (`ESTIMATE_UPDATED`)
+the same request, that recalculates the billable units at the agreed unit price, updates the same
+estimate in place (`ESTIMATE_UPDATED`)
 and resends it if it had been sent.
 An awaiting-payment booking gets a new payment deadline and its open bank-match proposals are
 invalidated; confirmed and invoiced bookings keep the advance already paid. When a Google Calendar
@@ -426,14 +427,21 @@ Rates per person and night, as published:
 | Self-catering (`dc`) | 18 EUR | 16 EUR | 15 EUR | 13 EUR |
 | Full board (`pc`) | 34 EUR | 32 EUR | 30 EUR | 29 EUR |
 
-This table is documentation only. The authoritative price is read from the Holded service at quote
-time, so a rate change in Holded takes effect without touching the application.
+This table is documentation only. Bereius reads and saves the applicable Holded service rate when
+it imports a booking request, including the unit price, service reference, tax treatment and
+capture time. A later catalogue or headcount-band change does not change the rate used by the
+first estimate or by corrections to that estimate. Units and the amount due are recalculated
+according to the stay and existing payment rules.
 
 A small set of customers, identified by tax identifier, is billed against a single negotiated
 service regardless of headcount and board type. In the workflow this list is hardcoded in an
 expression; in the application it becomes customer data, not logic.
 
-The unit price is read from the Holded service. The application never stores prices.
+If rate capture fails, the request still enters review. A request without a stored rate and without
+a linked estimate cannot issue its first quote until an operator verifies and confirms the current
+Holded rate. This confirmation is recorded separately from an intake capture. An existing linked
+estimate supplies the agreed rate for corrections when no rate is already fixed to that document;
+if the corresponding line cannot be verified, Bereius stops rather than using the current catalogue.
 
 ### Amounts due
 

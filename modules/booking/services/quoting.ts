@@ -21,16 +21,19 @@ import {
 } from "@/modules/booking/services/operations";
 import { paymentDeadlineFrom } from "@/modules/booking/services/payment-deadline";
 import {
+  calculateConfirmationAmounts,
+  documentLineRate,
   quoteStay,
-  resolveHeadcountBand,
-  VAT_PERCENT,
+  settlementLineTotal,
   type StayQuote,
 } from "@/modules/booking/services/pricing";
+import { resolveIntegration, type HoldedConfig } from "@/modules/booking/services/settings";
 import {
-  normalizeTaxId,
-  resolveIntegration,
-  type HoldedConfig,
-} from "@/modules/booking/services/settings";
+  readEstimateStay,
+  requireStayRate,
+  StayRateError,
+} from "@/modules/booking/services/stay-rate";
+import { rateForEstimate, stayRateLine } from "@/modules/booking/stay-rate";
 import {
   ADVANCE_LINE,
   bookingManagementSubject,
@@ -39,9 +42,6 @@ import {
   stayDescription,
   stayPhrase as quoteStayPhrase,
 } from "@/modules/booking/wording";
-
-/** Holded identifies a rate by key, confirmed against the account's tax list. */
-const VAT_TAX_KEY = `s_iva_${VAT_PERCENT}`;
 
 /** The account's series names; matched by name so no identifier is configured. */
 const SERIES_NAMES: Record<HoldedNumberingType, string> = {
@@ -145,6 +145,7 @@ export async function requestQuoteResend(
     if (estimate?.delivery && ["UNKNOWN", "IN_FLIGHT"].includes(estimate.delivery.status)) {
       throw new QuoteResendError("delivery_unknown");
     }
+    if (!estimate) requireStayRate(booking.stayRate);
     const key = quoteJobKey(bookingRequestId);
     async function claim() {
       const job = await claimNextJob(new Date(), key, transaction);
@@ -252,10 +253,6 @@ export class QuoteDeliveryPreparationError extends Error {
   }
 }
 
-function centsToAmount(cents: number): number {
-  return cents / 100;
-}
-
 export async function prepareAndDeliverEstimate(
   bookingRequestId: string,
   estimateDocumentId: string,
@@ -325,58 +322,30 @@ interface PricedBooking {
   headcount: number;
   startDate: Date;
   endDate: Date;
-  customer: { taxId: string; negotiatedServiceId: string | null };
 }
 
-/**
- * Prices the booking's stay against the current Holded catalogue.
- *
- * A negotiated customer is billed against one service whatever the group size:
- * the per-customer override wins, then the tax identifiers on the settings.
- */
 export async function priceStay(
   booking: PricedBooking,
+  terms: { line: HoldedDocumentLine; taxIncluded: boolean; otherLinesCents?: number },
   client: HoldedClient,
   config: HoldedConfig,
 ): Promise<{ quote: StayQuote; stayLine: HoldedDocumentLine; description: string }> {
   const { advanceServiceId, depositServiceId } = requireDocumentServices(config);
-  const negotiatedByList = config.negotiatedTaxIds
-    .map(normalizeTaxId)
-    .includes(normalizeTaxId(booking.customer.taxId))
-    ? config.negotiatedServiceId
-    : undefined;
-
-  const serviceId =
-    booking.customer.negotiatedServiceId ??
-    negotiatedByList ??
-    config.serviceIdsBySku[
-      `${booking.boardType === "FULL_BOARD" ? "pc" : "dc"}${resolveHeadcountBand(
-        booking.headcount,
-      )}`
-    ];
-
-  if (!serviceId) {
-    throw new QuotingError(
-      "no_service",
-      "No Holded service is configured for this board type and headcount",
-    );
-  }
-
-  const [stayService, advanceService, depositService] = await Promise.all([
-    client.readService(serviceId, { fresh: true }),
+  const rate = documentLineRate(terms.line, terms.taxIncluded);
+  if (!rate || !terms.line.accountId) throw new StayRateError("stay_rate_estimate_unverified");
+  const [advanceService, depositService] = await Promise.all([
     client.readService(advanceServiceId, { fresh: true }),
     client.readService(depositServiceId, { fresh: true }),
   ]);
-  const stayAccountId = accountOf(stayService, "stay");
   accountOf(advanceService, "advance");
   accountOf(depositService, "deposit");
 
   const quote = quoteStay({
-    boardType: booking.boardType,
     headcount: booking.headcount,
     startDate: booking.startDate,
     endDate: booking.endDate,
-    unitPriceCents: stayService.priceCents,
+    rate,
+    otherLinesCents: terms.otherLinesCents,
     depositCents: depositService.priceCents,
   });
 
@@ -387,11 +356,8 @@ export async function priceStay(
     booking.boardType === "FULL_BOARD" ? "PC" : "DC",
   );
   const stayLine: HoldedDocumentLine = {
-    serviceId,
-    accountId: stayAccountId,
+    ...terms.line,
     units: quote.units,
-    price: centsToAmount(quote.unitPriceCents),
-    taxes: [VAT_TAX_KEY],
     description: quoteStayPhrase(
       booking.startDate,
       booking.endDate,
@@ -552,7 +518,8 @@ async function generateQuote(
 
   // The settings screen allows saving the API key before the identifiers are
   // chosen, so completeness is enforced here rather than blocking that step.
-  requireDocumentServices(config);
+  const { depositServiceId } = requireDocumentServices(config);
+  const frozen = linkedEstimate ? null : requireStayRate(booking.stayRate);
 
   // Step 1 — contact. Skipped once the Holded identifier is known.
   let holdedContactId = booking.customer.holdedContactId;
@@ -585,53 +552,64 @@ async function generateQuote(
     });
   }
 
-  // Step 2 — price. Read from Holded so a rate change needs no deploy.
-  const { quote, stayLine, description } = await priceStay(booking, client, config);
-  const notes = quoteNotes({
-    startDate: booking.startDate,
-    endDate: booking.endDate,
-    headcount: booking.headcount,
-    nights: quote.nights,
-    advanceCents: quote.advanceCents,
-    depositCents: quote.depositCents,
-    amountToConfirmCents: quote.amountToConfirmCents,
-  });
-
-  const existingEstimate = booking.documents.find((doc) => doc.type === "ESTIMATE");
+  const existingEstimate = linkedEstimate;
   let estimateId = existingEstimate?.holdedId ?? null;
   let estimateDocumentId = existingEstimate?.id ?? null;
+  let quote: Pick<
+    StayQuote,
+    "units" | "unitPriceCents" | "stayTotalCents" | "advanceCents" | "depositCents"
+  >;
 
-  if (!estimateId) {
+  if (!estimateId && frozen) {
+    const priced = await priceStay(
+      booking,
+      { line: stayRateLine(frozen), taxIncluded: frozen.taxIncluded },
+      client,
+      config,
+    );
+    quote = priced.quote;
     const estimate = await client.createEstimate({
       contactId: holdedContactId,
-      description,
-      notes,
+      description: priced.description,
+      notes: quoteNotes({
+        startDate: booking.startDate,
+        endDate: booking.endDate,
+        headcount: booking.headcount,
+        nights: priced.quote.nights,
+        advanceCents: priced.quote.advanceCents,
+        depositCents: priced.quote.depositCents,
+        amountToConfirmCents: priced.quote.amountToConfirmCents,
+      }),
       language: config.language,
       paymentMethodId: config.paymentMethodId,
       numberingSeriesId: await resolveSeriesId(client, "estimate"),
-      items: [stayLine],
+      items: [priced.stayLine],
     });
     estimateId = estimate.id;
 
-    const document = await db.holdedDocument.create({
-      data: {
-        bookingRequestId: booking.id,
-        type: "ESTIMATE",
-        holdedId: estimate.id,
-        documentNumber: estimate.number,
-        totalCents: quote.stayTotalCents,
-      },
-    });
+    const [document] = await db.$transaction([
+      db.holdedDocument.create({
+        data: {
+          bookingRequestId: booking.id,
+          type: "ESTIMATE",
+          holdedId: estimate.id,
+          documentNumber: estimate.number,
+          totalCents: quote.stayTotalCents,
+        },
+      }),
+      db.bookingRequest.update({
+        where: { id: booking.id },
+        data: { stayRate: { ...frozen, estimateId } },
+      }),
+    ]);
     estimateDocumentId = document.id;
     await recordBookingOperation(booking.id, "ESTIMATE_CREATED");
-  } else {
-    await recordBookingOperation(booking.id, "ESTIMATE_REUSED");
-  }
-
-  let existingEstimateIsDraft = false;
-  if (existingEstimate) {
-    const remoteEstimate = await client.getEstimate(estimateId);
-    existingEstimateIsDraft =
+    await client.replaceEstimateLines(estimateId, [priced.stayLine]);
+    await client.approveEstimate(estimateId);
+    await recordBookingOperation(booking.id, "ESTIMATE_APPROVED");
+  } else if (estimateId && existingEstimate) {
+    const remoteEstimate = await client.getEstimate(estimateId, { fresh: true });
+    const existingEstimateIsDraft =
       remoteEstimate?.draft === true || remoteEstimate?.status?.trim().toLowerCase() === "draft";
     const remoteEstimateIsApproved =
       remoteEstimate?.draft === false ||
@@ -643,19 +621,60 @@ async function generateQuote(
     ) {
       throw new QuotingError("incomplete_configuration", "Linked estimate could not be verified");
     }
-  }
-
-  if (!existingEstimate || existingEstimateIsDraft) {
-    await client.replaceEstimateLines(estimateId, [stayLine]);
-
-    // Step 5 — approve, which takes the estimate out of draft, then send. The
-    // customer must receive the final document, not the working copy.
-    await client.approveEstimate(estimateId);
-    await recordBookingOperation(booking.id, "ESTIMATE_APPROVED");
+    const stored = rateForEstimate(
+      booking.stayRate === null ? null : requireStayRate(booking.stayRate),
+      estimateId,
+    );
+    if (existingEstimateIsDraft && stored && stored.source !== "estimate") {
+      // Initial generation may have stopped before replacing the draft's lines.
+      const { quote: priced, stayLine } = await priceStay(
+        booking,
+        { line: stayRateLine(stored), taxIncluded: stored.taxIncluded },
+        client,
+        config,
+      );
+      quote = priced;
+      await client.replaceEstimateLines(estimateId, [stayLine]);
+    } else {
+      const [agreed, deposit] = await Promise.all([
+        readEstimateStay(
+          client,
+          config,
+          estimateId,
+          holdedContactId,
+          booking.customer.negotiatedServiceId,
+          stored,
+        ),
+        client.readService(depositServiceId, { fresh: true }),
+      ]);
+      quote = {
+        units: agreed.match.line.units,
+        unitPriceCents: settlementLineTotal(agreed.match.rate, 1),
+        stayTotalCents: agreed.remote.totalCents,
+        ...calculateConfirmationAmounts(agreed.remote.totalCents, deposit.priceCents),
+      };
+    }
+    await recordBookingOperation(booking.id, "ESTIMATE_REUSED");
+    if (existingEstimateIsDraft) {
+      await client.approveEstimate(estimateId);
+      await recordBookingOperation(booking.id, "ESTIMATE_APPROVED");
+    }
+  } else {
+    throw new StayRateError("stay_rate_required");
   }
 
   if (!estimateDocumentId) {
     throw new QuotingError("unknown_booking", "Estimate document was not persisted");
+  }
+  const verified = await client.getEstimate(estimateId, { fresh: true });
+  if (
+    !verified ||
+    verified.id !== estimateId ||
+    verified.contactId !== holdedContactId ||
+    verified.totalCents !== quote.stayTotalCents ||
+    (verified.draft !== false && verified.status?.trim().toLowerCase() !== "approved")
+  ) {
+    throw new StayRateError("stay_rate_estimate_unverified");
   }
 
   await db.bookingRequest.update({

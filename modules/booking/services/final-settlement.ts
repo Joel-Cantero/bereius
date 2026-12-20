@@ -1,24 +1,37 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { db } from "@/lib/db";
-import { createHoldedClient, type HoldedClient } from "@/lib/holded/client";
+import {
+  createHoldedClient,
+  HoldedError,
+  type HoldedClient,
+  type HoldedDocumentLine,
+} from "@/lib/holded/client";
 import { logger } from "@/lib/logger";
 import { transitionBooking } from "@/modules/booking/services/lifecycle";
 import { recordBookingOperation } from "@/modules/booking/services/operations";
 import {
   BookingPricingError,
   calculatePayableFinalSettlement,
-  countNights,
+  classifySettlementLines,
+  settlementLineTotal,
+  documentLineRate,
+  validFinalUnits,
   VAT_PERCENT,
 } from "@/modules/booking/services/pricing";
-import { prepareAndDeliverEstimate, priceStay } from "@/modules/booking/services/quoting";
-import { resolveIntegration, type HoldedConfig } from "@/modules/booking/services/settings";
+import { prepareAndDeliverEstimate } from "@/modules/booking/services/quoting";
+import {
+  IntegrationSettingsError,
+  resolveIntegration,
+  type HoldedConfig,
+} from "@/modules/booking/services/settings";
 import {
   finalSettlementNotes,
   RECEIVED_ADVANCE_LINE,
   RETURNED_DEPOSIT_LINE,
-  stayDescription,
-  stayPhrase,
+  settlementStayDescription,
 } from "@/modules/booking/wording";
 
 export class FinalSettlementError extends Error {
@@ -28,7 +41,9 @@ export class FinalSettlementError extends Error {
       | "wrong_state"
       | "busy"
       | "missing_terms"
-      | "invalid_headcount"
+      | "invalid_units"
+      | "terms_changed"
+      | "holded_unavailable"
       | "no_balance"
       | "estimate_unverified"
       | "incomplete_configuration"
@@ -38,6 +53,157 @@ export class FinalSettlementError extends Error {
     super(code);
     this.name = "FinalSettlementError";
   }
+}
+
+type SettlementBooking = {
+  id: string;
+  updatedAt: Date;
+  advanceCents: number | null;
+  depositCents: number | null;
+  customer: { holdedContactId: string | null; negotiatedServiceId: string | null };
+  payments: readonly unknown[];
+};
+
+function rateOf(line: HoldedDocumentLine, taxIncluded: boolean) {
+  const rate = documentLineRate(line, taxIncluded);
+  if (!rate) throw new FinalSettlementError("estimate_unverified");
+  return rate;
+}
+
+function tariffLine(
+  service: Awaited<ReturnType<HoldedClient["readService"]>>,
+  id: string,
+  taxIncluded: boolean,
+): HoldedDocumentLine {
+  const gross = service.price ?? service.priceCents / 100;
+  if (!service.accountId || gross <= 0) throw new FinalSettlementError("incomplete_configuration");
+  return {
+    serviceId: id,
+    accountId: service.accountId,
+    units: 1,
+    price: taxIncluded ? gross : (gross * 100) / (100 + VAT_PERCENT),
+    taxes: [`s_iva_${VAT_PERCENT}`],
+  };
+}
+
+async function loadTerms(
+  booking: SettlementBooking,
+  estimateId: string,
+  client: HoldedClient,
+  config: HoldedConfig,
+) {
+  if (
+    !booking.customer.holdedContactId ||
+    booking.advanceCents === null ||
+    booking.advanceCents <= 0 ||
+    booking.depositCents === null ||
+    booking.depositCents < 0 ||
+    booking.payments.length === 0
+  ) {
+    throw new FinalSettlementError("missing_terms");
+  }
+  const remote = await client.readEstimateDetail(estimateId);
+  if (remote.id !== estimateId || remote.contactId !== booking.customer.holdedContactId) {
+    throw new FinalSettlementError("estimate_unverified");
+  }
+  if (!config.advanceServiceId || !config.depositServiceId) {
+    throw new FinalSettlementError("incomplete_configuration");
+  }
+  const { taxIncluded } = remote;
+  const stayIds = new Set([
+    ...Object.values(config.serviceIdsBySku),
+    ...(config.negotiatedServiceId ? [config.negotiatedServiceId] : []),
+    ...(booking.customer.negotiatedServiceId ? [booking.customer.negotiatedServiceId] : []),
+  ]);
+  const entries = remote.items.map((line, index) => {
+    const rate = rateOf(line, taxIncluded);
+    return { line, rate, index, totalCents: settlementLineTotal(rate, line.units) };
+  });
+  if (entries.reduce((sum, entry) => sum + entry.totalCents, 0) !== remote.totalCents) {
+    throw new FinalSettlementError("estimate_unverified");
+  }
+  const { kept, match, replacements } = classifySettlementLines(
+    entries,
+    stayIds,
+    [config.advanceServiceId, config.depositServiceId],
+    [RECEIVED_ADVANCE_LINE.name, RETURNED_DEPOSIT_LINE.name],
+  );
+  const subtotalCents = kept.reduce((sum, entry) => sum + entry.totalCents, 0);
+  const tariffs = match
+    ? []
+    : await Promise.all(
+        Object.entries(config.serviceIdsBySku).map(async ([sku, id]) => {
+          const service = await client.readService(id, { fresh: true });
+          const line = {
+            ...tariffLine(service, id, taxIncluded),
+            name: service.name ?? (sku.startsWith("pc") ? "Pensió completa" : "Dret de cuina"),
+          };
+          return { sku, line, rate: rateOf(line, taxIncluded) };
+        }),
+      );
+  if (!match && tariffs.length === 0) {
+    throw new FinalSettlementError("incomplete_configuration");
+  }
+  const revision = createHash("sha256")
+    .update(
+      JSON.stringify([
+        remote,
+        tariffs,
+        booking.updatedAt,
+        booking.advanceCents,
+        booking.depositCents,
+      ]),
+    )
+    .digest("hex");
+  return { remote, kept, subtotalCents, match, replacements, tariffs, revision };
+}
+
+export async function getFinalSettlementTerms(booking: SettlementBooking, estimateId: string) {
+  try {
+    const { config, secret } = await resolveIntegration("HOLDED");
+    const client = createHoldedClient(secret, undefined, "booking.final-settlement");
+    const terms = await loadTerms(booking, estimateId, client, config);
+    return {
+      status: "ready" as const,
+      revision: terms.revision,
+      estimateNumber: terms.remote.number,
+      subtotalCents: terms.subtotalCents,
+      match: terms.match
+        ? {
+            index: terms.match.index,
+            name: terms.match.line.name,
+            units: terms.match.line.units,
+            totalCents: terms.match.totalCents,
+            rate: terms.match.rate,
+          }
+        : null,
+      replacements: terms.replacements.map(({ index, line, totalCents }) => ({
+        index,
+        name: line.name,
+        units: validFinalUnits(line.units) ? line.units : null,
+        totalCents,
+      })),
+      tariffs: terms.tariffs.map(({ sku, rate }) => ({ sku, rate })),
+    };
+  } catch (error) {
+    const code = settlementReadError(error).code;
+    logger.warn({ event: "booking_final_terms_failed", bookingRequestId: booking.id, code });
+    return { status: "error" as const, reason: `final_${code}` as const };
+  }
+}
+
+function settlementReadError(error: unknown): FinalSettlementError {
+  if (error instanceof FinalSettlementError) return error;
+  if (error instanceof IntegrationSettingsError)
+    return new FinalSettlementError("incomplete_configuration");
+  if (error instanceof HoldedError) {
+    return new FinalSettlementError(
+      error.code === "not_found" || error.code === "malformed_response"
+        ? "estimate_unverified"
+        : "holded_unavailable",
+    );
+  }
+  throw error;
 }
 
 /**
@@ -74,7 +240,7 @@ export async function startStayReview(command: {
 function settlementError(error: unknown): FinalSettlementError {
   if (error instanceof BookingPricingError) {
     if (error.code === "no_balance") return new FinalSettlementError("no_balance");
-    if (error.code === "invalid_headcount") return new FinalSettlementError("invalid_headcount");
+    if (error.code === "invalid_units") return new FinalSettlementError("invalid_units");
     return new FinalSettlementError("missing_terms");
   }
   throw error;
@@ -89,49 +255,61 @@ export async function sendFinalContract(
   command: {
     bookingRequestId: string;
     actorUserId: string;
-    finalHeadcount: number;
+    units: number;
     creditDeposit: boolean;
-    /** Only used when the booking predates stored quote terms (e.g. imported). */
-    agreedUnitPriceCents?: number;
+    revision: string;
+    tariffSku?: string;
+    replacementIndex?: number;
   },
   overrides: { client?: HoldedClient; config?: HoldedConfig } = {},
 ): Promise<void> {
   const { bookingRequestId } = command;
-  const prepared = await db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT "id" FROM "BookingRequest" WHERE "id" = ${bookingRequestId} FOR UPDATE`;
-    const booking = await tx.bookingRequest.findUnique({
-      where: { id: bookingRequestId },
-      include: {
-        customer: true,
-        payments: { select: { id: true } },
-        documents: { where: { type: "ESTIMATE" }, include: { delivery: true } },
-      },
-    });
-    if (!booking) throw new FinalSettlementError("unknown_booking");
-    if (booking.state !== "REVIEWING_STAY") throw new FinalSettlementError("wrong_state");
-    const estimate = booking.documents[0];
-    const unitPriceCents = booking.unitPriceCents ?? command.agreedUnitPriceCents ?? null;
-    // The agreed terms and the advance payment are the only valid basis; the
-    // current catalogue price is never a fallback.
-    if (
-      !estimate ||
-      !booking.customer.holdedContactId ||
-      unitPriceCents === null ||
-      booking.advanceCents === null ||
-      booking.depositCents === null ||
-      booking.payments.length === 0
-    ) {
-      throw new FinalSettlementError("missing_terms");
-    }
-    if (estimate.delivery?.status === "IN_FLIGHT") throw new FinalSettlementError("busy");
+  const booking = await db.bookingRequest.findUnique({
+    where: { id: bookingRequestId },
+    include: {
+      customer: true,
+      payments: { select: { id: true }, take: 1 },
+      documents: { where: { type: "ESTIMATE" }, include: { delivery: true } },
+    },
+  });
+  if (!booking) throw new FinalSettlementError("unknown_booking");
+  if (booking.state !== "REVIEWING_STAY") throw new FinalSettlementError("wrong_state");
+  const estimate = booking.documents[0];
+  if (!estimate || booking.advanceCents === null || booking.depositCents === null) {
+    throw new FinalSettlementError("missing_terms");
+  }
+  if (estimate.delivery?.status === "IN_FLIGHT") throw new FinalSettlementError("busy");
 
-    let settlement;
+  const { config, client, terms } = await (async () => {
     try {
-      settlement = calculatePayableFinalSettlement({
-        startDate: booking.startDate,
-        endDate: booking.endDate,
-        actualHeadcount: command.finalHeadcount,
-        agreedUnitPriceCents: unitPriceCents,
+      const { config, secret } = overrides.config
+        ? { config: overrides.config, secret: "" }
+        : await resolveIntegration("HOLDED");
+      const client =
+        overrides.client ?? createHoldedClient(secret, undefined, "booking.final-settlement");
+      return { config, client, terms: await loadTerms(booking, estimate.holdedId, client, config) };
+    } catch (error) {
+      throw settlementReadError(error);
+    }
+  })();
+  if (terms.revision !== command.revision) throw new FinalSettlementError("terms_changed");
+  const tariff = terms.tariffs.find(({ sku }) => sku === command.tariffSku);
+  const replaced =
+    terms.match ?? terms.replacements.find(({ index }) => index === command.replacementIndex);
+  const selected = terms.match ?? tariff;
+  if (
+    !selected ||
+    (terms.match && (command.tariffSku || command.replacementIndex !== undefined)) ||
+    (!replaced && terms.replacements.length > 0)
+  ) {
+    throw new FinalSettlementError("missing_terms");
+  }
+  const settlement = (() => {
+    try {
+      return calculatePayableFinalSettlement({
+        units: command.units,
+        rate: selected.rate,
+        otherLinesCents: terms.subtotalCents - (replaced?.totalCents ?? 0),
         paidAdvanceCents: booking.advanceCents,
         paidDepositCents: booking.depositCents,
         creditDeposit: command.creditDeposit,
@@ -139,12 +317,82 @@ export async function sendFinalContract(
     } catch (error) {
       throw settlementError(error);
     }
+  })();
+  const { advanceServiceId, depositServiceId } = config;
+  if (!advanceServiceId || !depositServiceId) {
+    throw new FinalSettlementError("incomplete_configuration");
+  }
+  const { taxIncluded } = terms.remote;
+  const [advanceService, depositService] = await Promise.all([
+    client.readService(advanceServiceId, { fresh: true }),
+    settlement.creditedDepositCents > 0
+      ? client.readService(depositServiceId, { fresh: true })
+      : null,
+  ]).catch((error: unknown) => {
+    throw settlementReadError(error);
+  });
+  if (!advanceService.accountId || (depositService && !depositService.accountId)) {
+    throw new FinalSettlementError("incomplete_configuration");
+  }
+  const description = settlementStayDescription(booking.startDate, booking.endDate, command.units);
+  const stayLine = { ...selected.line, units: command.units, description };
+  const items = terms.kept.map((entry) =>
+    entry.index === replaced?.index ? stayLine : entry.line,
+  );
+  if (!replaced) items.push(stayLine);
+  items.push({
+    ...RECEIVED_ADVANCE_LINE,
+    serviceId: advanceServiceId,
+    accountId: advanceService.accountId,
+    units: 1,
+    price: taxIncluded
+      ? -settlement.paidAdvanceCents / 100
+      : -settlement.paidAdvanceCents / (100 + VAT_PERCENT),
+    taxes: [`s_iva_${VAT_PERCENT}`],
+  });
+  if (depositService?.accountId) {
+    items.push({
+      ...RETURNED_DEPOSIT_LINE,
+      serviceId: depositServiceId,
+      accountId: depositService.accountId,
+      units: 1,
+      price: -settlement.creditedDepositCents / 100,
+      taxes: ["s_iva_nosujeto"],
+    });
+  }
+  if (
+    items.reduce(
+      (sum, line) => sum + settlementLineTotal(rateOf(line, taxIncluded), line.units),
+      0,
+    ) !== settlement.balanceCents
+  ) {
+    throw new FinalSettlementError("estimate_unverified");
+  }
 
+  await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "BookingRequest" WHERE "id" = ${bookingRequestId} FOR UPDATE`;
+    const current = await tx.bookingRequest.findUnique({
+      where: { id: bookingRequestId },
+      select: {
+        state: true,
+        updatedAt: true,
+        documents: { where: { type: "ESTIMATE" }, include: { delivery: true } },
+      },
+    });
+    const currentEstimate = current?.documents[0];
+    if (
+      current?.state !== "REVIEWING_STAY" ||
+      current.updatedAt.getTime() !== booking.updatedAt.getTime() ||
+      currentEstimate?.id !== estimate.id ||
+      currentEstimate.holdedId !== estimate.holdedId
+    ) {
+      throw new FinalSettlementError("terms_changed");
+    }
+    if (currentEstimate.delivery?.status === "IN_FLIGHT") throw new FinalSettlementError("busy");
     await tx.bookingRequest.update({
       where: { id: bookingRequestId },
       data: {
-        unitPriceCents,
-        finalHeadcount: command.finalHeadcount,
+        finalUnits: command.units,
         depositCredited: command.creditDeposit,
         finalStayTotalCents: settlement.stayTotalCents,
         finalBalanceCents: settlement.balanceCents,
@@ -156,9 +404,11 @@ export async function sendFinalContract(
         actorUserId: command.actorUserId,
         type: "STAY_REVIEWED",
         details: {
-          headcount: { before: booking.headcount, after: command.finalHeadcount },
+          units: { before: replaced?.line.units ?? null, after: command.units },
           depositCredited: command.creditDeposit,
-          unitPriceCents,
+          unitPrice: selected.rate.price,
+          taxIncluded,
+          tariffSku: tariff?.sku ?? null,
           stayTotalCents: settlement.stayTotalCents,
           balanceCents: settlement.balanceCents,
         },
@@ -170,82 +420,28 @@ export async function sendFinalContract(
       where: { holdedDocumentId: estimate.id },
       data: { status: "PREPARED", attemptedAt: null, acceptedAt: null, lastFailureCode: null },
     });
-    return { booking, estimate, settlement, unitPriceCents };
   });
 
-  const { booking, estimate, settlement, unitPriceCents } = prepared;
-  const resolved = overrides.config
-    ? { config: overrides.config, secret: "" }
-    : await resolveIntegration("HOLDED");
-  const config = resolved.config;
-  const client =
-    overrides.client ?? createHoldedClient(resolved.secret, undefined, "booking.final-settlement");
-
-  const remote = await client.getEstimate(estimate.holdedId, { fresh: true });
-  if (!remote || remote.contactId !== booking.customer.holdedContactId) {
-    throw new FinalSettlementError("estimate_unverified");
-  }
-  if (!config.advanceServiceId || !config.depositServiceId) {
-    throw new FinalSettlementError("incomplete_configuration");
-  }
-  const [{ stayLine }, advanceService, depositService] = await Promise.all([
-    priceStay(booking, client, config),
-    client.readService(config.advanceServiceId, { fresh: true }),
-    client.readService(config.depositServiceId, { fresh: true }),
-  ]);
-  if (!advanceService.accountId || !depositService.accountId) {
-    throw new FinalSettlementError("incomplete_configuration");
-  }
-
-  const nights = countNights(booking.startDate, booking.endDate);
-  const items = [
-    {
-      ...stayLine,
-      units: settlement.units,
-      price: unitPriceCents / 100,
-      description: stayPhrase(booking.startDate, booking.endDate, command.finalHeadcount, nights),
-    },
-    {
-      ...RECEIVED_ADVANCE_LINE,
-      serviceId: config.advanceServiceId,
-      accountId: advanceService.accountId,
-      units: 1,
-      price: -settlement.paidAdvanceCents / 100,
-      taxes: [`s_iva_${VAT_PERCENT}`],
-    },
-    ...(settlement.creditedDepositCents > 0
-      ? [
-          {
-            ...RETURNED_DEPOSIT_LINE,
-            serviceId: config.depositServiceId,
-            accountId: depositService.accountId,
-            units: 1,
-            price: -settlement.creditedDepositCents / 100,
-            taxes: ["s_iva_nosujeto"],
-          },
-        ]
-      : []),
-  ];
   await client.updateEstimate(estimate.holdedId, {
-    description: stayDescription(
-      booking.startDate,
-      booking.endDate,
-      command.finalHeadcount,
-      booking.boardType === "FULL_BOARD" ? "PC" : "DC",
-    ),
+    description,
     notes: finalSettlementNotes({
       startDate: booking.startDate,
       endDate: booking.endDate,
-      headcount: command.finalHeadcount,
-      nights,
+      units: command.units,
       advanceCents: settlement.paidAdvanceCents,
       creditedDepositCents: settlement.creditedDepositCents,
       balanceCents: settlement.balanceCents,
     }),
     items,
+    taxIncluded,
   });
   const updated = await client.getEstimate(estimate.holdedId, { fresh: true });
-  if (!updated || updated.totalCents !== settlement.balanceCents) {
+  if (
+    !updated ||
+    updated.id !== estimate.holdedId ||
+    updated.contactId !== booking.customer.holdedContactId ||
+    updated.totalCents !== settlement.balanceCents
+  ) {
     throw new FinalSettlementError("estimate_unverified");
   }
   if (updated.draft === true || updated.status?.trim().toLowerCase() === "draft") {

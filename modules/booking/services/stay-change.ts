@@ -23,10 +23,15 @@ import {
   prepareAndDeliverEstimate,
   priceStay,
   QuoteDeliveryPreparationError,
-  QuotingError,
   quoteJobKey,
 } from "@/modules/booking/services/quoting";
 import { resolveIntegration, type HoldedConfig } from "@/modules/booking/services/settings";
+import {
+  readEstimateStay,
+  requireStayRate,
+  StayRateError,
+} from "@/modules/booking/services/stay-rate";
+import { rateForEstimate, stayRateLine } from "@/modules/booking/stay-rate";
 import { quoteNotes } from "@/modules/booking/wording";
 import { GOOGLE_CALENDAR_BOOKING_UPDATE_JOB_KIND } from "@/modules/calendar/constants";
 import {
@@ -388,16 +393,35 @@ async function updateEstimateForStay(
   const client =
     overrides.client ?? createHoldedClient(resolved.secret, undefined, "booking.quoting");
 
-  const remote = await client.getEstimate(estimate.holdedId, { fresh: true });
-  if (
-    !remote ||
-    !booking.customer.holdedContactId ||
-    remote.contactId !== booking.customer.holdedContactId
-  ) {
-    throw new QuotingError("incomplete_configuration", "Linked estimate could not be verified");
+  if (!booking.customer.holdedContactId) {
+    throw new StayRateError("stay_rate_estimate_unverified");
   }
+  const frozen = rateForEstimate(
+    booking.stayRate === null ? null : requireStayRate(booking.stayRate),
+    estimate.holdedId,
+  );
+  const { remote, kept, match } = await readEstimateStay(
+    client,
+    config,
+    estimate.holdedId,
+    booking.customer.holdedContactId,
+    booking.customer.negotiatedServiceId,
+    frozen,
+  );
+  if (frozen && frozen.taxIncluded !== remote.taxIncluded) {
+    throw new StayRateError("stay_rate_estimate_unverified");
+  }
+  const { quote, stayLine, description } = await priceStay(
+    booking,
+    {
+      line: frozen ? stayRateLine(frozen) : match.line,
+      taxIncluded: remote.taxIncluded,
+      otherLinesCents: kept.reduce((sum, entry) => sum + (entry === match ? 0 : entry.total), 0),
+    },
+    client,
+    config,
+  );
 
-  const { quote, stayLine, description } = await priceStay(booking, client, config);
   const keepAdvance =
     ADVANCE_SETTLED_STATES.includes(booking.state) &&
     booking.advanceCents !== null &&
@@ -414,9 +438,22 @@ async function updateEstimateForStay(
     amountToConfirmCents: advanceCents + depositCents,
   });
 
-  await client.updateEstimate(estimate.holdedId, { description, notes, items: [stayLine] });
+  await client.updateEstimate(estimate.holdedId, {
+    description,
+    notes,
+    taxIncluded: remote.taxIncluded,
+    items: kept.map((entry) => (entry === match ? stayLine : entry.line)),
+  });
   const updated = await client.getEstimate(estimate.holdedId, { fresh: true });
-  if (updated?.draft === true || updated?.status?.trim().toLowerCase() === "draft") {
+  if (
+    !updated ||
+    updated.id !== estimate.holdedId ||
+    updated.contactId !== remote.contactId ||
+    updated.totalCents !== quote.stayTotalCents
+  ) {
+    throw new StayRateError("stay_rate_estimate_unverified");
+  }
+  if (updated.draft === true || updated.status?.trim().toLowerCase() === "draft") {
     await client.approveEstimate(estimate.holdedId);
     await recordBookingOperation(bookingRequestId, "ESTIMATE_APPROVED");
   }

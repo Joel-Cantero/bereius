@@ -28,6 +28,7 @@ import {
   updateBookingStay,
   type StaySyncResult,
 } from "@/modules/booking/services/stay-change";
+import { confirmStayRate, StayRateError } from "@/modules/booking/services/stay-rate";
 import { GoogleCalendarError } from "@/modules/calendar/services/google-calendar";
 
 export type DecisionActionState =
@@ -48,11 +49,14 @@ export type DecisionActionState =
         | "calendar_sync"
         | "stay_busy"
         | "stay_calendar_failed"
+        | StayRateError["code"]
         | "delete_has_money"
         | "delete_busy"
         | "final_busy"
         | "final_missing_terms"
-        | "final_invalid_headcount"
+        | "final_invalid_units"
+        | "final_terms_changed"
+        | "final_holded_unavailable"
         | "final_no_balance"
         | "final_estimate_unverified"
         | "final_incomplete_configuration"
@@ -115,6 +119,7 @@ const staySchema = z
   .refine(({ startDate, endDate }) => endDate > startDate, { path: ["endDate"] });
 
 function toErrorState(error: unknown): Extract<DecisionActionState, { status: "error" }> {
+  if (error instanceof StayRateError) return { status: "error", reason: error.code };
   if (error instanceof AuthorizationError) {
     return { status: "error", reason: error.code };
   }
@@ -154,6 +159,32 @@ function toErrorState(error: unknown): Extract<DecisionActionState, { status: "e
     return { status: "error", reason: "invalid" };
   }
   return { status: "error", reason: "unknown" };
+}
+
+export async function confirmStayRateAction(
+  _previous: DecisionActionState,
+  formData: FormData,
+): Promise<DecisionActionState> {
+  try {
+    const actor = await requireBookingActor();
+    const { bookingRequestId, revision } = z
+      .object({
+        bookingRequestId: z.string().trim().min(1).max(120),
+        revision: z.string().regex(/^[a-f0-9]{64}$/u),
+      })
+      .parse({
+        bookingRequestId: formData.get("bookingRequestId"),
+        revision: formData.get("revision"),
+      });
+    await confirmStayRate(bookingRequestId, revision, actor.userId);
+    return { status: "done" };
+  } catch (error) {
+    const state = toErrorState(error);
+    logger.warn({ event: "booking_stay_rate_confirmation_failed", reason: state.reason });
+    return state;
+  } finally {
+    refresh();
+  }
 }
 
 function refresh() {

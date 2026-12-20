@@ -111,17 +111,20 @@ export function quoteNotes(input: {
 }
 
 /** Notes of the final contract: the stay as it happened and what is left to pay. */
+export function settlementStayDescription(startDate: Date, endDate: Date, units: number): string {
+  return `${shortDate(startDate)} - ${shortDate(endDate)} - ${units} ${units === 1 ? "estada" : "estades"}`;
+}
+
 export function finalSettlementNotes(input: {
   startDate: Date;
   endDate: Date;
-  headcount: number;
-  nights: number;
+  units: number;
   advanceCents: number;
   creditedDepositCents: number;
   balanceCents: number;
 }): string {
   return (
-    `${stayPhrase(input.startDate, input.endDate, input.headcount, input.nights)} ` +
+    `${settlementStayDescription(input.startDate, input.endDate, input.units)}. ` +
     `Bestreta rebuda: ${euros(input.advanceCents)}. ` +
     (input.creditedDepositCents > 0
       ? `Dipòsit retornat: ${euros(input.creditedDepositCents)}. `

@@ -22,6 +22,7 @@ export class BookingPricingError extends Error {
     readonly code:
       | "invalid_stay"
       | "invalid_headcount"
+      | "invalid_units"
       | "invalid_unit_price"
       | "invalid_total"
       | "invalid_deposit"
@@ -86,12 +87,11 @@ export function resolveServiceSku(boardType: BoardType, headcount: number): stri
 }
 
 export interface StayQuoteInput {
-  boardType: BoardType;
   headcount: number;
   startDate: Date;
   endDate: Date;
-  /** Gross price per person and night, read from the Holded service. */
-  unitPriceCents: number;
+  rate: SettlementRate;
+  otherLinesCents?: number;
   /** Refundable deposit price, read from its configured Holded service. */
   depositCents: number;
 }
@@ -101,7 +101,6 @@ export interface StayQuote {
   billableHeadcount: number;
   /** Person-nights actually billed. */
   units: number;
-  serviceSku: string;
   unitPriceCents: number;
   stayTotalCents: number;
   advanceCents: number;
@@ -147,42 +146,120 @@ export function calculateConfirmationAmounts(
  * than leaving a repeating decimal for the accounting system to interpret.
  */
 export function quoteStay(input: StayQuoteInput): StayQuote {
-  if (!Number.isInteger(input.unitPriceCents) || input.unitPriceCents < 0) {
-    throw new BookingPricingError(
-      "invalid_unit_price",
-      "Unit price must be a whole number of cents",
-    );
+  if (!Number.isFinite(input.rate.price) || input.rate.price <= 0) {
+    throw new BookingPricingError("invalid_unit_price", "A positive unit price is required");
   }
 
   const nights = countNights(input.startDate, input.endDate);
   const billable = billableHeadcount(input.headcount);
   const units = nights * billable;
-  const stayTotalCents = input.unitPriceCents * units;
+  const stayTotalCents = settlementLineTotal(input.rate, units) + (input.otherLinesCents ?? 0);
   const confirmation = calculateConfirmationAmounts(stayTotalCents, input.depositCents);
 
   return {
     nights,
     billableHeadcount: billable,
     units,
-    serviceSku: resolveServiceSku(input.boardType, input.headcount),
-    unitPriceCents: input.unitPriceCents,
+    unitPriceCents: settlementLineTotal(input.rate, 1),
     stayTotalCents,
     ...confirmation,
   };
 }
 
+export const MAX_FINAL_UNITS = 1_000_000;
+
+export function validFinalUnits(units: number): boolean {
+  return Number.isSafeInteger(units) && units > 0 && units <= MAX_FINAL_UNITS;
+}
+
+export function classifySettlementLines<
+  T extends { line: { serviceId?: string; name?: string; price: number; units: number } },
+>(
+  entries: T[],
+  stayServiceIds: ReadonlySet<string>,
+  deductionServiceIds: readonly string[],
+  deductionNames: readonly string[],
+  stayNames: readonly string[] = [],
+) {
+  const kept = entries.filter(
+    ({ line }) =>
+      !(
+        line.price < 0 &&
+        (deductionNames.includes(line.name?.trim() ?? "") ||
+          (line.serviceId !== undefined && deductionServiceIds.includes(line.serviceId)))
+      ),
+  );
+  const candidates = kept.filter(
+    ({ line }) =>
+      line.price > 0 &&
+      (line.serviceId === undefined || !deductionServiceIds.includes(line.serviceId)),
+  );
+  const matches = candidates.filter(
+    ({ line }) =>
+      (line.serviceId !== undefined && stayServiceIds.has(line.serviceId)) ||
+      stayNames.includes(line.name?.trim() ?? "") ||
+      /^(?:pensió completa|pens[ií][oó]n completa|dret de cuina|derecho de cocina|full board|self.catering)\b/iu.test(
+        line.name?.trim() ?? "",
+      ),
+  );
+  return {
+    kept,
+    match: matches.length === 1 && validFinalUnits(matches[0].line.units) ? matches[0] : null,
+    replacements: matches.length > 0 ? matches : candidates,
+  };
+}
+
+export interface SettlementRate {
+  price: number;
+  vatPercent: number;
+  discount: number;
+  taxIncluded: boolean;
+}
+
+export function documentLineRate(
+  line: { price: number; taxes?: string[]; discount?: number },
+  taxIncluded: boolean,
+): SettlementRate | null {
+  const taxes = line.taxes ?? [];
+  const vat = taxes[0]?.match(/^s_iva_(\d{1,2})$/u);
+  const discount = line.discount ?? 0;
+  if (
+    taxes.length > 1 ||
+    (taxes.length === 1 && !vat && taxes[0] !== "s_iva_nosujeto") ||
+    discount < 0 ||
+    discount > 100
+  )
+    return null;
+  return { price: line.price, vatPercent: vat ? Number(vat[1]) : 0, discount, taxIncluded };
+}
+
+function roundCents(amount: number): number {
+  const scaled = Math.abs(amount) * 100;
+  return Math.sign(amount) * Math.round(scaled + Number.EPSILON * scaled);
+}
+
+/** Holded keeps more precision than the PDF displays. Round the line base and VAT, not the unit. */
+export function settlementLineTotal(rate: SettlementRate, units: number): number {
+  const amount = units * rate.price * (1 - rate.discount / 100);
+  if (rate.taxIncluded) return roundCents(amount);
+  const netCents = roundCents(amount);
+  return netCents + roundCents((netCents * rate.vatPercent) / 10_000);
+}
+
 export interface FinalSettlementInput {
-  startDate: Date;
-  endDate: Date;
-  actualHeadcount: number;
-  agreedUnitPriceCents: number;
+  units: number;
+  rate: SettlementRate;
+  otherLinesCents: number;
   paidAdvanceCents: number;
   paidDepositCents: number;
   creditDeposit: boolean;
 }
 
 export function calculateFinalSettlement(input: FinalSettlementInput) {
-  if (!Number.isSafeInteger(input.agreedUnitPriceCents) || input.agreedUnitPriceCents <= 0) {
+  if (!validFinalUnits(input.units)) {
+    throw new BookingPricingError("invalid_units", "Stay units must be a positive whole number");
+  }
+  if (!Number.isFinite(input.rate.price) || input.rate.price <= 0) {
     throw new BookingPricingError(
       "invalid_unit_price",
       "A verified original unit price is required",
@@ -198,9 +275,8 @@ export function calculateFinalSettlement(input: FinalSettlementInput) {
     );
   }
 
-  const nights = countNights(input.startDate, input.endDate);
-  const units = nights * billableHeadcount(input.actualHeadcount);
-  const stayTotalCents = units * input.agreedUnitPriceCents;
+  const { units } = input;
+  const stayTotalCents = settlementLineTotal(input.rate, units) + input.otherLinesCents;
   const creditedDepositCents = input.creditDeposit ? input.paidDepositCents : 0;
   const balanceCents = stayTotalCents - input.paidAdvanceCents - creditedDepositCents;
   if (!Number.isSafeInteger(stayTotalCents) || !Number.isSafeInteger(balanceCents)) {

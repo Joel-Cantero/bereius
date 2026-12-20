@@ -11,6 +11,7 @@ import {
 import { bookingClosedMail, sendBookingMail } from "@/modules/booking/services/mail";
 import type { OutboxJob } from "@/modules/booking/services/outbox";
 import { claimApprovalQuote } from "@/modules/booking/services/quoting";
+import { requireStayRate } from "@/modules/booking/services/stay-rate";
 import {
   cancelGoogleCalendarBooking,
   enqueueGoogleCalendarBookingSync,
@@ -39,6 +40,11 @@ export async function approveBooking(command: ApprovalCommand): Promise<OutboxJo
   const sendQuote = command.sendQuote ?? true;
 
   const job = await db.$transaction(async (transaction) => {
+    const booking = await transaction.bookingRequest.findUnique({
+      where: { id: command.bookingRequestId },
+      select: { stayRate: true, state: true },
+    });
+    if (booking?.state === "IN_REVIEW") requireStayRate(booking.stayRate);
     await transitionBooking(
       {
         bookingRequestId: command.bookingRequestId,
