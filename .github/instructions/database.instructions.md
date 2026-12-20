@@ -13,6 +13,7 @@ applyTo: "prisma/**,prisma.config.ts,lib/db.ts,modules/**/service.ts,modules/**/
 - Use transactions for state transitions that must remain atomic. Preserve existing advisory locks and concurrency controls when changing signup, token, session, deletion, or export workflows.
 - Treat retries, idempotency, token supersession, compensation, retention, and deletion as domain behavior defined by the applicable feature specification; do not infer safer-looking cleanup behavior.
 - Change the schema in `prisma/schema.prisma`, then create a new migration with `pnpm db:migrate`. Never edit, reorder, or delete a migration that may have been applied.
+- Every schema change also needs a matching SQL file in the root `migrations/` folder: Amplify production applies only that folder, never `prisma/migrations/`. Use `public.`-qualified names, omit `BEGIN`/`COMMIT` (each file runs in one transaction), and give new tables the same RLS, `REVOKE`, `GRANT` and `server_only` policy as the baseline.
 - Migrations are forward-only. Recover with a corrective migration; reverting application code does not revert schema or data.
 - Keep migrations compatible with rolling from the currently deployed schema where practical. For destructive or incompatible changes, require the backup/restore and deployment plan described in the constitution.
 - Use `pnpm db:deploy` only to apply existing migrations, including CI and production flows.
