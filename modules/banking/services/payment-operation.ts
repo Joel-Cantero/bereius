@@ -130,7 +130,7 @@ export async function beginBankPayment(command: {
         }),
         tx.bankMovement.findUnique({
           where: { id: command.movementId },
-          include: { payment: true, paymentOperation: true },
+          include: { payment: true, paymentOperation: true, finalPaymentOperation: true },
         }),
       ]);
       if (!booking || !movement) throw new ReconciliationError("not_found");
@@ -148,7 +148,7 @@ export async function beginBankPayment(command: {
       if (quoteJob && ["PENDING", "CLAIMED"].includes(quoteJob.status)) {
         throw new ReconciliationError("state_changed");
       }
-      if (movement.payment || movement.paymentOperation)
+      if (movement.payment || movement.paymentOperation || movement.finalPaymentOperation)
         throw new ReconciliationError("movement_already_used");
       const estimates = booking.documents.filter((doc) => doc.type === "ESTIMATE");
       const estimate = estimates[0];

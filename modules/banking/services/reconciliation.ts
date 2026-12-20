@@ -61,6 +61,7 @@ export async function reconcileBankMovements(
             },
           },
           paymentOperation: { select: { id: true } },
+          finalPaymentOperation: { select: { id: true } },
           proposals: {
             select: {
               id: true,
@@ -117,7 +118,7 @@ export async function reconcileBankMovements(
           });
         }
       }
-      if (movement.payment || movement.paymentOperation) continue;
+      if (movement.payment || movement.paymentOperation || movement.finalPaymentOperation) continue;
       for (const booking of candidateBookings) {
         if (
           !existingByBooking.has(booking.id) &&
@@ -206,6 +207,7 @@ export async function dismissBookingPaymentCandidate(command: {
           bookingDate: true,
           payment: { select: { id: true } },
           paymentOperation: { select: { id: true } },
+          finalPaymentOperation: { select: { id: true } },
         },
       }),
     ]);
@@ -213,6 +215,7 @@ export async function dismissBookingPaymentCandidate(command: {
     if (
       booking.bankPaymentOperation ||
       movement.paymentOperation ||
+      movement.finalPaymentOperation ||
       movement.payment ||
       !isBookingPaymentCandidate(movement, booking)
     )

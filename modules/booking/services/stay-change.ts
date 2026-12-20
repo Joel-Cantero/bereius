@@ -36,19 +36,26 @@ import {
 
 export const STAY_CHANGE_JOB_KIND = "booking.stay-change";
 
-/** A stay can change until the booking is settled, rejected or cancelled. */
+/**
+ * A stay can change until its post-stay review starts; from then on the final
+ * contract carries the settlement lines a stay edit would overwrite.
+ */
 export const STAY_EDITABLE_STATES: readonly BookingState[] = [
   "IN_REVIEW",
   "AWAITING_PAYMENT",
   "CONFIRMED",
-  "INVOICED",
 ];
 
 /** Bookings that hold the house and therefore conflict with a changed stay. */
-const OCCUPYING_STATES: readonly BookingState[] = ["AWAITING_PAYMENT", "CONFIRMED", "INVOICED"];
+const OCCUPYING_STATES: readonly BookingState[] = [
+  "AWAITING_PAYMENT",
+  "CONFIRMED",
+  "REVIEWING_STAY",
+  "AWAITING_FINAL_PAYMENT",
+];
 
 /** Once the advance is paid it stays as charged; the difference is settled at the end. */
-const ADVANCE_SETTLED_STATES: readonly BookingState[] = ["CONFIRMED", "INVOICED"];
+const ADVANCE_SETTLED_STATES: readonly BookingState[] = ["CONFIRMED"];
 
 export function stayChangeJobKey(bookingRequestId: string, changeId: string): string {
   return `${STAY_CHANGE_JOB_KIND}:${bookingRequestId}:${changeId}`;

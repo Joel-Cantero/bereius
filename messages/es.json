@@ -903,6 +903,30 @@
     }
   },
   "BankMovements": {
+    "finalPayment": {
+      "progressTitle": "Conciliando el resto del pago",
+      "progressDescription": "Convirtiendo el presupuesto en factura final, registrando el cobro, conciliando el movimiento y enviando la factura. No cierres esta página.",
+      "resume": "Continúa el pago final",
+      "stage": "Último paso completado: {stage}",
+      "statuses": {
+        "PENDING": "Pago final no completado; reserva pendiente. Continúalo para terminarlo ahora.",
+        "IN_FLIGHT": "Un paso de Holded se interrumpió; reserva pendiente de completar.",
+        "FAILED": "No se ha podido completar un paso. Inténtalo de nuevo; si persiste, requiere revisión.",
+        "UNKNOWN": "Resultado desconocido. Revisa Holded antes de continuar; no se repetirá solo.",
+        "BLOCKED": "Pago final bloqueado. Requiere revisión; reserva pendiente de completar.",
+        "COMPLETED": "Factura final emitida, pago conciliado y envío aceptado. Reserva completada."
+      },
+      "stages": {
+        "PREPARED": "preparación",
+        "CONVERTED": "factura final creada desde el presupuesto",
+        "CONFIGURED": "factura verificada",
+        "APPROVED": "factura aprobada",
+        "PAID": "cobro registrado",
+        "RECONCILED": "conciliación solicitada",
+        "SENT": "envío aceptado",
+        "COMPLETED": "reserva completada"
+      }
+    },
     "payment": {
       "open": "Ver reservas candidatas",
       "title": "Conciliar pago de reserva",
@@ -1111,6 +1135,9 @@
     "operations": {
       "stayDetail": "{start} – {end}, {headcount, plural, one {# persona} other {# personas}}",
       "stayChange": "{before} → {after}",
+      "stayReview": "{before} → {after, plural, one {# persona} other {# personas}} · {deposit} · resto {balance}",
+      "depositCredited": "depósito descontado",
+      "depositKept": "depósito retenido",
       "empty": "Todavía no hay historial registrado.",
       "reasons": {
         "unauthorized": "Holded ha rechazado las credenciales de la integración.",
@@ -1145,6 +1172,7 @@
         "QUOTE_FAILED": "Procesamiento del presupuesto interrumpido por un error",
         "CUSTOMER_CHANGED": "Cliente de la solicitud cambiado",
         "STAY_CHANGED": "Datos de la estancia modificados",
+        "STAY_REVIEWED": "Estancia revisada",
         "ESTIMATE_UPDATED": "Presupuesto actualizado en Holded"
       }
     },
@@ -1205,6 +1233,9 @@
         "calendar": "Calendario",
         "confirmationMail": "Correo de confirmación",
         "invoice": "Factura de reserva",
+        "finalContract": "Presupuesto final",
+        "finalPayment": "Resto del pago",
+        "finalInvoice": "Factura final",
         "done": "Hecho",
         "pending": "Pendiente",
         "needsAttention": "Revisar"
@@ -1220,7 +1251,8 @@
           "IN_REVIEW": "Revisa las fechas, el número de personas y los datos del cliente. Si la solicitud encaja, apruébala para preparar y enviar el presupuesto; si no, recházala.",
           "AWAITING_PAYMENT": "El presupuesto está preparado y falta el anticipo para confirmar la reserva. Cuando llegue el ingreso, vincúlalo con la reserva para conciliarlo con la factura y confirmar las fechas.",
           "CONFIRMED": "La reserva ya está confirmada. Comprueba en el seguimiento que las fechas estén reservadas en el calendario y que figure el envío del correo de confirmación.",
-          "INVOICED": "La reserva ya está facturada. Consulta los documentos para comprobar qué se ha emitido y si consta el envío: facturar no significa que el cliente haya recibido el correo.",
+          "REVIEWING_STAY": "La estancia se ha realizado y se revisa su liquidación. Indica las personas finales y si la casa estaba limpia: el presupuesto se actualizará restando el anticipo y, si procede, el depósito, y se enviará de nuevo al cliente.",
+          "AWAITING_FINAL_PAYMENT": "El presupuesto final se ha enviado y falta el resto del pago. Cuando llegue el ingreso, vincúlalo con la reserva: se conciliará, se emitirá la factura final y se enviará al cliente.",
           "COMPLETED": "La gestión de la reserva se ha cerrado. Puedes consultar los pagos, los documentos y el historial; no quedan pasos por hacer en este seguimiento.",
           "REJECTED": "La solicitud no se ha aceptado. No se confirma la reserva ni se solicita el pago. Si se ha anotado el motivo, lo encontrarás en el historial.",
           "CANCELLED": "Se ha cancelado una reserva que esperaba el anticipo o ya estaba confirmada. Consulta el historial y revisa el calendario y los importes si hay que gestionar algún cambio o devolución."
@@ -1330,6 +1362,65 @@
       "referenceLabel": "Concepto de la transferencia",
       "submit": "Guardar"
     },
+    "finalSettlement": {
+      "title": "Liquidación de la estancia",
+      "description": "Actualiza el presupuesto con las personas finales y descuenta el anticipo y, si la casa está limpia, el depósito. Se enviará de nuevo al cliente para que pague el resto.",
+      "headcount": "Personas finales",
+      "headcountHint": "Personas en la reserva: {count}",
+      "houseClean": "Casa limpia",
+      "houseCleanHint": "Se descuenta el depósito del resto a pagar.",
+      "stay": "Estancia ({units, plural, one {# persona·noche} other {# personas·noche}})",
+      "advance": "Anticipo pagado",
+      "deposit": "Depósito devuelto",
+      "balance": "Resto a pagar",
+      "noBalance": "La liquidación no deja ningún importe por cobrar. Gestiona la devolución manualmente.",
+      "retryWarning": "El último envío no se confirmó. Comprueba en Holded si el cliente lo ha recibido antes de volver a enviarlo.",
+      "send": "Actualiza y envía el presupuesto",
+      "progressTitle": "Enviando el presupuesto final",
+      "progressDescription": "Actualizando el presupuesto en Holded y enviándolo al cliente. No cierres esta página.",
+      "start": "Inicia la revisión de la estancia",
+      "reopen": "Corrige la liquidación",
+      "reopenDescription": "Vuelve a la revisión de la estancia para cambiar las personas finales o el depósito y reenviar el presupuesto.",
+      "summary": "Liquidación final",
+      "stayTotal": "Total de la estancia",
+      "depositCredited": "Sí, depósito descontado",
+      "depositKept": "No, depósito retenido"
+    },
+    "finalCandidates": {
+      "title": "Ingresos del resto del pago",
+      "range": "Desde el inicio de la estancia · importe exacto",
+      "empty": "Todavía no hay ningún ingreso sin vincular por el importe exacto del resto.",
+      "date": "Fecha",
+      "concept": "Concepto",
+      "amount": "Recibido",
+      "expected": "Esperado",
+      "difference": "Diferencia",
+      "reference": "Referencia del presupuesto",
+      "actions": "Acciones",
+      "noConcept": "Sin concepto",
+      "exact": "Exacto",
+      "referenceFound": "Referencia del presupuesto encontrada",
+      "referenceMissing": "No se ha encontrado la referencia del presupuesto",
+      "link": "Vincular pago",
+      "dismiss": "Descartar",
+      "confirmed": "Pago vinculado, factura final enviada y reserva completada.",
+      "dismissed": "Ingreso descartado para esta reserva.",
+      "errors": {
+        "unauthenticated": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+        "forbidden": "No tienes permiso para esta acción.",
+        "invalid": "El ingreso seleccionado no es válido.",
+        "not_found": "Este ingreso ya no está disponible.",
+        "state_changed": "La reserva ha cambiado. Recarga la página.",
+        "proposal_changed": "Otra persona ya ha revisado este ingreso.",
+        "movement_ineligible": "El ingreso ya no cumple las reglas de fecha o moneda.",
+        "amount_mismatch": "El ingreso no coincide exactamente con el resto a pagar.",
+        "movement_already_used": "Este ingreso ya está vinculado a otro pago.",
+        "payment_failed": "No se ha podido completar el pago final en Holded. Continúalo desde la reserva.",
+        "requires_review": "La conciliación requiere revisión en Holded antes de continuar.",
+        "calendar_failed": "Pago conciliado, pero no se han podido reservar las fechas en Google Calendar. Inténtalo de nuevo desde la reserva.",
+        "unknown": "No se ha podido vincular el ingreso."
+      }
+    },
     "bankCandidates": {
       "title": "Ingresos bancarios coincidentes",
       "range": "Desde la creación del presupuesto · margen del 5 %",
@@ -1371,6 +1462,8 @@
       "AWAITING_PAYMENT": "Esperando anticipo",
       "CONFIRMED": "Confirmada",
       "INVOICED": "Facturada",
+      "REVIEWING_STAY": "Revisión estancia",
+      "AWAITING_FINAL_PAYMENT": "Esperando resto del pago",
       "COMPLETED": "Completada",
       "REJECTED": "Rechazada",
       "EXPIRED": "Caducada",
@@ -1445,6 +1538,14 @@
       "stay_calendar_failed": "No se ha podido actualizar el evento de Google Calendar. Vuelve a intentarlo más tarde.",
       "delete_has_money": "No se puede eliminar una reserva con pagos, movimientos bancarios o facturas.",
       "delete_busy": "Todavía hay una sincronización pendiente para esta reserva. Vuelve a intentarlo más tarde.",
+      "final_busy": "Hay una operación en curso para esta reserva. Vuelve a intentarlo más tarde.",
+      "final_missing_terms": "Faltan condiciones pactadas (precio, anticipo, depósito, pago o contacto de Holded) para calcular la liquidación.",
+      "final_invalid_headcount": "El número de personas finales no es válido.",
+      "final_no_balance": "La liquidación no deja ningún importe por cobrar. Gestiona la devolución manualmente.",
+      "final_estimate_unverified": "No se ha podido verificar el presupuesto en Holded (contacto, línea de la estancia o total). Revísalo en Holded.",
+      "final_incomplete_configuration": "Falta configuración de Holded para actualizar el presupuesto.",
+      "final_delivery_failed": "El presupuesto se ha actualizado, pero no se ha podido enviar. Vuelve a intentarlo.",
+      "final_delivery_unknown": "Holded podría haber enviado el presupuesto, pero no ha confirmado el resultado. Compruébalo en Holded antes de volver a intentarlo.",
       "customer_not_found": "No hay ningún cliente ni contacto de Holded con este NIF.",
       "customer_without_email": "El contacto de Holded no tiene correo electrónico. Añádelo en Holded y vuelve a intentarlo.",
       "contract_linked": "Este contrato ya está vinculado a una solicitud. Recarga la página.",

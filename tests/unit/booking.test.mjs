@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   BookingPricingError,
   calculateFinalSettlement,
+  calculatePayableFinalSettlement,
   countNights,
 } from "../../modules/booking/services/pricing.ts";
 import { bookingDeletionRefusal } from "../../modules/booking/deletion.ts";
@@ -34,6 +35,36 @@ test("uses the minimum billable headcount and credits amounts already paid", () 
       creditedDepositCents: 20_000,
       balanceCents: 87_500,
     },
+  );
+});
+
+test("keeps the deposit when the house was not left clean", () => {
+  const settlement = calculatePayableFinalSettlement({
+    startDate: day("2027-06-01"),
+    endDate: day("2027-06-03"),
+    actualHeadcount: 40,
+    agreedUnitPriceCents: 2_500,
+    paidAdvanceCents: 42_500,
+    paidDepositCents: 20_000,
+    creditDeposit: false,
+  });
+  assert.equal(settlement.creditedDepositCents, 0);
+  assert.equal(settlement.balanceCents, 157_500);
+});
+
+test("refuses a final settlement with nothing left to collect", () => {
+  assert.throws(
+    () =>
+      calculatePayableFinalSettlement({
+        startDate: day("2027-06-01"),
+        endDate: day("2027-06-02"),
+        actualHeadcount: 30,
+        agreedUnitPriceCents: 2_000,
+        paidAdvanceCents: 40_000,
+        paidDepositCents: 20_000,
+        creditDeposit: true,
+      }),
+    (error) => error instanceof BookingPricingError && error.code === "no_balance",
   );
 });
 

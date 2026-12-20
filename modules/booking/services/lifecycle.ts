@@ -10,8 +10,10 @@ import { db } from "@/lib/db";
 const ALLOWED_TRANSITIONS: Readonly<Record<BookingState, readonly BookingState[]>> = {
   IN_REVIEW: ["AWAITING_PAYMENT", "REJECTED"],
   AWAITING_PAYMENT: ["CONFIRMED", "CANCELLED"],
-  CONFIRMED: ["INVOICED", "CANCELLED"],
-  INVOICED: ["COMPLETED"],
+  CONFIRMED: ["REVIEWING_STAY", "CANCELLED"],
+  REVIEWING_STAY: ["AWAITING_FINAL_PAYMENT"],
+  // Back to review lets the operator correct the final contract before any payment is applied.
+  AWAITING_FINAL_PAYMENT: ["COMPLETED", "REVIEWING_STAY"],
   COMPLETED: [],
   REJECTED: [],
   CANCELLED: [],
@@ -53,6 +55,7 @@ export interface TransitionCommand {
   /** Guards against two operators deciding the same request concurrently. */
   expectedFrom?: BookingState;
   paymentOperationId?: string;
+  finalPaymentOperationId?: string;
 }
 
 export interface TransitionResult {
@@ -97,6 +100,17 @@ export async function transitionBooking(
       operation.id !== command.paymentOperationId
     ) {
       throw new BookingTransitionError("state_changed", "A bank payment is being processed");
+    }
+    const finalOperation = await tx.finalPaymentOperation.findUnique({
+      where: { bookingRequestId: command.bookingRequestId },
+      select: { id: true, status: true },
+    });
+    if (
+      finalOperation &&
+      finalOperation.status !== "COMPLETED" &&
+      finalOperation.id !== command.finalPaymentOperationId
+    ) {
+      throw new BookingTransitionError("state_changed", "A final payment is being processed");
     }
     const booking = await tx.bookingRequest.findUnique({
       where: { id: command.bookingRequestId },

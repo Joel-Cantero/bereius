@@ -2,7 +2,7 @@
 
 **Feature Branch**: `20261217-booking-final-settlement`
 **Created**: 2026-12-17
-**Status**: Draft
+**Status**: Implemented
 **Input**: Review the actual attendance and the condition of the house; send
 the revised estimate as the final contract; match the last bank payment and
 send the final invoice to close the booking.
@@ -58,7 +58,9 @@ and completion.
 - A zero or negative balance, refund or disputed deposit is not reconciled
   against a fictitious transfer. These cases are held for operator review and
   are outside the automated positive-balance flow.
-- Prior completed or invoiced bookings are not reopened, reissued or resent.
+- Prior completed bookings are not reopened, reissued or resent. Bookings in
+  the retired **Invoiced** state move to **Awaiting final payment** with an
+  audit entry, and nothing is sent until an operator acts on them.
 - Uncertain external writes require evidence before any repeat operation.
 
 ## Requirements
@@ -125,3 +127,22 @@ and completion.
   not a separate document.
 - Final payment is confirmed by manual bank-movement reconciliation only.
 - The deposit is credited in full or retained in full.
+
+## Implementation Notes
+
+- `BookingState` replaces `INVOICED` with `REVIEWING_STAY` and
+  `AWAITING_FINAL_PAYMENT`. `BookingAuditState` keeps `INVOICED` so earlier
+  history stays readable.
+- `modules/booking/services/final-settlement.ts` starts the review and sends
+  the final contract. The estimate keeps the agreed unit price and receives a
+  negative advance line and, when the house was left clean, a negative
+  returned-deposit line without VAT. The Holded total must equal the balance
+  before the estimate is sent.
+- `modules/banking/services/final-payment-operation.ts` converts the updated
+  estimate into the final invoice, records and reconciles the exact payment,
+  sends the invoice and completes the booking. It mirrors the advance payment
+  operation and can be resumed from the booking page.
+- Final payments are linked from the booking page only; the bank movements
+  page does not propose them.
+- An unconfirmed final contract delivery can be retried only after the
+  operator checks Holded.

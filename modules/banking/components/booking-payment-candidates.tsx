@@ -14,10 +14,16 @@ interface BookingPaymentCandidatesProps {
     previous: ReconciliationActionState,
     formData: FormData,
   ) => Promise<ReconciliationActionState>;
-  dismissAction: (
+  /** Absent for the final payment, whose candidates are exact matches only. */
+  dismissAction?: (
     previous: ReconciliationActionState,
     formData: FormData,
   ) => Promise<ReconciliationActionState>;
+  final?: boolean;
+}
+
+async function noDismiss(): Promise<ReconciliationActionState> {
+  return { status: "idle" };
 }
 
 const IDLE: ReconciliationActionState = { status: "idle" };
@@ -27,14 +33,18 @@ function CandidateActions({
   candidate,
   confirmAction,
   dismissAction,
+  final = false,
 }: Omit<BookingPaymentCandidatesProps, "candidates"> & {
   candidate: BookingPaymentCandidate;
 }) {
-  const t = useTranslations("Bookings.bankCandidates");
-  const invoice = useTranslations("BankMovements.payment");
+  const t = useTranslations(final ? "Bookings.finalCandidates" : "Bookings.bankCandidates");
+  const invoice = useTranslations(final ? "BankMovements.finalPayment" : "BankMovements.payment");
   const locale = useLocale();
   const [confirmState, confirmFormAction, confirmPending] = useActionState(confirmAction, IDLE);
-  const [dismissState, dismissFormAction, dismissPending] = useActionState(dismissAction, IDLE);
+  const [dismissState, dismissFormAction, dismissPending] = useActionState(
+    dismissAction ?? noDismiss,
+    IDLE,
+  );
   const pending = confirmPending || dismissPending || confirmState.status === "confirmed";
   const receivedCents = Number(candidate.amountMinor);
   const money = (cents: number) =>
@@ -62,7 +72,9 @@ function CandidateActions({
           <input type="hidden" name="movementId" value={candidate.movementId} />
           <button
             type="submit"
-            disabled={pending || receivedCents <= 20_000 || receivedCents > 2_147_483_647}
+            disabled={
+              pending || (!final && receivedCents <= 20_000) || receivedCents > 2_147_483_647
+            }
             className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
           >
             <Check className="size-4" aria-hidden="true" />
@@ -74,20 +86,22 @@ function CandidateActions({
             description={invoice("progressDescription")}
           />
         </form>
-        <form action={dismissFormAction}>
-          <input type="hidden" name="bookingRequestId" value={bookingRequestId} />
-          <input type="hidden" name="movementId" value={candidate.movementId} />
-          <button
-            type="submit"
-            disabled={pending}
-            className="inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-sm font-medium disabled:opacity-60"
-          >
-            <X className="size-4" aria-hidden="true" />
-            {t("dismiss")}
-          </button>
-        </form>
+        {dismissAction ? (
+          <form action={dismissFormAction}>
+            <input type="hidden" name="bookingRequestId" value={bookingRequestId} />
+            <input type="hidden" name="movementId" value={candidate.movementId} />
+            <button
+              type="submit"
+              disabled={pending}
+              className="inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-sm font-medium disabled:opacity-60"
+            >
+              <X className="size-4" aria-hidden="true" />
+              {t("dismiss")}
+            </button>
+          </form>
+        ) : null}
       </div>
-      {receivedCents > 20_000 ? (
+      {final ? null : receivedCents > 20_000 ? (
         <p className="max-w-72 text-right text-xs text-muted-foreground">
           {invoice("breakdown", { deposit: money(20_000), advance: money(receivedCents - 20_000) })}
         </p>
@@ -118,9 +132,10 @@ export function BookingPaymentCandidates({
   candidates,
   confirmAction,
   dismissAction,
+  final = false,
 }: BookingPaymentCandidatesProps) {
   const locale = useLocale();
-  const t = useTranslations("Bookings.bankCandidates");
+  const t = useTranslations(final ? "Bookings.finalCandidates" : "Bookings.bankCandidates");
   const money = new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "EUR",
@@ -199,6 +214,7 @@ export function BookingPaymentCandidates({
                         candidate={candidate}
                         confirmAction={confirmAction}
                         dismissAction={dismissAction}
+                        final={final}
                       />
                     </td>
                   </tr>

@@ -15,7 +15,14 @@ import {
 } from "@/modules/banking/actions/reconciliation";
 import { BookingPaymentCandidates } from "@/modules/banking/components/booking-payment-candidates";
 import { PaymentOperationStatus } from "@/modules/banking/components/payment-operation-status";
-import { listBookingPaymentCandidates } from "@/modules/banking/services/queries";
+import {
+  confirmFinalPaymentCandidateAction,
+  resumeFinalPaymentAction,
+} from "@/modules/banking/actions/final-payment";
+import {
+  listBookingPaymentCandidates,
+  listFinalPaymentCandidates,
+} from "@/modules/banking/services/queries";
 import {
   changeCustomerAction,
   createContactAction,
@@ -34,6 +41,11 @@ import {
   updateBookingStayAction,
 } from "@/modules/booking/actions/decisions";
 import { deleteBookingAction } from "@/modules/booking/actions/deletion";
+import {
+  sendFinalContractAction,
+  startStayReviewAction,
+} from "@/modules/booking/actions/final-settlement";
+import { FinalSettlementForm } from "@/modules/booking/components/final-settlement-form";
 import {
   AuthorizationError,
   requireBookingActor,
@@ -76,7 +88,8 @@ const LIFECYCLE_PATH = [
   "IN_REVIEW",
   "AWAITING_PAYMENT",
   "CONFIRMED",
-  "INVOICED",
+  "REVIEWING_STAY",
+  "AWAITING_FINAL_PAYMENT",
   "COMPLETED",
 ] as const satisfies readonly BookingState[];
 
@@ -87,11 +100,20 @@ const STEP_STATE = {
   invoice: "AWAITING_PAYMENT",
   calendar: "CONFIRMED",
   confirmationMail: "CONFIRMED",
+  finalContract: "REVIEWING_STAY",
+  finalPayment: "AWAITING_FINAL_PAYMENT",
+  finalInvoice: "AWAITING_FINAL_PAYMENT",
 } as const satisfies Record<string, BookingState>;
 
 const stayDetails = z.object({
   before: z.object({ startDate: z.iso.date(), endDate: z.iso.date(), headcount: z.number().int() }),
   after: z.object({ startDate: z.iso.date(), endDate: z.iso.date(), headcount: z.number().int() }),
+});
+
+const stayReviewDetails = z.object({
+  headcount: z.object({ before: z.number().int(), after: z.number().int() }),
+  depositCredited: z.boolean(),
+  balanceCents: z.number().int(),
 });
 
 interface BookingDetailPageProps {
@@ -140,12 +162,16 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
       ? booking.advanceCents + booking.depositCents
       : null;
 
+  const awaitingFinalPayment =
+    booking.state === "AWAITING_FINAL_PAYMENT" && !booking.finalPaymentOperation;
   const [contact, paymentCandidates, googleCalendarSync, confirmationMail, staySyncFailed] =
     await Promise.all([
       inspectCustomerContact(booking.id),
       booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation
         ? listBookingPaymentCandidates(booking.id)
-        : Promise.resolve([]),
+        : awaitingFinalPayment
+          ? listFinalPaymentCandidates(booking.id)
+          : Promise.resolve([]),
       getGoogleCalendarBookingSyncView(booking.id),
       getBookingConfirmationMailStatus(booking.id),
       hasFailedStaySync(booking.id),
@@ -227,6 +253,9 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     contact.status === "differs" ||
     contact.status === "missing" ||
     Boolean(booking.bankPaymentOperation && booking.bankPaymentOperation.status !== "COMPLETED") ||
+    Boolean(
+      booking.finalPaymentOperation && booking.finalPaymentOperation.status !== "COMPLETED",
+    ) ||
     googleCalendarSync.status === "pending" ||
     googleCalendarSync.status === "failed" ||
     (booking.state === "CONFIRMED" && confirmationMail === "failed");
@@ -234,6 +263,14 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     booking.bankPaymentOperation &&
     ["UNKNOWN", "BLOCKED", "FAILED"].includes(booking.bankPaymentOperation.status),
   );
+  const finalPaymentNeedsAttention = Boolean(
+    booking.finalPaymentOperation &&
+    ["UNKNOWN", "BLOCKED", "FAILED"].includes(booking.finalPaymentOperation.status),
+  );
+  const finalInvoice = booking.documents.find((document) => document.type === "FINAL_INVOICE");
+  const finalInvoiceDelivery = finalInvoice?.delivery?.status;
+  const finalContractDelivery =
+    booking.state === "REVIEWING_STAY" ? linkedEstimate?.delivery?.status : undefined;
   const progressSteps = [
     {
       id: "quote",
@@ -278,6 +315,36 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
           ? "done"
           : "pending",
     },
+    {
+      id: "finalContract",
+      status:
+        finalContractDelivery === "FAILED" || finalContractDelivery === "UNKNOWN"
+          ? "needsAttention"
+          : ["AWAITING_FINAL_PAYMENT", "COMPLETED"].includes(booking.state)
+            ? "done"
+            : "pending",
+    },
+    {
+      id: "finalPayment",
+      status: finalPaymentNeedsAttention
+        ? "needsAttention"
+        : booking.state === "COMPLETED" ||
+            (booking.finalPaymentOperation &&
+              !["PREPARED", "CONVERTED", "CONFIGURED", "APPROVED"].includes(
+                booking.finalPaymentOperation.stage,
+              ))
+          ? "done"
+          : "pending",
+    },
+    {
+      id: "finalInvoice",
+      status:
+        finalInvoiceDelivery === "UNKNOWN" || finalInvoiceDelivery === "FAILED"
+          ? "needsAttention"
+          : finalInvoiceDelivery === "ACCEPTED" || booking.state === "COMPLETED"
+            ? "done"
+            : "pending",
+    },
   ] as const;
   const showProgressChecklist = !["REJECTED", "CANCELLED"].includes(booking.state);
   const lifecycleIndex = (LIFECYCLE_PATH as readonly string[]).indexOf(booking.state);
@@ -299,6 +366,19 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         })
       : null;
   };
+  const stayReviewDetail = (details: unknown) => {
+    const parsed = stayReviewDetails.safeParse(details);
+    return parsed.success
+      ? t("operations.stayReview", {
+          before: parsed.data.headcount.before,
+          after: parsed.data.headcount.after,
+          deposit: t(
+            parsed.data.depositCredited ? "operations.depositCredited" : "operations.depositKept",
+          ),
+          balance: cents(parsed.data.balanceCents) ?? "",
+        })
+      : null;
+  };
   const estimateSent = Boolean(
     linkedEstimate?.sentAt || linkedEstimate?.delivery?.status === "ACCEPTED",
   );
@@ -312,7 +392,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         "estimate",
         estimateSent ? "resend" : "noResend",
         ...(booking.state === "AWAITING_PAYMENT" ? ["paymentWindow" as const] : []),
-        ...(["CONFIRMED", "INVOICED"].includes(booking.state) ? ["advanceKept" as const] : []),
+        ...(booking.state === "CONFIRMED" ? ["advanceKept" as const] : []),
       ];
   if (googleCalendarSync.status === "created") stayNotices.push("calendar");
   if (calendar?.link) stayNotices.push("calendarLink");
@@ -338,7 +418,27 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
       activeJobCount: 0,
     }) === null;
 
+  const canReopenStayReview = awaitingFinalPayment;
+
   const moreActions: BookingMoreActionsItem[] = [
+    ...(canReopenStayReview
+      ? [
+          {
+            id: "reopenStayReview",
+            label: t("finalSettlement.reopen"),
+            title: t("finalSettlement.reopen"),
+            description: t("finalSettlement.reopenDescription"),
+            content: (
+              <DecisionForm
+                action={startStayReviewAction}
+                bookingRequestId={booking.id}
+                label={t("finalSettlement.reopen")}
+                variant="secondary"
+              />
+            ),
+          },
+        ]
+      : []),
     ...(canEditStay
       ? [
           {
@@ -563,7 +663,16 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                 label={t("actions.approve")}
               />
             ) : null}
-            {booking.state === "AWAITING_PAYMENT" ? (
+            {booking.state === "CONFIRMED" ? (
+              <DecisionForm
+                action={startStayReviewAction}
+                bookingRequestId={booking.id}
+                label={t("finalSettlement.start")}
+              />
+            ) : null}
+            {["AWAITING_PAYMENT", "REVIEWING_STAY", "AWAITING_FINAL_PAYMENT"].includes(
+              booking.state,
+            ) ? (
               <Link
                 href="#payments-heading"
                 className="inline-flex min-h-10 items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -654,6 +763,14 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                 <PaymentOperationStatus
                   operation={booking.bankPaymentOperation}
                   resumeAction={resumeBankPaymentAction}
+                />
+              ) : null}
+              {booking.finalPaymentOperation &&
+              booking.finalPaymentOperation.status !== "COMPLETED" ? (
+                <PaymentOperationStatus
+                  operation={booking.finalPaymentOperation}
+                  resumeAction={resumeFinalPaymentAction}
+                  final
                 />
               ) : null}
               {googleCalendarSync.status === "pending" || googleCalendarSync.status === "failed" ? (
@@ -929,6 +1046,64 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                     </dl>
                   </div>
                 )}
+                {booking.state === "REVIEWING_STAY" ? (
+                  <div className="flex flex-col gap-3 rounded-lg border p-4">
+                    <h3 className="text-sm font-medium">{t("finalSettlement.title")}</h3>
+                    {booking.unitPriceCents !== null &&
+                    booking.advanceCents !== null &&
+                    booking.depositCents !== null &&
+                    booking.payments.length > 0 ? (
+                      <FinalSettlementForm
+                        action={sendFinalContractAction}
+                        bookingRequestId={booking.id}
+                        startDate={booking.startDate.toISOString()}
+                        endDate={booking.endDate.toISOString()}
+                        headcount={booking.finalHeadcount ?? booking.headcount}
+                        unitPriceCents={booking.unitPriceCents}
+                        advanceCents={booking.advanceCents}
+                        depositCents={booking.depositCents}
+                        retryWarning={
+                          finalContractDelivery === "FAILED" || finalContractDelivery === "UNKNOWN"
+                        }
+                      />
+                    ) : (
+                      <p role="alert" className="text-sm">
+                        {t("errors.final_missing_terms")}
+                      </p>
+                    )}
+                  </div>
+                ) : null}
+                {booking.finalBalanceCents !== null &&
+                booking.finalStayTotalCents !== null &&
+                ["AWAITING_FINAL_PAYMENT", "COMPLETED"].includes(booking.state) ? (
+                  <div className="flex flex-col gap-2">
+                    <h3 className="text-sm font-medium">{t("finalSettlement.summary")}</h3>
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                      <dt className="text-muted-foreground">{t("finalSettlement.headcount")}</dt>
+                      <dd>{booking.finalHeadcount}</dd>
+                      <dt className="text-muted-foreground">{t("finalSettlement.stayTotal")}</dt>
+                      <dd>{cents(booking.finalStayTotalCents)}</dd>
+                      <dt className="text-muted-foreground">{t("finalSettlement.houseClean")}</dt>
+                      <dd>
+                        {t(
+                          booking.depositCredited
+                            ? "finalSettlement.depositCredited"
+                            : "finalSettlement.depositKept",
+                        )}
+                      </dd>
+                      <dt className="text-muted-foreground">{t("finalSettlement.balance")}</dt>
+                      <dd className="font-medium">{cents(booking.finalBalanceCents)}</dd>
+                    </dl>
+                  </div>
+                ) : null}
+                {awaitingFinalPayment ? (
+                  <BookingPaymentCandidates
+                    bookingRequestId={booking.id}
+                    candidates={paymentCandidates}
+                    confirmAction={confirmFinalPaymentCandidateAction}
+                    final
+                  />
+                ) : null}
                 {booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation ? (
                   <BookingPaymentCandidates
                     bookingRequestId={booking.id}
@@ -977,7 +1152,12 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                     createdAt: event.createdAt.toISOString(),
                     timeLabel: dateTimeFormat.format(event.createdAt),
                     actorLabel: event.actor?.name ?? null,
-                    detail: event.type === "STAY_CHANGED" ? stayChangeDetail(event.details) : null,
+                    detail:
+                      event.type === "STAY_CHANGED"
+                        ? stayChangeDetail(event.details)
+                        : event.type === "STAY_REVIEWED"
+                          ? stayReviewDetail(event.details)
+                          : null,
                   })),
                   ...(calendarCreation
                     ? [

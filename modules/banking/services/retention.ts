@@ -112,6 +112,7 @@ export async function runBankRetention(
           bookingDate: { lt: effectiveFloor },
           payment: null,
           paymentOperation: null,
+          finalPaymentOperation: null,
           proposals: {
             none: { status: { in: ["PENDING", "CONFIRMED"] } },
           },

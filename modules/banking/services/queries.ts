@@ -121,6 +121,7 @@ export async function listBookingPaymentCandidates(
       amountMinor: { gte: bounds.minimum, lte: bounds.maximum },
       payment: null,
       paymentOperation: null,
+      finalPaymentOperation: null,
       proposals: {
         none: {
           bookingRequestId,
@@ -178,18 +179,70 @@ export async function listBookingPaymentCandidates(
     }));
 }
 
+/** Unused incoming transfers for exactly the final balance, received since the stay began. */
+export async function listFinalPaymentCandidates(
+  bookingRequestId: string,
+): Promise<BookingPaymentCandidate[]> {
+  const booking = await db.bookingRequest.findUnique({
+    where: { id: bookingRequestId },
+    select: {
+      state: true,
+      startDate: true,
+      finalBalanceCents: true,
+      finalPaymentOperation: { select: { id: true } },
+      documents: { where: { type: "ESTIMATE" }, take: 1, select: { documentNumber: true } },
+    },
+  });
+  if (
+    !booking ||
+    booking.state !== "AWAITING_FINAL_PAYMENT" ||
+    booking.finalPaymentOperation ||
+    booking.finalBalanceCents === null ||
+    booking.finalBalanceCents <= 0
+  ) {
+    return [];
+  }
+  const expected = BigInt(booking.finalBalanceCents);
+  const rows = await db.bankMovement.findMany({
+    where: {
+      direction: "INCOME",
+      currency: "EUR",
+      bookingDate: { gte: booking.startDate },
+      amountMinor: expected,
+      payment: null,
+      paymentOperation: null,
+      finalPaymentOperation: null,
+    },
+    orderBy: [{ bookingDate: "desc" }, { holdedMovementId: "asc" }],
+    take: BANK_PAYMENT_CANDIDATE_LIMIT,
+    select: { id: true, bookingDate: true, narrative: true, amountMinor: true },
+  });
+  const documentNumber = booking.documents[0]?.documentNumber ?? null;
+  return rows.map((movement) => ({
+    movementId: movement.id,
+    bookingDate: serializedBankDate(movement.bookingDate)!,
+    narrative: movement.narrative,
+    amountMinor: movement.amountMinor.toString(),
+    expectedAmountMinor: expected.toString(),
+    differenceMinor: "0",
+    currency: "EUR" as const,
+    estimateReferenceFound: hasEstimateReference(movement.narrative, documentNumber),
+  }));
+}
+
 export async function listMovementBookingCandidates(
   movementId: string,
   page = 1,
 ): Promise<Extract<MovementCandidatesResult, { status: "ready" }>> {
   const movement = await db.bankMovement.findUnique({
     where: { id: movementId },
-    include: { payment: true, paymentOperation: true },
+    include: { payment: true, paymentOperation: true, finalPaymentOperation: true },
   });
   if (
     !movement ||
     movement.payment ||
     movement.paymentOperation ||
+    movement.finalPaymentOperation ||
     movement.direction !== "INCOME" ||
     movement.currency !== "EUR"
   ) {
