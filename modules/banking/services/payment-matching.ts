@@ -97,3 +97,14 @@ export function isAutomaticReconciliationMatch(
     movement.narrative?.includes(documentNumber) === true
   );
 }
+
+export const HOLDED_RECONCILED_STATUS = "reconciled";
+
+export function isReconciledInHolded(movement: { providerStatus: string | null }): boolean {
+  return movement.providerStatus === HOLDED_RECONCILED_STATUS;
+}
+
+/** Movements Holded already reconciled cannot back a new payment: verification would block. */
+export const notReconciledInHolded = {
+  OR: [{ providerStatus: null }, { providerStatus: { not: HOLDED_RECONCILED_STATUS } }],
+};

@@ -15,6 +15,7 @@ import { holdedBankMovementSchema } from "@/modules/banking/schema";
 import {
   isAutomaticReconciliationMatch,
   isBookingPaymentCandidate,
+  isReconciledInHolded,
 } from "@/modules/banking/services/payment-matching";
 import { ReconciliationError } from "@/modules/banking/services/reconciliation-error";
 import {
@@ -85,10 +86,18 @@ export async function processBankPaymentNow(operationId: string): Promise<BankPa
 export async function resumeBankPayment(bookingRequestId: string): Promise<BankPaymentOutcome> {
   const operation = await db.bankPaymentOperation.findUnique({
     where: { bookingRequestId },
-    select: { id: true, status: true },
+    select: { id: true, status: true, stage: true },
   });
   if (!operation) throw new ReconciliationError("not_found");
-  if (["UNKNOWN", "BLOCKED"].includes(operation.status)) return "requires_review";
+  // Nothing has changed in Holded before the first stage completes, so a block there
+  // (for example a movement the operator has since unreconciled) can safely run again.
+  if (operation.status === "BLOCKED" && operation.stage === "PREPARED") {
+    const reopened = await db.bankPaymentOperation.updateMany({
+      where: { id: operation.id, status: "BLOCKED", stage: "PREPARED" },
+      data: { status: "PENDING", lastFailureCode: null },
+    });
+    if (reopened.count !== 1) return "requires_review";
+  } else if (["UNKNOWN", "BLOCKED"].includes(operation.status)) return "requires_review";
   await reopenJob(bankPaymentJobKey(operation.id));
   return processBankPaymentNow(operation.id);
 }
@@ -150,6 +159,8 @@ export async function beginBankPayment(command: {
       }
       if (movement.payment || movement.paymentOperation || movement.finalPaymentOperation)
         throw new ReconciliationError("movement_already_used");
+      if (isReconciledInHolded(movement))
+        throw new ReconciliationError("movement_reconciled_in_holded");
       const estimates = booking.documents.filter((doc) => doc.type === "ESTIMATE");
       const estimate = estimates[0];
       if (

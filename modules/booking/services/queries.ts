@@ -2,6 +2,7 @@ import "server-only";
 
 import type { BookingState } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
+import { bankPaymentOperationSummarySelect } from "@/modules/banking/services/queries";
 
 export const BOOKING_QUEUE_PAGE_SIZE = 25;
 
@@ -98,8 +99,8 @@ export async function getBookingDetail(bookingRequestId: string) {
     where: { id: bookingRequestId },
     include: {
       customer: true,
-      bankPaymentOperation: { select: { bookingRequestId: true, stage: true, status: true } },
-      finalPaymentOperation: { select: { bookingRequestId: true, stage: true, status: true } },
+      bankPaymentOperation: { select: bankPaymentOperationSummarySelect },
+      finalPaymentOperation: { select: bankPaymentOperationSummarySelect },
       googleCalendarEvent: { select: { status: true } },
       documents: {
         orderBy: { issuedAt: "asc" },

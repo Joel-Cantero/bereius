@@ -998,6 +998,39 @@
       "title": "Filtered totals",
       "income": "Income"
     },
+    "reconciledInHolded": {
+      "label": "Already reconciled in Holded",
+      "hint": "Unreconcile it in Holded and synchronize movements to link it to a booking."
+    },
+    "failures": {
+      "title": "Reason",
+      "retryHint": "Nothing has changed in Holded yet. Once you have fixed it, try again.",
+      "generic": "Reconciliation stopped ({code}). Check the movement and the document in Holded.",
+      "codes": {
+        "remote_movement_changed": "The bank movement no longer matches Holded: it is already reconciled there, or its amount, date or account changed. Unreconcile or correct it in Holded and try again.",
+        "remote_movement_missing": "The bank movement was not found in Holded. Check that it was not deleted.",
+        "invalid_remote_movement": "Holded returned the bank movement in an unexpected format.",
+        "invalid_remote_cursor": "Holded returned unexpected movement pagination. Try again later.",
+        "estimate_not_approved": "The Holded estimate is not approved, does not match the contact or its total changed.",
+        "fiscal_contact_changed": "The contact's tax details changed in Holded after reconciliation was prepared.",
+        "missing_invoice_series": "The “F” invoice numbering series does not exist in Holded.",
+        "missing_invoice_services": "The configured advance or deposit services were not found in Holded.",
+        "missing_invoice_accounts": "The advance or deposit services have no ledger account in Holded.",
+        "invoice_missing": "The invoice created from the estimate was not found.",
+        "invoice_source_mismatch": "The Holded invoice does not come from this booking's estimate.",
+        "invoice_amounts_mismatch": "The Holded invoice amounts do not match the payment.",
+        "invoice_not_editable": "Holded does not allow the invoice to be changed (it may be locked or already paid).",
+        "invoice_payment_conflict": "The invoice already has another payment recorded in Holded.",
+        "local_invoice_conflict": "Another invoice is already recorded for this booking.",
+        "payment_not_verified": "The payment recorded on the Holded invoice could not be verified.",
+        "delivery_not_verified": "Holded did not confirm that the invoice was sent to the customer.",
+        "delivery_unknown": "It is unknown whether Holded sent the invoice. Check Holded before continuing.",
+        "mutation_outcome_unknown": "It is unknown whether Holded applied the last change. Check Holded before continuing.",
+        "interrupted_mutation": "Reconciliation was interrupted while changing Holded. Check Holded before continuing.",
+        "operation_changed": "Reconciliation changed while running. Refresh the page.",
+        "unexpected": "An unexpected error occurred. Try again."
+      }
+    },
     "proposals": {
       "title": "Reconciliation proposal",
       "estimate": "Estimate {number}",
@@ -1020,6 +1053,7 @@
         "movement_ineligible": "The movement no longer meets the reconciliation rules.",
         "amount_mismatch": "The movement amount no longer matches the expected payment.",
         "movement_already_used": "This movement is already linked to a payment.",
+        "movement_reconciled_in_holded": "This income is already reconciled in Holded. Unreconcile it in Holded and synchronize movements before linking it.",
         "payment_failed": "The reconciliation could not be completed in Holded. Try again from the booking.",
         "requires_review": "The reconciliation needs review in Holded before continuing.",
         "calendar_failed": "Payment reconciled, but the dates could not be reserved in Google Calendar. Try again from the booking.",
@@ -1405,6 +1439,7 @@
         "movement_ineligible": "The income no longer meets the date or currency rules.",
         "amount_mismatch": "The income does not exactly match the remaining payment.",
         "movement_already_used": "This income is already linked to another payment.",
+        "movement_reconciled_in_holded": "This income is already reconciled in Holded. Unreconcile it in Holded and synchronize movements before linking it.",
         "payment_failed": "The final payment could not be completed in Holded. Resume it from the booking.",
         "requires_review": "The reconciliation needs review in Holded before continuing.",
         "calendar_failed": "Payment reconciled, but the dates could not be reserved in Google Calendar. Try again from the booking.",
@@ -1440,6 +1475,7 @@
         "movement_ineligible": "The income no longer meets the date or currency rules.",
         "amount_mismatch": "The income is no longer within 5% of the expected amount.",
         "movement_already_used": "This income is already linked to another payment.",
+        "movement_reconciled_in_holded": "This income is already reconciled in Holded. Unreconcile it in Holded and synchronize movements before linking it.",
         "payment_failed": "The reconciliation could not be completed in Holded. Try again from the booking.",
         "requires_review": "The reconciliation needs review in Holded before continuing.",
         "calendar_failed": "Payment reconciled, but the dates could not be reserved in Google Calendar. Try again from the booking.",

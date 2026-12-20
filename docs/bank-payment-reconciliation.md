@@ -56,6 +56,14 @@ create a separate issuance record. Issuing the invoice alone does not mark sendi
 
 `FAILED` permits bounded retries from the saved stage; exhausted attempts become `BLOCKED`.
 `UNKNOWN` and `BLOCKED` require operator review and never automatically repeat fiscal writes.
+The status shows a localized reason for the operation's `lastFailureCode`. An operation `BLOCKED`
+while still `PREPARED` has made no Holded change, so the operator may retry it once the cause is
+fixed (for example, after unreconciling the movement in Holded); this applies to both advance and
+final payments.
+
+A movement that Holded already reports as reconciled (`providerStatus = reconciled`) is not offered
+as a candidate, does not receive automatic proposals, invalidates pending ones on the next scan, and
+is refused with `movement_reconciled_in_holded`. Unreconcile it in Holded and synchronize first.
 An interrupted claimed job is detected after 15 minutes. Its unfinished operation is parked UNKNOWN;
 an already SENT operation may safely retry its local transaction without contacting Holded.
 These claims also block manual payment, cancellation, advance editing and estimate relinking.

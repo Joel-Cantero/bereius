@@ -18,6 +18,7 @@ export type ReconciliationActionState =
         | "movement_ineligible"
         | "amount_mismatch"
         | "movement_already_used"
+        | "movement_reconciled_in_holded"
         | "payment_failed"
         | "requires_review"
         | "calendar_failed"
@@ -100,6 +101,8 @@ export interface BankMovementRow {
   amountMinor: string;
   currency: string;
   status: "pending" | "reconciled";
+  /** Holded reconciled it outside bereius, so it cannot back a booking payment. */
+  reconciledInHolded?: boolean;
   direction: "income" | "expense";
   proposals: ReconciliationProposalSummary[];
   operation?: BankPaymentOperationSummary | null;
@@ -118,6 +121,8 @@ export interface BankPaymentOperationSummary {
     | "SENT"
     | "COMPLETED";
   status: "PENDING" | "IN_FLIGHT" | "FAILED" | "UNKNOWN" | "BLOCKED" | "COMPLETED";
+  /** Why the operation stopped; a block code or a Holded error code. */
+  lastFailureCode: string | null;
 }
 
 export interface MovementBookingCandidate {

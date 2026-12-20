@@ -6,7 +6,8 @@ export class ReconciliationError extends Error {
       | "proposal_changed"
       | "movement_ineligible"
       | "amount_mismatch"
-      | "movement_already_used",
+      | "movement_already_used"
+      | "movement_reconciled_in_holded",
   ) {
     super(code);
     this.name = "ReconciliationError";

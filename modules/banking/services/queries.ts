@@ -14,6 +14,8 @@ import {
   expectedPaymentMinor,
   hasEstimateReference,
   isBookingPaymentCandidate,
+  isReconciledInHolded,
+  notReconciledInHolded,
   paymentAmountBounds,
 } from "@/modules/banking/services/payment-matching";
 import type {
@@ -28,6 +30,13 @@ import type {
   MovementCandidatesResult,
 } from "@/modules/banking/types";
 import { ReconciliationError } from "@/modules/banking/services/reconciliation-error";
+
+export const bankPaymentOperationSummarySelect = {
+  bookingRequestId: true,
+  stage: true,
+  status: true,
+  lastFailureCode: true,
+} as const;
 
 export type {
   BankIntegrationState,
@@ -122,6 +131,7 @@ export async function listBookingPaymentCandidates(
       payment: null,
       paymentOperation: null,
       finalPaymentOperation: null,
+      ...notReconciledInHolded,
       proposals: {
         none: {
           bookingRequestId,
@@ -212,6 +222,7 @@ export async function listFinalPaymentCandidates(
       payment: null,
       paymentOperation: null,
       finalPaymentOperation: null,
+      ...notReconciledInHolded,
     },
     orderBy: [{ bookingDate: "desc" }, { holdedMovementId: "asc" }],
     take: BANK_PAYMENT_CANDIDATE_LIMIT,
@@ -247,6 +258,9 @@ export async function listMovementBookingCandidates(
     movement.currency !== "EUR"
   ) {
     throw new ReconciliationError("movement_ineligible");
+  }
+  if (isReconciledInHolded(movement)) {
+    throw new ReconciliationError("movement_reconciled_in_holded");
   }
   const bookings = await db.bookingRequest.findMany({
     where: {
@@ -528,8 +542,9 @@ export async function queryBankMovements(
         currency: true,
         direction: true,
         payment: { select: { id: true } },
-        paymentOperation: { select: { bookingRequestId: true, stage: true, status: true } },
-        finalPaymentOperation: { select: { bookingRequestId: true, stage: true, status: true } },
+        providerStatus: true,
+        paymentOperation: { select: bankPaymentOperationSummarySelect },
+        finalPaymentOperation: { select: bankPaymentOperationSummarySelect },
         account: { select: { holdedAccountId: true, displayName: true } },
         proposals: {
           orderBy: { createdAt: "asc" },
@@ -589,6 +604,7 @@ export async function queryBankMovements(
       currency: row.currency,
       status: row.payment ? "reconciled" : "pending",
       direction: row.direction === "INCOME" ? "income" : "expense",
+      reconciledInHolded: isReconciledInHolded(row),
       operation: row.paymentOperation,
       finalOperation: row.finalPaymentOperation,
       proposals: row.proposals.map((proposal) => ({
