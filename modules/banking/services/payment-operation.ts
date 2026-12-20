@@ -98,7 +98,7 @@ export async function resumeBankPayment(bookingRequestId: string): Promise<BankP
     });
     if (reopened.count !== 1) return "requires_review";
   } else if (["UNKNOWN", "BLOCKED"].includes(operation.status)) return "requires_review";
-  await reopenJob(bankPaymentJobKey(operation.id));
+  await reopenJob(bankPaymentJobKey(operation.id), { includeSucceeded: true });
   return processBankPaymentNow(operation.id);
 }
 

@@ -82,7 +82,7 @@ export async function resumeFinalPayment(bookingRequestId: string): Promise<Fina
     });
     if (reopened.count !== 1) return "requires_review";
   } else if (["UNKNOWN", "BLOCKED"].includes(operation.status)) return "requires_review";
-  await reopenJob(finalPaymentJobKey(operation.id));
+  await reopenJob(finalPaymentJobKey(operation.id), { includeSucceeded: true });
   return processFinalPaymentNow(operation.id);
 }
 

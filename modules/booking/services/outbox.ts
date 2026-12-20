@@ -147,10 +147,20 @@ export async function runJobNow(
   return true;
 }
 
-/** Makes a failed job runnable again for an explicit operator retry. */
-export async function reopenJob(idempotencyKey: string): Promise<void> {
+/**
+ * Makes a failed job runnable again for an explicit operator retry. Pass
+ * `includeSucceeded` when the job's own state record, not the job, decides
+ * whether work remains (a handler that parks a blocked operation succeeds).
+ */
+export async function reopenJob(
+  idempotencyKey: string,
+  { includeSucceeded = false }: { includeSucceeded?: boolean } = {},
+): Promise<void> {
   await db.integrationJob.updateMany({
-    where: { idempotencyKey, status: "DEAD" },
+    where: {
+      idempotencyKey,
+      status: { in: includeSucceeded ? ["DEAD", "SUCCEEDED"] : ["DEAD"] },
+    },
     data: { status: "PENDING", runAfter: new Date(), lastError: null },
   });
 }
