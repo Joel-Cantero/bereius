@@ -492,6 +492,8 @@ export async function runFinalPaymentJob(
     if (operation.stage === "RECONCILED") {
       await verifyMovement(true);
       await verifyReceipt();
+      // Holded numbers an invoice only when it is approved, after the earlier read.
+      const documentNumber = (await client.getInvoice(invoiceId))?.number ?? invoice.number;
       const document = await db.holdedDocument.upsert({
         where: {
           bookingRequestId_type: {
@@ -503,7 +505,7 @@ export async function runFinalPaymentJob(
           bookingRequestId: operation.bookingRequestId,
           type: "FINAL_INVOICE",
           holdedId: invoiceId,
-          documentNumber: invoice.number,
+          documentNumber,
           totalCents: operation.amountCents,
         },
         update: {},

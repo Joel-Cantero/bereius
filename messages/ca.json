@@ -1304,6 +1304,18 @@
       "noDocuments": "Encara no s'ha emès cap document.",
       "openEstimate": "Veure el pressupost",
       "openInHolded": "Obre a Holded",
+      "unnumberedDocument": "Sense número",
+      "holdedLookup": {
+        "title": "Documents de Holded sense vincular",
+        "description": "Cerca a Holded pressupostos i factures d'aquest client que no estan vinculats a cap reserva de bereius.",
+        "search": "Cerca a Holded",
+        "searching": "Cercant…",
+        "none": "No hi ha cap document de Holded d'aquest client sense vincular.",
+        "numbersUpdated": "{count, plural, one {S'ha actualitzat el número d'un document.} other {S'han actualitzat els números de # documents.}}",
+        "unnumbered": "Sense número",
+        "open": "Obre a Holded",
+        "types": { "estimate": "Pressupost", "invoice": "Factura" }
+      },
       "deliveryUnknown": "Holded podria haver enviat aquest pressupost, però no n'ha confirmat el resultat. Comprova-ho a Holded abans de fer cap acció; no es tornarà a enviar automàticament.",
       "reserveInvoiceProcessing": "La factura de reserva està pendent d'emissió o enviament.",
       "reserveInvoiceSent": "La factura de reserva està aprovada i enviada.",

@@ -1301,6 +1301,18 @@
       "noDocuments": "No document has been issued yet.",
       "openEstimate": "Open the estimate",
       "openInHolded": "Open in Holded",
+      "unnumberedDocument": "No number",
+      "holdedLookup": {
+        "title": "Unlinked Holded documents",
+        "description": "Search Holded for this customer's estimates and invoices that are not linked to any bereius booking.",
+        "search": "Search Holded",
+        "searching": "Searching…",
+        "none": "This customer has no unlinked Holded documents.",
+        "numbersUpdated": "{count, plural, one {Updated the number of one document.} other {Updated the numbers of # documents.}}",
+        "unnumbered": "No number",
+        "open": "Open in Holded",
+        "types": { "estimate": "Estimate", "invoice": "Invoice" }
+      },
       "deliveryUnknown": "Holded may have sent this estimate but did not confirm the outcome. Check it in Holded before taking action; it will not be sent again automatically.",
       "reserveInvoiceProcessing": "The reserve invoice is pending issuance or delivery.",
       "reserveInvoiceSent": "The reserve invoice has been approved and sent.",
