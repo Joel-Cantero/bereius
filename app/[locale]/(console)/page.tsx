@@ -11,7 +11,7 @@ import { getEnv } from "@/lib/env";
 import { publicPageMetadata } from "@/lib/seo";
 import { buildConsoleNavigation } from "@/modules/console/navigation";
 import { getConsoleDashboard } from "@/modules/console/services/dashboard";
-import { ArrowDownLeft, CalendarDays, ClipboardCheck, CreditCard, Sparkles } from "lucide-react";
+import { ArrowRight, ClipboardCheck, CreditCard, Landmark, Sparkles } from "lucide-react";
 
 type HomePageProps = { params: Promise<{ locale: string }> };
 
@@ -50,6 +50,8 @@ export default async function Home({ params }: HomePageProps) {
     dateStyle: "medium",
     timeZone: "UTC",
   });
+  const money = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" });
+  const minor = (value: string) => money.format(Number(value) / 100);
   const stats = [
     {
       label: t("dashboard.review"),
@@ -64,20 +66,6 @@ export default async function Home({ params }: HomePageProps) {
       href: { pathname: "/bookings", query: { state: "AWAITING_PAYMENT" } },
       icon: CreditCard,
       tone: "text-primary",
-    },
-    {
-      label: t("dashboard.unreconciled"),
-      value: dashboard.counts.unreconciled,
-      href: "/bank-movements",
-      icon: ArrowDownLeft,
-      tone: "text-primary",
-    },
-    {
-      label: t("dashboard.calendarMissing"),
-      value: dashboard.counts.calendarMissing,
-      href: "/calendar",
-      icon: CalendarDays,
-      tone: "text-muted-foreground",
     },
   ];
 
@@ -99,10 +87,7 @@ export default async function Home({ params }: HomePageProps) {
         </div>
       </header>
 
-      <section
-        aria-label={t("dashboard.needsAttention")}
-        className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
-      >
+      <section aria-label={t("dashboard.needsAttention")} className="grid gap-3 sm:grid-cols-2">
         {stats.map(({ label, value, href, icon: Icon, tone }) => (
           <Link
             key={label}
@@ -120,6 +105,86 @@ export default async function Home({ params }: HomePageProps) {
             </Card>
           </Link>
         ))}
+      </section>
+
+      <section aria-labelledby="suggestions-heading">
+        <Card>
+          <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
+            <div className="flex flex-col gap-1">
+              <CardTitle id="suggestions-heading" className="flex items-center gap-2">
+                <Landmark aria-hidden="true" className="size-4 text-primary" />
+                {t("dashboard.suggestions.title")}
+              </CardTitle>
+              <p className="text-sm text-muted-foreground">
+                {t("dashboard.suggestions.description")}
+              </p>
+            </div>
+            {dashboard.suggestions.length > 0 ? (
+              <Badge variant="secondary" className="tabular-nums">
+                {dashboard.suggestions.length}
+              </Badge>
+            ) : null}
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {dashboard.suggestions.length ? (
+              <ul className="divide-y">
+                {dashboard.suggestions.map((suggestion) => (
+                  <li key={suggestion.bookingRequestId}>
+                    <Link
+                      href={`/bookings/${suggestion.bookingRequestId}#payments-heading`}
+                      className="group flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3 outline-none first:pt-0 last:pb-0 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      <span className="flex min-w-0 flex-col gap-1">
+                        <span className="flex flex-wrap items-center gap-2 font-medium">
+                          {suggestion.customerName}
+                          <Badge variant="outline" className="font-normal">
+                            {t(`dashboard.suggestions.${suggestion.kind}`)}
+                          </Badge>
+                          {suggestion.candidate.estimateReferenceFound ? (
+                            <Badge variant="secondary" className="font-normal">
+                              {t("dashboard.suggestions.reference")}
+                            </Badge>
+                          ) : null}
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                          {t("dashboard.suggestions.stay", {
+                            dates: `${dateFormat.format(suggestion.startDate)} – ${dateFormat.format(suggestion.endDate)}`,
+                          })}
+                        </span>
+                        {suggestion.candidate.narrative ? (
+                          <span className="truncate text-sm text-muted-foreground">
+                            {suggestion.candidate.narrative}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="flex items-center gap-3 text-sm">
+                        <span className="flex flex-col items-end gap-0.5">
+                          <span className="font-medium tabular-nums">
+                            {minor(suggestion.candidate.amountMinor)}
+                          </span>
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            {t("dashboard.suggestions.received", {
+                              date: dateFormat.format(
+                                new Date(`${suggestion.candidate.bookingDate}T00:00:00.000Z`),
+                              ),
+                              expected: minor(suggestion.candidate.expectedAmountMinor),
+                            })}
+                          </span>
+                        </span>
+                        <ArrowRight
+                          aria-hidden="true"
+                          className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                        />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("dashboard.suggestions.none")}</p>
+            )}
+          </CardContent>
+        </Card>
       </section>
 
       <section className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)]">

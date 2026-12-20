@@ -307,6 +307,10 @@ introduced.
   every step, including accepted invoice submission and the calendar event, succeeds. An interrupted
   or failed operation shows **Continue reconciliation** on the booking; it resumes from the last
   completed step. No automatic replay follows an unknown mutation outcome.
+  The home page lists, read-only, the best matching income for each booking awaiting its advance or
+  final payment. While a booking awaits its advance, an operator can email the customer a payment
+  reminder from **Other actions**, at most once every 24 hours; each send is recorded in the
+  booking history.
 - **Bounded retention.** Unmatched, unprotected bank movements age out after 90 days once a complete
   exhausted scan has advanced the account's retention floor. Payment-linked movements and pending or
   confirmed reconciliation evidence and payment-operation claims remain protected, while old operational runs and incidents are

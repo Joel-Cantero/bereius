@@ -16,6 +16,24 @@
       "closing": "¡Hasta pronto!",
       "testNotice": "[Prueba] Ejemplo del correo que recibe el cliente cuando se confirma una reserva."
     },
+    "paymentReminder": {
+      "subject": "Recordatorio: anticipo pendiente para la estancia del {start} al {end}",
+      "greeting": "Hola, {name}:",
+      "intro": "Todavía no hemos recibido el anticipo de {amount} del presupuesto {number}.",
+      "introWithoutEstimate": "Todavía no hemos recibido el anticipo de {amount}.",
+      "urgency": "Las fechas no quedan reservadas hasta que recibamos la transferencia. Os pedimos que la hagáis lo antes posible, ya que hay otros grupos interesados en estas fechas.",
+      "details": "Datos de la estancia:",
+      "arrival": "Entrada: {date}",
+      "departure": "Salida: {date}",
+      "headcount": "Personas: {count}",
+      "board": "Régimen: {board}",
+      "selfCatering": "Derecho a cocina",
+      "fullBoard": "Pensión completa",
+      "reference": "Indicad {number} en el concepto de la transferencia. Encontraréis los datos bancarios en el presupuesto.",
+      "alreadyPaid": "Si ya la habéis hecho, no hace falta que hagáis nada.",
+      "questions": "Si tenéis cualquier duda, escribidnos a {email}.",
+      "closing": "Saludos cordiales,"
+    },
     "cancelled": {
       "subject": "Reserva cancelada: {start} – {end}",
       "greeting": "Hola, {name}:",
@@ -429,8 +447,16 @@
       "title": "Buenos días",
       "review": "Rev. solicitud",
       "awaitingPayment": "Esperando anticipo",
-      "unreconciled": "Ingresos por conciliar",
-      "calendarMissing": "Reservas sin calendario",
+      "suggestions": {
+        "title": "Sugerencias de conciliación",
+        "description": "Movimientos bancarios que encajan con reservas pendientes de pago. Abre la reserva para conciliarlos.",
+        "advance": "Anticipo",
+        "final": "Resto del pago",
+        "reference": "Referencia al presupuesto",
+        "stay": "Estancia: {dates}",
+        "received": "Recibido el {date} · esperado {expected}",
+        "none": "No hay ningún movimiento bancario que encaje con las reservas pendientes de pago."
+      },
       "openQueue": "Abrir reservas",
       "openPayments": "Revisar pagos",
       "openCalendar": "Abrir calendario",
@@ -1152,6 +1178,26 @@
     }
   },
   "Bookings": {
+    "paymentReminder": {
+      "action": "Enviar recordatorio de pago",
+      "title": "Recordatorio de pago del anticipo",
+      "description": "Recuerda al cliente que las fechas no quedan reservadas hasta que recibamos la transferencia.",
+      "to": "Para",
+      "subject": "Asunto",
+      "send": "Enviar el recordatorio",
+      "sent": "Recordatorio enviado al cliente.",
+      "lastSent": "Último recordatorio enviado el {date}.",
+      "tooSoon": "Solo se puede enviar uno cada 24 horas. El próximo se podrá enviar a partir del {date}.",
+      "errors": {
+        "unauthenticated": "La sesión ha caducado. Vuelve a iniciar sesión.",
+        "forbidden": "No tienes permiso para enviar recordatorios.",
+        "invalid": "La solicitud no es válida.",
+        "state_changed": "La reserva ya no está esperando el anticipo. Actualiza la página.",
+        "too_soon": "Ya se ha enviado un recordatorio en las últimas 24 horas.",
+        "send_failed": "No se ha podido enviar el correo. Revisa la configuración del correo y vuelve a intentarlo.",
+        "unknown": "No se ha podido enviar el recordatorio. Vuelve a intentarlo."
+      }
+    },
     "confirmationMail": {
       "title": "Correo de confirmación",
       "failed": "El cliente todavía no ha recibido el correo de confirmación de la reserva.",
@@ -1176,6 +1222,7 @@
       "depositKept": "depósito retenido",
       "empty": "Todavía no hay historial registrado.",
       "reasons": {
+        "send_failed": "No se ha podido enviar el correo.",
         "unauthorized": "Holded ha rechazado las credenciales de la integración.",
         "not_found": "No se ha encontrado el documento o contacto en Holded.",
         "rate_limited": "Se ha alcanzado el límite de peticiones de Holded. Inténtalo más tarde.",
@@ -1209,7 +1256,8 @@
         "CUSTOMER_CHANGED": "Cliente de la solicitud cambiado",
         "STAY_CHANGED": "Datos de la estancia modificados",
         "STAY_REVIEWED": "Estancia revisada",
-        "ESTIMATE_UPDATED": "Presupuesto actualizado en Holded"
+        "ESTIMATE_UPDATED": "Presupuesto actualizado en Holded",
+        "PAYMENT_REMINDER_SENT": "Recordatorio de pago enviado al cliente"
       }
     },
     "queue": {

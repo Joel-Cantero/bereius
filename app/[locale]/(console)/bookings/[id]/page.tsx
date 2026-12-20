@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { z } from "zod";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CalendarDays, ExternalLink, Trash2, TriangleAlert } from "lucide-react";
+import { CalendarDays, ExternalLink, Send, Trash2, TriangleAlert } from "lucide-react";
 
 import type { BookingState } from "@/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
@@ -75,6 +75,9 @@ import { getGoogleCalendarBookingSyncView } from "@/modules/calendar/services/bo
 import { resendConfirmationMailAction } from "@/modules/booking/actions/confirmation-mail";
 import { ConfirmationMailStatus } from "@/modules/booking/components/confirmation-mail-status";
 import { getBookingConfirmationMailStatus } from "@/modules/booking/services/mail";
+import { sendPaymentReminderAction } from "@/modules/booking/actions/payment-reminder";
+import { PaymentReminderForm } from "@/modules/booking/components/payment-reminder";
+import { getPaymentReminderView } from "@/modules/booking/services/payment-reminder";
 import { retryGoogleCalendarBookingAction } from "@/modules/calendar/actions/booking-sync";
 import { BookingCalendarSyncStatus } from "@/modules/calendar/components/booking-calendar-sync-status";
 import { ConsolePage } from "@/components/console-page";
@@ -165,18 +168,27 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
 
   const awaitingFinalPayment =
     booking.state === "AWAITING_FINAL_PAYMENT" && !booking.finalPaymentOperation;
-  const [contact, paymentCandidates, googleCalendarSync, confirmationMail, staySyncFailed] =
-    await Promise.all([
-      inspectCustomerContact(booking.id),
-      booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation
-        ? listBookingPaymentCandidates(booking.id)
-        : awaitingFinalPayment
-          ? listFinalPaymentCandidates(booking.id)
-          : Promise.resolve([]),
-      getGoogleCalendarBookingSyncView(booking.id),
-      getBookingConfirmationMailStatus(booking.id),
-      hasFailedStaySync(booking.id),
-    ]);
+  const [
+    contact,
+    paymentCandidates,
+    googleCalendarSync,
+    confirmationMail,
+    staySyncFailed,
+    paymentReminder,
+  ] = await Promise.all([
+    inspectCustomerContact(booking.id),
+    booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation
+      ? listBookingPaymentCandidates(booking.id)
+      : awaitingFinalPayment
+        ? listFinalPaymentCandidates(booking.id)
+        : Promise.resolve([]),
+    getGoogleCalendarBookingSyncView(booking.id),
+    getBookingConfirmationMailStatus(booking.id),
+    hasFailedStaySync(booking.id),
+    booking.state === "AWAITING_PAYMENT"
+      ? getPaymentReminderView(booking.id)
+      : Promise.resolve(null),
+  ]);
   const linkedEstimate = booking.documents.find((document) => document.type === "ESTIMATE");
   const linkedEstimateId = linkedEstimate?.holdedId ?? null;
   const linkedEstimateNeedsRefresh =
@@ -591,6 +603,24 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                 label={t("actions.reject")}
                 requiresReason
                 variant="danger"
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(paymentReminder
+      ? [
+          {
+            id: "paymentReminder",
+            label: t("paymentReminder.action"),
+            title: t("paymentReminder.title"),
+            description: t("paymentReminder.description"),
+            icon: <Send aria-hidden="true" />,
+            content: (
+              <PaymentReminderForm
+                action={sendPaymentReminderAction}
+                bookingRequestId={booking.id}
+                {...paymentReminder}
               />
             ),
           },

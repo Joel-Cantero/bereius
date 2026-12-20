@@ -1,32 +1,30 @@
 import "server-only";
 
 import { db } from "@/lib/db";
-import { notReconciledInHolded } from "@/modules/banking/services/payment-matching";
+import {
+  listBookingPaymentCandidates,
+  listFinalPaymentCandidates,
+} from "@/modules/banking/services/queries";
 import { madridDate } from "@/modules/calendar/dates";
 
+/** Each booking awaiting a payment contributes its best-matching bank movement, if any. */
 export async function getConsoleDashboard() {
   const today = madridDate(new Date());
   const todayDate = new Date(`${today}T00:00:00.000Z`);
   const horizon = new Date(todayDate.getTime() + 14 * 86_400_000);
 
-  const [review, awaitingPayment, unreconciled, calendarMissing, arrivals] = await Promise.all([
+  const [review, awaitingPayment, pending, arrivals] = await Promise.all([
     db.bookingRequest.count({ where: { state: "IN_REVIEW" } }),
     db.bookingRequest.count({ where: { state: "AWAITING_PAYMENT" } }),
-    db.bankMovement.count({
-      where: {
-        direction: "INCOME",
-        currency: "EUR",
-        payment: null,
-        paymentOperation: null,
-        finalPaymentOperation: null,
-        ...notReconciledInHolded,
-      },
-    }),
-    db.bookingRequest.count({
-      where: {
-        state: "CONFIRMED",
-        calendarLink: { is: null },
-        googleCalendarEvent: { is: null },
+    db.bookingRequest.findMany({
+      where: { state: { in: ["AWAITING_PAYMENT", "AWAITING_FINAL_PAYMENT"] } },
+      orderBy: [{ startDate: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        state: true,
+        startDate: true,
+        endDate: true,
+        customer: { select: { name: true } },
       },
     }),
     db.bookingRequest.findMany({
@@ -46,9 +44,38 @@ export async function getConsoleDashboard() {
     }),
   ]);
 
+  const suggestions = (
+    await Promise.all(
+      pending.map(async (booking) => {
+        const final = booking.state === "AWAITING_FINAL_PAYMENT";
+        const [candidate] = await (final
+          ? listFinalPaymentCandidates(booking.id)
+          : listBookingPaymentCandidates(booking.id));
+        return candidate
+          ? {
+              bookingRequestId: booking.id,
+              customerName: booking.customer.name,
+              startDate: booking.startDate,
+              endDate: booking.endDate,
+              kind: final ? ("final" as const) : ("advance" as const),
+              candidate,
+            }
+          : null;
+      }),
+    )
+  )
+    .filter((suggestion) => suggestion !== null)
+    .sort(
+      (left, right) =>
+        Number(right.candidate.estimateReferenceFound) -
+          Number(left.candidate.estimateReferenceFound) ||
+        right.candidate.bookingDate.localeCompare(left.candidate.bookingDate),
+    );
+
   return {
     today,
-    counts: { review, awaitingPayment, unreconciled, calendarMissing },
+    counts: { review, awaitingPayment },
+    suggestions,
     arrivals: arrivals.map((booking) => ({
       id: booking.id,
       customerName: booking.customer.name,

@@ -80,7 +80,10 @@ export function BookingHistory({
   function renderEvent(event: TimelineEvent) {
     const operation = event.kind === "operation";
     const accepted = operation && event.type === "DELIVERY_ACCEPTED";
-    const failed = operation && ["DELIVERY_FAILED", "QUOTE_FAILED"].includes(event.type);
+    const failed =
+      operation &&
+      (["DELIVERY_FAILED", "QUOTE_FAILED"].includes(event.type) ||
+        (event.type === "PAYMENT_REMINDER_SENT" && event.failureCode !== null));
     const unknown = operation && event.type === "DELIVERY_UNKNOWN";
     const started = operation && event.type === "DELIVERY_STARTED";
     const label = operation ? t(`operations.events.${event.type}`) : t(`states.${event.toState}`);

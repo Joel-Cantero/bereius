@@ -17,6 +17,7 @@ import {
   runJobNow,
   type OutboxJob,
 } from "@/modules/booking/services/outbox";
+import { paymentReminderBody } from "@/modules/booking/payment-reminder";
 import { resolveIntegration } from "@/modules/booking/services/settings";
 
 export const BOOKING_MAIL_JOB_KIND = "booking.mail";
@@ -136,6 +137,61 @@ export function bookingClosedMail(
       end: date.format(booking.endDate),
     }),
     text: lines.join("\n"),
+    ...(supportEmail ? { replyTo: supportEmail } : {}),
+  };
+}
+
+export interface PaymentReminderDetails {
+  customerName: string;
+  startDate: Date;
+  endDate: Date;
+  headcount: number;
+  boardType: BoardType;
+  amountCents: number;
+  estimateNumber?: string | null;
+}
+
+/** Reminds a customer that the dates stay unreserved until the advance arrives. */
+export function paymentReminderMail(
+  booking: PaymentReminderDetails,
+  options: { locale?: keyof typeof CATALOGS } = {},
+): Omit<BookingMailPayload, "to"> {
+  const locale = options.locale ?? BOOKING_MAIL_LOCALE;
+  const t = createTranslator({
+    locale,
+    messages: CATALOGS[locale],
+    namespace: "BookingMail.paymentReminder",
+  });
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" });
+  const amount = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(
+    booking.amountCents / 100,
+  );
+  const supportEmail = getEnv().BRAND.supportEmail?.trim() || undefined;
+  const estimateNumber = booking.estimateNumber?.trim();
+  const start = date.format(booking.startDate);
+  const end = date.format(booking.endDate);
+  return {
+    subject: t("subject", { start, end }),
+    text: paymentReminderBody({
+      greeting: t("greeting", { name: booking.customerName }),
+      intro: estimateNumber
+        ? t("intro", { amount, number: estimateNumber })
+        : t("introWithoutEstimate", { amount }),
+      urgency: t("urgency"),
+      details: t("details"),
+      stay: [
+        t("arrival", { date: start }),
+        t("departure", { date: end }),
+        t("headcount", { count: String(booking.headcount) }),
+        t("board", {
+          board: t(booking.boardType === "SELF_CATERING" ? "selfCatering" : "fullBoard"),
+        }),
+      ],
+      reference: estimateNumber ? t("reference", { number: estimateNumber }) : null,
+      alreadyPaid: t("alreadyPaid"),
+      questions: supportEmail ? t("questions", { email: supportEmail }) : null,
+      closing: t("closing"),
+    }),
     ...(supportEmail ? { replyTo: supportEmail } : {}),
   };
 }

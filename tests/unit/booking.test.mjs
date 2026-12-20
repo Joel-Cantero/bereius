@@ -8,6 +8,10 @@ import {
   countNights,
 } from "../../modules/booking/services/pricing.ts";
 import { bookingDeletionRefusal } from "../../modules/booking/deletion.ts";
+import {
+  nextPaymentReminderAt,
+  paymentReminderBody,
+} from "../../modules/booking/payment-reminder.ts";
 import { bookingManagementSubject, stayDescription } from "../../modules/booking/wording.ts";
 
 const day = (date) => new Date(`${date}T00:00:00Z`);
@@ -103,4 +107,29 @@ test("only allows deleting closed bookings without money or pending work", () =>
   assert.equal(bookingDeletionRefusal({ ...clean, invoiceIssuanceCount: 1 }), "money");
   assert.equal(bookingDeletionRefusal({ ...clean, googleCalendarEventStatus: "CREATED" }), "busy");
   assert.equal(bookingDeletionRefusal({ ...clean, activeJobCount: 1 }), "busy");
+});
+
+test("allows one payment reminder per 24 hours", () => {
+  const sentAt = new Date("2027-01-10T09:00:00Z");
+  assert.equal(nextPaymentReminderAt(null, sentAt), null);
+  assert.deepEqual(
+    nextPaymentReminderAt(sentAt, new Date("2027-01-11T08:59:59Z")),
+    new Date("2027-01-11T09:00:00Z"),
+  );
+  assert.equal(nextPaymentReminderAt(sentAt, new Date("2027-01-11T09:00:00Z")), null);
+});
+
+test("omits the transfer reference and contact line when they are unknown", () => {
+  const body = paymentReminderBody({
+    greeting: "Hola",
+    intro: "Intro",
+    urgency: "Urgent",
+    details: "Dades:",
+    stay: ["Entrada", "Sortida"],
+    reference: null,
+    alreadyPaid: "Ja pagat",
+    questions: null,
+    closing: "Adeu",
+  });
+  assert.equal(body, "Hola\n\nIntro\nUrgent\n\nDades:\n- Entrada\n- Sortida\n\nJa pagat\n\nAdeu");
 });
