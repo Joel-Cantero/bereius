@@ -21,6 +21,9 @@ const FAILURE_CODES = new Set([
   "unlinked_customer",
   "invalid_delivery",
   "delivery_unknown",
+  "stay_rate_required",
+  "stay_rate_unavailable",
+  "stay_rate_estimate_unverified",
 ]);
 
 export function operationFailureCode(error: unknown): string {

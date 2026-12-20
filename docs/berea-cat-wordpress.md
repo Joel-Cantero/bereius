@@ -536,6 +536,11 @@ application expects `pc30` with `30 × nights`.
 **Treat fields 47, 51 and 52 as advisory.** Recompute nights, SKU and billable units from dates,
 headcount and board type at intake. Do not carry the WordPress numbers into a quote.
 
+Bereius captures the applicable Holded stay rate when it creates the booking during import, not
+at the Gravity Forms submission timestamp. If the catalogue cannot be read, intake still creates
+the booking and advances normally; an operator must confirm the current rate before issuing its
+first estimate.
+
 ## What this changes for Berea Booking Manager
 
 1. **The "no customer-facing account area" non-goal is now only true of this application.**

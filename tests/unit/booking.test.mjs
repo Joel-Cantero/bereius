@@ -7,6 +7,9 @@ import {
   calculatePayableFinalSettlement,
   classifySettlementLines,
   countNights,
+  documentLineRate,
+  quoteStay,
+  resolveServiceSku,
 } from "../../modules/booking/services/pricing.ts";
 import { bookingDeletionRefusal } from "../../modules/booking/deletion.ts";
 import {
@@ -14,8 +17,61 @@ import {
   paymentReminderBody,
 } from "../../modules/booking/payment-reminder.ts";
 import { bookingManagementSubject, stayDescription } from "../../modules/booking/wording.ts";
+import {
+  rateForEstimate,
+  selectStayService,
+  stayRateLine,
+  stayRateRevision,
+} from "../../modules/booking/stay-rate.ts";
 
 const day = (date) => new Date(`${date}T00:00:00Z`);
+
+const frozen = {
+  source: "intake",
+  capturedAt: "2027-01-05T00:00:00Z",
+  serviceId: "season-old",
+  accountId: "sales",
+  label: "Pensió completa",
+  price: "30.1234",
+  taxIncluded: true,
+  taxes: ["s_iva_10"],
+  discount: 0,
+};
+
+test("a new band and a new catalogue price do not replace the original tariff", () => {
+  const correctedHeadcount = 40;
+  const newSku = resolveServiceSku("FULL_BOARD", correctedHeadcount);
+  assert.equal(newSku, "pc40");
+  assert.equal(selectStayService(newSku, { pc40: "season-new" }, null), "season-new");
+  const agreed = rateForEstimate({ ...frozen, estimateId: "issued" }, "issued");
+  const line = stayRateLine(agreed);
+  const result = quoteStay({
+    startDate: day("2027-06-01"),
+    endDate: day("2027-06-03"),
+    headcount: correctedHeadcount,
+    rate: documentLineRate(line, agreed.taxIncluded),
+    depositCents: 20_000,
+  });
+  assert.equal(rateForEstimate(agreed, "unrelated-import"), null);
+  assert.equal(line.serviceId, "season-old");
+  assert.equal(result.units, 80);
+  assert.equal(result.stayTotalCents, 240_987);
+});
+
+test("honors the per-customer service before the negotiated and standard tariff", () => {
+  const catalogue = { pc30: "standard" };
+  assert.equal(selectStayService("pc30", catalogue, "override", "negotiated"), "override");
+  assert.equal(selectStayService("pc30", catalogue, null, "negotiated"), "negotiated");
+  assert.equal(selectStayService("pc30", catalogue, null), "standard");
+});
+
+test("tariff confirmation becomes stale if the exact price or booking changed", () => {
+  const booking = { id: "booking", updatedAt: day("2027-01-05") };
+  const first = stayRateRevision(booking, frozen);
+  assert.equal(first, stayRateRevision(booking, { ...frozen, capturedAt: "2027-01-06T00:00:00Z" }));
+  assert.notEqual(first, stayRateRevision(booking, { ...frozen, price: "30.1235" }));
+  assert.notEqual(first, stayRateRevision({ ...booking, updatedAt: day("2027-01-07") }, frozen));
+});
 
 test("counts nights across a clock change and rejects inverted dates", () => {
   assert.equal(countNights(day("2027-03-27"), day("2027-03-29")), 2);

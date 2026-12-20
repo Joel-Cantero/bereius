@@ -17,7 +17,7 @@ import {
   calculatePayableFinalSettlement,
   classifySettlementLines,
   settlementLineTotal,
-  type SettlementRate,
+  documentLineRate,
   validFinalUnits,
   VAT_PERCENT,
 } from "@/modules/booking/services/pricing";
@@ -64,19 +64,10 @@ type SettlementBooking = {
   payments: readonly unknown[];
 };
 
-function rateOf(line: HoldedDocumentLine, taxIncluded: boolean): SettlementRate {
-  const taxes = line.taxes ?? [];
-  const vat = taxes[0]?.match(/^s_iva_(\d{1,2})$/u);
-  const discount = line.discount ?? 0;
-  if (
-    taxes.length > 1 ||
-    (taxes.length === 1 && !vat && taxes[0] !== "s_iva_nosujeto") ||
-    discount < 0 ||
-    discount > 100
-  ) {
-    throw new FinalSettlementError("estimate_unverified");
-  }
-  return { price: line.price, vatPercent: vat ? Number(vat[1]) : 0, discount, taxIncluded };
+function rateOf(line: HoldedDocumentLine, taxIncluded: boolean) {
+  const rate = documentLineRate(line, taxIncluded);
+  if (!rate) throw new FinalSettlementError("estimate_unverified");
+  return rate;
 }
 
 function tariffLine(

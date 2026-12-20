@@ -33,6 +33,7 @@ import {
 import {
   approveBookingAction,
   approveBookingWithoutEmailAction,
+  confirmStayRateAction,
   cancelBookingAction,
   recordPaymentAction,
   rejectBookingAction,
@@ -47,6 +48,8 @@ import {
 } from "@/modules/booking/actions/final-settlement";
 import { FinalSettlementForm } from "@/modules/booking/components/final-settlement-form";
 import { getFinalSettlementTerms } from "@/modules/booking/services/final-settlement";
+import { getStayRateReview } from "@/modules/booking/services/stay-rate";
+import { stayRateSchema } from "@/modules/booking/stay-rate";
 import {
   AuthorizationError,
   requireBookingActor,
@@ -170,6 +173,11 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
   const awaitingFinalPayment =
     booking.state === "AWAITING_FINAL_PAYMENT" && !booking.finalPaymentOperation;
   const linkedEstimate = booking.documents.find((document) => document.type === "ESTIMATE");
+  const stayRate = stayRateSchema.safeParse(booking.stayRate).data;
+  const needsStayRate =
+    !linkedEstimate &&
+    !stayRate &&
+    (booking.state === "IN_REVIEW" || booking.state === "AWAITING_PAYMENT");
   const [
     contact,
     paymentCandidates,
@@ -178,6 +186,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     staySyncFailed,
     paymentReminder,
     finalSettlementTerms,
+    stayRateReview,
   ] = await Promise.all([
     inspectCustomerContact(booking.id),
     booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation
@@ -194,7 +203,13 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     booking.state === "REVIEWING_STAY" && linkedEstimate
       ? getFinalSettlementTerms(booking, linkedEstimate.holdedId)
       : null,
+    needsStayRate && booking.stayRate === null ? getStayRateReview(booking) : null,
   ]);
+  const rateMoney = new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "EUR",
+    maximumFractionDigits: 8,
+  });
   const linkedEstimateId = linkedEstimate?.holdedId ?? null;
   const linkedEstimateNeedsRefresh =
     booking.state === "AWAITING_PAYMENT" &&
@@ -226,6 +241,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     reserveInvoiceStatus === "reserveInvoiceUnknown" ||
     reserveInvoiceStatus === "reserveInvoiceDeliveryUnknown";
   const canResendQuote =
+    !needsStayRate &&
     (!booking.bankPaymentOperation || booking.bankPaymentOperation.status === "COMPLETED") &&
     booking.state === "AWAITING_PAYMENT";
   const linkedEstimateUnsent =
@@ -578,7 +594,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
           },
         ]
       : []),
-    ...(booking.state === "IN_REVIEW"
+    ...(booking.state === "IN_REVIEW" && !needsStayRate
       ? [
           {
             id: "approveWithoutEmail",
@@ -595,6 +611,10 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
               />
             ),
           },
+        ]
+      : []),
+    ...(booking.state === "IN_REVIEW"
+      ? [
           {
             id: "reject",
             label: t("actions.reject"),
@@ -688,9 +708,19 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
               {" · "}
               {t(`board.${booking.boardType}`)}
             </p>
+            {stayRate ? (
+              <p className="text-sm text-muted-foreground">
+                {t(`stayRate.${stayRate.source}`, {
+                  price: rateMoney.format(Number(stayRate.price)),
+                  date: dateTimeFormat.format(new Date(stayRate.capturedAt)),
+                })}
+                {stayRate.label ? ` · ${stayRate.label}` : null}
+                {!stayRate.taxIncluded ? ` · ${t("stayRate.excludingVat")}` : null}
+              </p>
+            ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {booking.state === "IN_REVIEW" ? (
+            {booking.state === "IN_REVIEW" && !needsStayRate ? (
               <DecisionForm
                 action={approveBookingAction}
                 showQuoteProgress
@@ -727,6 +757,39 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         </div>
       </header>
 
+      {needsStayRate ? (
+        <section aria-labelledby="stay-rate-heading">
+          <Card>
+            <CardHeader>
+              <CardTitle id="stay-rate-heading">{t("stayRate.reviewTitle")}</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-wrap items-start justify-between gap-3">
+              {stayRateReview?.status === "ready" ? (
+                <>
+                  <div className="text-sm">
+                    <p>{t("stayRate.reviewDescription")}</p>
+                    <p className="font-medium tabular-nums">
+                      {t("stayRate.current", { price: rateMoney.format(stayRateReview.price) })}
+                      {stayRateReview.label ? ` · ${stayRateReview.label}` : null}
+                    </p>
+                  </div>
+                  <DecisionForm
+                    action={confirmStayRateAction}
+                    bookingRequestId={booking.id}
+                    revision={stayRateReview.revision}
+                    label={t("stayRate.confirm")}
+                  />
+                </>
+              ) : (
+                <p role="alert" className="text-sm">
+                  {t("errors.stay_rate_unavailable")}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+      ) : null}
+
       {needsAttention ? (
         <section aria-labelledby="attention-heading">
           <Card className="border-amber-500/40 bg-amber-50/50 dark:bg-amber-950/10">
@@ -740,7 +803,9 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
               {staySyncFailed ? (
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <p role="alert" className="text-sm">
-                    {t("detail.staySyncFailed")}
+                    {lastQuoteEvent?.failureCode === "stay_rate_estimate_unverified"
+                      ? t("errors.stay_rate_estimate_unverified")
+                      : t("detail.staySyncFailed")}
                   </p>
                   <QuoteResendForm
                     action={retryStaySyncAction}

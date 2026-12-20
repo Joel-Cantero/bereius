@@ -14,6 +14,7 @@ import {
   QuoteResendError,
   requestQuoteResend,
 } from "@/modules/booking/services/quoting";
+import { StayRateError } from "@/modules/booking/services/stay-rate";
 
 const schema = z.object({ bookingRequestId: z.string().trim().min(1).max(120) });
 
@@ -36,17 +37,19 @@ export async function resendQuoteAction(
     const reason =
       error instanceof AuthorizationError
         ? error.code
-        : error instanceof z.ZodError
-          ? "invalid"
-          : error instanceof QuoteProcessingError
-            ? "quote_processing_failed"
-            : error instanceof QuoteResendError
-              ? error.code === "wrong_state"
-                ? "state_changed"
-                : error.code === "busy"
-                  ? "quote_busy"
-                  : "quote_delivery_unknown"
-              : "unknown";
+        : error instanceof StayRateError
+          ? error.code
+          : error instanceof z.ZodError
+            ? "invalid"
+            : error instanceof QuoteProcessingError
+              ? "quote_processing_failed"
+              : error instanceof QuoteResendError
+                ? error.code === "wrong_state"
+                  ? "state_changed"
+                  : error.code === "busy"
+                    ? "quote_busy"
+                    : "quote_delivery_unknown"
+                : "unknown";
     logger.warn({ event: "booking_quote_resend_failed", reason }, "quote resend refused");
     return { status: "error", reason };
   }

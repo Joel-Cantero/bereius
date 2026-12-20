@@ -1225,6 +1225,9 @@
         "invalid_delivery": "The document delivery details are invalid.",
         "delivery_unknown": "Delivery could not be confirmed. Resend is blocked to prevent duplicate emails.",
         "interrupted": "Delivery was interrupted before confirmation. Holded may have sent the email; do not resend without verification.",
+        "stay_rate_required": "Confirm the stay rate before preparing the estimate.",
+        "stay_rate_unavailable": "No valid stay rate is available.",
+        "stay_rate_estimate_unverified": "The agreed line or amount could not be verified in Holded.",
         "unexpected": "An unexpected error occurred. Check the integration before retrying."
       },
       "events": {
@@ -1242,7 +1245,8 @@
         "STAY_CHANGED": "Stay details changed",
         "STAY_REVIEWED": "Stay reviewed",
         "ESTIMATE_UPDATED": "Estimate updated in Holded",
-        "PAYMENT_REMINDER_SENT": "Payment reminder sent to the customer"
+        "PAYMENT_REMINDER_SENT": "Payment reminder sent to the customer",
+        "STAY_RATE_CONFIRMED": "Stay rate confirmed manually"
       }
     },
     "queue": {
@@ -1444,6 +1448,16 @@
       "referenceLabel": "Transfer reference",
       "submit": "Save"
     },
+    "stayRate": {
+      "intake": "Rate at booking creation: {price} per unit · {date}",
+      "confirmed": "Confirmed rate: {price} per unit · {date}",
+      "estimate": "Rate from linked estimate: {price} per unit · {date}",
+      "excludingVat": "Excluding VAT",
+      "reviewTitle": "Confirm the stay rate",
+      "reviewDescription": "No initial rate was saved. Confirm the current rate before creating the estimate.",
+      "current": "Current rate in Holded: {price} per unit, including VAT",
+      "confirm": "Confirm rate"
+    },
     "finalSettlement": {
       "title": "Stay settlement",
       "description": "Update the stay line's units and deduct the advance and, if the house is clean, the deposit. Send the updated estimate to the customer so they can pay the rest.",
@@ -1636,6 +1650,10 @@
       "delete_busy": "A synchronization is still pending for this booking. Try again later.",
       "final_busy": "An operation is in progress for this booking. Try again later.",
       "final_missing_terms": "Agreed terms (price, advance, deposit, payment or Holded contact) are missing, so the settlement cannot be calculated.",
+      "stay_rate_required": "Confirm the stay rate before preparing the estimate.",
+      "stay_rate_unavailable": "A valid rate could not be read from Holded. Check the rate settings and try again.",
+      "stay_rate_changed": "The booking or rate changed. Review the updated price and confirm it again.",
+      "stay_rate_estimate_unverified": "The agreed line or amount could not be verified. Review the linked estimate in Holded before trying again.",
       "final_invalid_units": "The number of stay units is not valid.",
       "final_terms_changed": "The estimate or booking has changed. Review the updated details before sending the estimate.",
       "final_holded_unavailable": "The estimate cannot be read in Holded right now. Try again later.",

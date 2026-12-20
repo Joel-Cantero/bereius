@@ -319,6 +319,8 @@ model BookingRequest {
   headcount           Int
   // Person-nights actually billed, after the 30-place floor.
   billableUnits       Int?
+  // Holded stay rate frozen at intake or explicitly confirmed before quoting.
+  stayRate            Json?
   // Amounts in integer cents; floating point never touches money.
   unitPriceCents      Int?
   advanceCents        Int?
@@ -521,6 +523,7 @@ enum BookingOperationEventType {
   ESTIMATE_UPDATED
   STAY_REVIEWED
   PAYMENT_REMINDER_SENT
+  STAY_RATE_CONFIRMED
 }
 
 model BookingOperationEvent {

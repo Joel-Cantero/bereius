@@ -252,7 +252,8 @@ on approval. A bank-backed payment selection creates the linked reserve invoice.
 - **Edit the stay at any time.** From **Other actions → Edit stay**, operators can change the
   arrival, departure, or headcount of a booking in review, awaiting payment, confirmed or invoiced.
   The history records the before and after values. If a Holded estimate exists, the save
-  reprices it, updates it in place and resends it when it had been sent; awaiting-payment bookings
+  recalculates the billable units at the agreed stay rate, updates it in place and resends it when
+  it had been sent; awaiting-payment bookings
   get a fresh payment deadline and their open bank proposals are invalidated, while confirmed
   bookings keep the advance already paid. A created Google Calendar event is moved too. Both run
   inside the save request as recorded jobs, like quote generation; there is no background drain.
@@ -265,6 +266,11 @@ on approval. A bank-backed payment selection creates the linked reserve invoice.
   claims that booking's durable job and waits for Holded while showing a progress dialog.
   A failed immediate attempt is recorded for operator review; it does not undo the approval.
   Approved bookings with an untouched quote job can resume it from Documents without reapproving.
+  Bereius captures the Holded stay rate when it imports a new booking request. The first estimate
+  and later stay corrections retain that unit price, even when the headcount moves to a different
+  rate band. If the rate was unavailable at intake or the request predates the capture, an operator
+  confirms the current rate before generating the first estimate. Existing linked estimates retain
+  their agreed line price; there is no historical backfill from today's catalogue.
   Approval, rejection and confirmation emails are sent in the same request.
 - **Credentials are application settings, not environment variables.** An administrator configures
   the Holded API key, the Gravity Forms credentials and the booking SMTP mailbox under

@@ -17,6 +17,7 @@ import {
 } from "@/modules/booking/schema";
 import { countNights } from "@/modules/booking/services/pricing";
 import { resolveIntegration } from "@/modules/booking/services/settings";
+import { intakeRateReader } from "@/modules/booking/services/stay-rate";
 
 export const INTAKE_SOURCE = "gravity-forms";
 
@@ -90,11 +91,29 @@ async function advanceCursor(entryId: string, createdAt: Date): Promise<string> 
   }
 }
 
-async function persistSubmission(submission: BookingSubmission): Promise<boolean> {
+async function persistSubmission(
+  submission: BookingSubmission,
+  readRate: ReturnType<typeof intakeRateReader>,
+): Promise<boolean> {
   const { customer, stay } = submission;
 
   // Rejects an impossible stay before it reaches an operator's queue.
   countNights(stay.startDate, stay.endDate);
+  const submittedAt = parseGravityFormsTimestamp(submission.submittedAt);
+  const alreadyImported = await db.bookingRequest.findUnique({
+    where: { gravityEntryId_submittedAt: { gravityEntryId: submission.entryId, submittedAt } },
+    select: { id: true },
+  });
+  if (alreadyImported) return false;
+  const knownCustomer = await db.customer.findUnique({
+    where: { taxId: customer.taxId },
+    select: { negotiatedServiceId: true },
+  });
+  const stayRate = await readRate(
+    stay,
+    { taxId: customer.taxId, negotiatedServiceId: knownCustomer?.negotiatedServiceId ?? null },
+    submission.entryId,
+  );
 
   try {
     await db.$transaction(async (tx) => {
@@ -135,7 +154,8 @@ async function persistSubmission(submission: BookingSubmission): Promise<boolean
           startDate: stay.startDate,
           endDate: stay.endDate,
           headcount: stay.headcount,
-          submittedAt: parseGravityFormsTimestamp(submission.submittedAt),
+          submittedAt,
+          ...(stayRate ? { stayRate } : {}),
         },
       });
     });
@@ -177,6 +197,7 @@ export async function runIntake(options: RunIntakeOptions = {}): Promise<IntakeS
 
   const startingCursor = await readCursor();
   const entries = await client.fetchEntriesAfter(startingCursor);
+  const readRate = intakeRateReader();
 
   const summary: IntakeSummary = {
     read: entries.length,
@@ -207,7 +228,7 @@ export async function runIntake(options: RunIntakeOptions = {}): Promise<IntakeS
         },
         "booking intake rejected a malformed entry",
       );
-    } else if (await persistSubmission(parsed.submission)) {
+    } else if (await persistSubmission(parsed.submission, readRate)) {
       summary.created += 1;
     } else {
       summary.skipped += 1;

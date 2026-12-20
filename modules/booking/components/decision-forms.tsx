@@ -44,6 +44,7 @@ export function DecisionForm({
   action,
   bookingRequestId,
   expectedFrom,
+  revision,
   label,
   requiresReason = false,
   showQuoteProgress = false,
@@ -52,6 +53,7 @@ export function DecisionForm({
   action: DecisionAction;
   bookingRequestId: string;
   expectedFrom?: "IN_REVIEW";
+  revision?: string;
   label: string;
   requiresReason?: boolean;
   showQuoteProgress?: boolean;
@@ -68,6 +70,7 @@ export function DecisionForm({
     <form action={formAction} className="flex flex-col gap-2">
       <input type="hidden" name="bookingRequestId" value={bookingRequestId} />
       {expectedFrom ? <input type="hidden" name="expectedFrom" value={expectedFrom} /> : null}
+      {revision ? <input type="hidden" name="revision" value={revision} /> : null}
 
       {requiresReason ? (
         <div className="flex flex-col gap-1">

@@ -21,6 +21,7 @@ import {
   type ConfirmationAmounts,
 } from "@/modules/booking/services/pricing";
 import { normalizeTaxId, resolveIntegration } from "@/modules/booking/services/settings";
+import { captureEstimateStayRate } from "@/modules/booking/services/stay-rate";
 
 export const CONTACT_FIELDS = [
   "name",
@@ -385,6 +386,7 @@ export async function createBookingFromContract(command: ContractBookingCommand)
 
   const terms = await readEstimateTerms(client, config.depositServiceId, estimate);
 
+  const stayRate = await captureEstimateStayRate(client, config, estimate.id, contact.id);
   const bookingRequestId = await db.$transaction(async (tx) => {
     // Two operators, or a double click, must not open two requests for one contract.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${contractEntryId(estimate.id)}))`;
@@ -446,6 +448,7 @@ export async function createBookingFromContract(command: ContractBookingCommand)
         endDate: command.endDate,
         headcount: command.headcount,
         submittedAt: terms.approvedAt,
+        ...(stayRate ? { stayRate } : {}),
       },
       select: { id: true },
     });

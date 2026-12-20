@@ -1228,6 +1228,9 @@
         "invalid_delivery": "Les dades de l'enviament del document no són vàlides.",
         "delivery_unknown": "No s'ha pogut confirmar l'enviament. El reenvio està bloquejat per evitar correus duplicats.",
         "interrupted": "L'enviament es va interrompre abans de confirmar-se. Holded pot haver enviat el correu; comprova-ho abans de reenviar.",
+        "stay_rate_required": "Cal confirmar la tarifa abans de preparar el pressupost.",
+        "stay_rate_unavailable": "No hi ha cap tarifa d'estada vàlida disponible.",
+        "stay_rate_estimate_unverified": "No s'ha pogut verificar la partida o l'import pactat a Holded.",
         "unexpected": "S'ha produït un error inesperat. Revisa la integració abans de tornar-ho a provar."
       },
       "events": {
@@ -1245,7 +1248,8 @@
         "STAY_CHANGED": "Dades de l’estada modificades",
         "STAY_REVIEWED": "Estada revisada",
         "ESTIMATE_UPDATED": "Pressupost actualitzat a Holded",
-        "PAYMENT_REMINDER_SENT": "Recordatori de pagament enviat al client"
+        "PAYMENT_REMINDER_SENT": "Recordatori de pagament enviat al client",
+        "STAY_RATE_CONFIRMED": "Tarifa d'estada confirmada manualment"
       }
     },
     "queue": {
@@ -1447,6 +1451,16 @@
       "referenceLabel": "Concepte de la transferència",
       "submit": "Desa"
     },
+    "stayRate": {
+      "intake": "Tarifa en crear la reserva: {price} per unitat · {date}",
+      "confirmed": "Tarifa confirmada: {price} per unitat · {date}",
+      "estimate": "Tarifa del pressupost vinculat: {price} per unitat · {date}",
+      "excludingVat": "Sense IVA",
+      "reviewTitle": "Confirma la tarifa d'estada",
+      "reviewDescription": "No hi ha cap tarifa inicial desada. Confirma la tarifa vigent abans de crear el pressupost.",
+      "current": "Tarifa vigent a Holded: {price} per unitat, IVA inclòs",
+      "confirm": "Confirma la tarifa"
+    },
     "finalSettlement": {
       "title": "Liquidació de l'estada",
       "description": "Actualitza les unitats de la partida d'estada i descompta la bestreta i, si la casa està neta, el dipòsit. Envia el pressupost actualitzat al client perquè pagui la resta.",
@@ -1639,6 +1653,10 @@
       "delete_busy": "Encara hi ha una sincronització pendent per a aquesta reserva. Torna-ho a provar més tard.",
       "final_busy": "Hi ha una operació en curs per a aquesta reserva. Torna-ho a provar més tard.",
       "final_missing_terms": "Falten condicions pactades (preu, bestreta, dipòsit, pagament o contacte de Holded) per calcular la liquidació.",
+      "stay_rate_required": "Confirma la tarifa d'estada abans de pressupostar.",
+      "stay_rate_unavailable": "No s'ha pogut obtenir una tarifa vàlida de Holded. Revisa la configuració de tarifes i torna-ho a provar.",
+      "stay_rate_changed": "La reserva o la tarifa ha canviat. Revisa el preu actualitzat i confirma'l de nou.",
+      "stay_rate_estimate_unverified": "No s'ha pogut verificar la partida o l'import pactat. Revisa el pressupost vinculat a Holded abans de tornar-ho a provar.",
       "final_invalid_units": "El nombre d'unitats d'estada no és vàlid.",
       "final_terms_changed": "El pressupost o la reserva han canviat. Revisa les dades actualitzades abans d'enviar el pressupost.",
       "final_holded_unavailable": "Ara no es pot llegir el pressupost a Holded. Torna-ho a provar més tard.",

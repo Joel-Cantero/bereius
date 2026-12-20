@@ -87,12 +87,11 @@ export function resolveServiceSku(boardType: BoardType, headcount: number): stri
 }
 
 export interface StayQuoteInput {
-  boardType: BoardType;
   headcount: number;
   startDate: Date;
   endDate: Date;
-  /** Gross price per person and night, read from the Holded service. */
-  unitPriceCents: number;
+  rate: SettlementRate;
+  otherLinesCents?: number;
   /** Refundable deposit price, read from its configured Holded service. */
   depositCents: number;
 }
@@ -102,7 +101,6 @@ export interface StayQuote {
   billableHeadcount: number;
   /** Person-nights actually billed. */
   units: number;
-  serviceSku: string;
   unitPriceCents: number;
   stayTotalCents: number;
   advanceCents: number;
@@ -148,25 +146,21 @@ export function calculateConfirmationAmounts(
  * than leaving a repeating decimal for the accounting system to interpret.
  */
 export function quoteStay(input: StayQuoteInput): StayQuote {
-  if (!Number.isInteger(input.unitPriceCents) || input.unitPriceCents < 0) {
-    throw new BookingPricingError(
-      "invalid_unit_price",
-      "Unit price must be a whole number of cents",
-    );
+  if (!Number.isFinite(input.rate.price) || input.rate.price <= 0) {
+    throw new BookingPricingError("invalid_unit_price", "A positive unit price is required");
   }
 
   const nights = countNights(input.startDate, input.endDate);
   const billable = billableHeadcount(input.headcount);
   const units = nights * billable;
-  const stayTotalCents = input.unitPriceCents * units;
+  const stayTotalCents = settlementLineTotal(input.rate, units) + (input.otherLinesCents ?? 0);
   const confirmation = calculateConfirmationAmounts(stayTotalCents, input.depositCents);
 
   return {
     nights,
     billableHeadcount: billable,
     units,
-    serviceSku: resolveServiceSku(input.boardType, input.headcount),
-    unitPriceCents: input.unitPriceCents,
+    unitPriceCents: settlementLineTotal(input.rate, 1),
     stayTotalCents,
     ...confirmation,
   };
@@ -185,6 +179,7 @@ export function classifySettlementLines<
   stayServiceIds: ReadonlySet<string>,
   deductionServiceIds: readonly string[],
   deductionNames: readonly string[],
+  stayNames: readonly string[] = [],
 ) {
   const kept = entries.filter(
     ({ line }) =>
@@ -202,6 +197,7 @@ export function classifySettlementLines<
   const matches = candidates.filter(
     ({ line }) =>
       (line.serviceId !== undefined && stayServiceIds.has(line.serviceId)) ||
+      stayNames.includes(line.name?.trim() ?? "") ||
       /^(?:pensió completa|pens[ií][oó]n completa|dret de cuina|derecho de cocina|full board|self.catering)\b/iu.test(
         line.name?.trim() ?? "",
       ),
@@ -218,6 +214,23 @@ export interface SettlementRate {
   vatPercent: number;
   discount: number;
   taxIncluded: boolean;
+}
+
+export function documentLineRate(
+  line: { price: number; taxes?: string[]; discount?: number },
+  taxIncluded: boolean,
+): SettlementRate | null {
+  const taxes = line.taxes ?? [];
+  const vat = taxes[0]?.match(/^s_iva_(\d{1,2})$/u);
+  const discount = line.discount ?? 0;
+  if (
+    taxes.length > 1 ||
+    (taxes.length === 1 && !vat && taxes[0] !== "s_iva_nosujeto") ||
+    discount < 0 ||
+    discount > 100
+  )
+    return null;
+  return { price: line.price, vatPercent: vat ? Number(vat[1]) : 0, discount, taxIncluded };
 }
 
 function roundCents(amount: number): number {
