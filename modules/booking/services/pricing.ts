@@ -25,7 +25,8 @@ export class BookingPricingError extends Error {
       | "invalid_unit_price"
       | "invalid_total"
       | "invalid_deposit"
-      | "invalid_paid_advance",
+      | "invalid_paid_advance"
+      | "no_balance",
     message: string,
   ) {
     super(message);
@@ -216,4 +217,16 @@ export function calculateFinalSettlement(input: FinalSettlementInput) {
     creditedDepositCents,
     balanceCents,
   };
+}
+
+/**
+ * The final contract only exists to collect a remaining balance; a zero or
+ * negative one is a refund and stays with the operator.
+ */
+export function calculatePayableFinalSettlement(input: FinalSettlementInput) {
+  const settlement = calculateFinalSettlement(input);
+  if (settlement.balanceCents <= 0) {
+    throw new BookingPricingError("no_balance", "The final settlement has no balance to collect");
+  }
+  return settlement;
 }

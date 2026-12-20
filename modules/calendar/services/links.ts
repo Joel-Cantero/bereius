@@ -42,7 +42,7 @@ function changed(link: LinkSnapshot, entry: CalendarEntry, booking: BookingDates
     link.allDay !== entry.allDay ||
     link.bookingStartDate.getTime() !== booking.startDate.getTime() ||
     link.bookingEndDate.getTime() !== booking.endDate.getTime() ||
-    !["CONFIRMED", "COMPLETED"].includes(booking.state)
+    !["CONFIRMED", "REVIEWING_STAY", "AWAITING_FINAL_PAYMENT", "COMPLETED"].includes(booking.state)
   );
 }
 

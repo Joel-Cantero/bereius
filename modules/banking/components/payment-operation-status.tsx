@@ -23,11 +23,13 @@ type ResumeAction = (
 function ResumeForm({
   bookingRequestId,
   resumeAction,
+  namespace,
 }: {
   bookingRequestId: string;
   resumeAction: ResumeAction;
+  namespace: string;
 }) {
-  const t = useTranslations("BankMovements.payment");
+  const t = useTranslations(namespace);
   const errors = useTranslations("BankMovements.proposals.errors");
   const [state, formAction, pending] = useActionState(resumeAction, IDLE);
 
@@ -55,11 +57,15 @@ function ResumeForm({
 export function PaymentOperationStatus({
   operation,
   resumeAction,
+  final = false,
 }: {
   operation: BankPaymentOperationSummary;
   resumeAction?: ResumeAction;
+  /** The post-stay payment that completes the booking, rather than the advance. */
+  final?: boolean;
 }) {
-  const t = useTranslations("BankMovements.payment");
+  const namespace = final ? "BankMovements.finalPayment" : "BankMovements.payment";
+  const t = useTranslations(namespace);
 
   return (
     <Alert
@@ -71,7 +77,11 @@ export function PaymentOperationStatus({
         <p role="status">{t(`statuses.${operation.status}`)}</p>
         <p>{t("stage", { stage: t(`stages.${operation.stage}`) })}</p>
         {resumeAction && RESUMABLE.includes(operation.status) ? (
-          <ResumeForm bookingRequestId={operation.bookingRequestId} resumeAction={resumeAction} />
+          <ResumeForm
+            bookingRequestId={operation.bookingRequestId}
+            resumeAction={resumeAction}
+            namespace={namespace}
+          />
         ) : null}
       </AlertDescription>
     </Alert>

@@ -121,6 +121,7 @@ export async function listBookingPaymentCandidates(
       amountMinor: { gte: bounds.minimum, lte: bounds.maximum },
       payment: null,
       paymentOperation: null,
+      finalPaymentOperation: null,
       proposals: {
         none: {
           bookingRequestId,
@@ -178,18 +179,70 @@ export async function listBookingPaymentCandidates(
     }));
 }
 
+/** Unused incoming transfers for exactly the final balance, received since the stay began. */
+export async function listFinalPaymentCandidates(
+  bookingRequestId: string,
+): Promise<BookingPaymentCandidate[]> {
+  const booking = await db.bookingRequest.findUnique({
+    where: { id: bookingRequestId },
+    select: {
+      state: true,
+      startDate: true,
+      finalBalanceCents: true,
+      finalPaymentOperation: { select: { id: true } },
+      documents: { where: { type: "ESTIMATE" }, take: 1, select: { documentNumber: true } },
+    },
+  });
+  if (
+    !booking ||
+    booking.state !== "AWAITING_FINAL_PAYMENT" ||
+    booking.finalPaymentOperation ||
+    booking.finalBalanceCents === null ||
+    booking.finalBalanceCents <= 0
+  ) {
+    return [];
+  }
+  const expected = BigInt(booking.finalBalanceCents);
+  const rows = await db.bankMovement.findMany({
+    where: {
+      direction: "INCOME",
+      currency: "EUR",
+      bookingDate: { gte: booking.startDate },
+      amountMinor: expected,
+      payment: null,
+      paymentOperation: null,
+      finalPaymentOperation: null,
+    },
+    orderBy: [{ bookingDate: "desc" }, { holdedMovementId: "asc" }],
+    take: BANK_PAYMENT_CANDIDATE_LIMIT,
+    select: { id: true, bookingDate: true, narrative: true, amountMinor: true },
+  });
+  const documentNumber = booking.documents[0]?.documentNumber ?? null;
+  return rows.map((movement) => ({
+    movementId: movement.id,
+    bookingDate: serializedBankDate(movement.bookingDate)!,
+    narrative: movement.narrative,
+    amountMinor: movement.amountMinor.toString(),
+    expectedAmountMinor: expected.toString(),
+    differenceMinor: "0",
+    currency: "EUR" as const,
+    estimateReferenceFound: hasEstimateReference(movement.narrative, documentNumber),
+  }));
+}
+
 export async function listMovementBookingCandidates(
   movementId: string,
   page = 1,
 ): Promise<Extract<MovementCandidatesResult, { status: "ready" }>> {
   const movement = await db.bankMovement.findUnique({
     where: { id: movementId },
-    include: { payment: true, paymentOperation: true },
+    include: { payment: true, paymentOperation: true, finalPaymentOperation: true },
   });
   if (
     !movement ||
     movement.payment ||
     movement.paymentOperation ||
+    movement.finalPaymentOperation ||
     movement.direction !== "INCOME" ||
     movement.currency !== "EUR"
   ) {
@@ -226,11 +279,46 @@ export async function listMovementBookingCandidates(
       },
     },
   });
-  const candidates = bookings
+  // Final balances are matched exactly, so they come first and need no proximity check.
+  const finalBookings =
+    movement.amountMinor <= BigInt(2_147_483_647)
+      ? await db.bookingRequest.findMany({
+          where: {
+            state: "AWAITING_FINAL_PAYMENT",
+            finalPaymentOperation: null,
+            finalBalanceCents: Number(movement.amountMinor),
+            startDate: { lte: movement.bookingDate },
+          },
+          orderBy: [{ startDate: "asc" }, { id: "asc" }],
+          select: {
+            id: true,
+            startDate: true,
+            endDate: true,
+            customer: { select: { name: true } },
+            documents: { where: { type: "ESTIMATE" }, take: 1, select: { documentNumber: true } },
+          },
+        })
+      : [];
+  const finalCandidates = finalBookings.map((booking) => ({
+    kind: "final" as const,
+    bookingRequestId: booking.id,
+    customerName: booking.customer.name,
+    startDate: booking.startDate.toISOString().slice(0, 10),
+    endDate: booking.endDate.toISOString().slice(0, 10),
+    estimateNumber: booking.documents[0]?.documentNumber ?? "",
+    expectedAmountMinor: movement.amountMinor.toString(),
+    difference: BigInt(0),
+    reference: hasEstimateReference(
+      movement.narrative,
+      booking.documents[0]?.documentNumber ?? null,
+    ),
+  }));
+  const advanceCandidates = bookings
     .filter((booking) => isBookingPaymentCandidate(movement, booking))
     .map((booking) => {
       const expected = expectedPaymentMinor(booking);
       return {
+        kind: "advance" as const,
         bookingRequestId: booking.id,
         customerName: booking.customer.name,
         startDate: booking.startDate.toISOString().slice(0, 10),
@@ -251,12 +339,14 @@ export async function listMovementBookingCandidates(
         a.startDate.localeCompare(b.startDate) ||
         a.bookingRequestId.localeCompare(b.bookingRequestId),
     );
+  const candidates = [...finalCandidates, ...advanceCandidates];
   return {
     status: "ready",
     total: candidates.length,
     candidates: candidates
       .slice((page - 1) * BANK_PAYMENT_CANDIDATE_LIMIT, page * BANK_PAYMENT_CANDIDATE_LIMIT)
       .map((candidate) => ({
+        kind: candidate.kind,
         bookingRequestId: candidate.bookingRequestId,
         customerName: candidate.customerName,
         startDate: candidate.startDate,
@@ -439,6 +529,7 @@ export async function queryBankMovements(
         direction: true,
         payment: { select: { id: true } },
         paymentOperation: { select: { bookingRequestId: true, stage: true, status: true } },
+        finalPaymentOperation: { select: { bookingRequestId: true, stage: true, status: true } },
         account: { select: { holdedAccountId: true, displayName: true } },
         proposals: {
           orderBy: { createdAt: "asc" },
@@ -499,6 +590,7 @@ export async function queryBankMovements(
       status: row.payment ? "reconciled" : "pending",
       direction: row.direction === "INCOME" ? "income" : "expense",
       operation: row.paymentOperation,
+      finalOperation: row.finalPaymentOperation,
       proposals: row.proposals.map((proposal) => ({
         id: proposal.id,
         status: proposalStatuses[proposal.status],

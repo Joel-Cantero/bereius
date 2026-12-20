@@ -28,6 +28,10 @@ export interface MovementCandidateActions {
     previous: ReconciliationActionState,
     data: FormData,
   ) => Promise<ReconciliationActionState>;
+  confirmFinalCandidateAction: (
+    previous: ReconciliationActionState,
+    data: FormData,
+  ) => Promise<ReconciliationActionState>;
 }
 
 function Candidate({
@@ -42,7 +46,9 @@ function Candidate({
   receivedCents: number;
   claimed: boolean;
 } & Pick<MovementCandidateActions, "confirmCandidateAction">) {
+  const final = candidate.kind === "final";
   const t = useTranslations("BankMovements.payment");
+  const progress = useTranslations(final ? "BankMovements.finalPayment" : "BankMovements.payment");
   const errors = useTranslations("BankMovements.proposals.errors");
   const proposals = useTranslations("BankMovements.proposals");
   const locale = useLocale();
@@ -66,7 +72,10 @@ function Candidate({
         >
           {candidate.customerName}
         </Link>
-        <span className="text-sm text-muted-foreground">{candidate.estimateNumber}</span>
+        <span className="text-sm text-muted-foreground">
+          {t(`kinds.${candidate.kind}`)}
+          {candidate.estimateNumber ? ` · ${candidate.estimateNumber}` : ""}
+        </span>
       </div>
       <p className="text-sm">
         {date(candidate.startDate)} — {date(candidate.endDate)}
@@ -83,6 +92,17 @@ function Candidate({
           %)
         </dd>
       </dl>
+      {final ? (
+        <p className="text-sm">{t("finalNote")}</p>
+      ) : receivedCents > 20_000 ? (
+        <p className="text-sm">
+          {t("breakdown", { deposit: money(20_000), advance: money(receivedCents - 20_000) })}
+        </p>
+      ) : (
+        <p role="alert" className="text-sm">
+          {t("tooSmall")}
+        </p>
+      )}
       <form action={action}>
         <input type="hidden" name="bookingRequestId" value={candidate.bookingRequestId} />
         <input type="hidden" name="movementId" value={movementId} />
@@ -92,7 +112,7 @@ function Candidate({
             pending ||
             claimed ||
             state.status === "confirmed" ||
-            receivedCents <= 20_000 ||
+            (!final && receivedCents <= 20_000) ||
             receivedCents > 2_147_483_647
           }
         >
@@ -100,8 +120,8 @@ function Candidate({
         </Button>
         <ProgressDialog
           open={pending}
-          title={t("progressTitle")}
-          description={t("progressDescription")}
+          title={progress("progressTitle")}
+          description={progress("progressDescription")}
         />
       </form>
       {state.status === "confirmed" ? (
@@ -124,6 +144,7 @@ export function MovementBookingDialog({
   concept,
   loadCandidatesAction,
   confirmCandidateAction,
+  confirmFinalCandidateAction,
 }: {
   movementId: string;
   amountMinor: string;
@@ -150,8 +171,12 @@ export function MovementBookingDialog({
       }
     });
   }
-  async function confirm(previous: ReconciliationActionState, data: FormData) {
-    const state = await confirmCandidateAction(previous, data);
+  async function confirm(
+    action: MovementCandidateActions["confirmCandidateAction"],
+    previous: ReconciliationActionState,
+    data: FormData,
+  ) {
+    const state = await action(previous, data);
     // Once an operation exists, the movement is used even if it did not finish.
     if (
       state.status === "confirmed" ||
@@ -180,12 +205,6 @@ export function MovementBookingDialog({
         <div className="mt-4 flex flex-col gap-3">
           <p className="text-2xl font-semibold tabular-nums">{money(receivedCents)}</p>
           {concept ? <p className="break-words text-sm text-muted-foreground">{concept}</p> : null}
-          {receivedCents > 20_000 ? (
-            <p className="text-sm">
-              {t("breakdown", { deposit: money(20_000), advance: money(receivedCents - 20_000) })}
-            </p>
-          ) : null}
-          {receivedCents <= 20_000 ? <p role="alert">{t("tooSmall")}</p> : null}
           {loading ? <p role="status">{t("loading")}</p> : null}
           {result?.status === "error" ? (
             <div role="alert" className="flex flex-col gap-2">
@@ -204,11 +223,19 @@ export function MovementBookingDialog({
                 <ul>
                   {result.candidates.map((candidate) => (
                     <Candidate
-                      key={candidate.bookingRequestId}
+                      key={`${candidate.kind}:${candidate.bookingRequestId}`}
                       candidate={candidate}
                       movementId={movementId}
                       receivedCents={receivedCents}
-                      confirmCandidateAction={confirm}
+                      confirmCandidateAction={(previous, data) =>
+                        confirm(
+                          candidate.kind === "final"
+                            ? confirmFinalCandidateAction
+                            : confirmCandidateAction,
+                          previous,
+                          data,
+                        )
+                      }
                       claimed={claimed}
                     />
                   ))}

@@ -28,6 +28,7 @@ export interface MovementTableProps extends Partial<MovementCandidateActions> {
   confirmAction: ReconciliationActionsProps["confirmAction"];
   dismissAction: ReconciliationActionsProps["dismissAction"];
   resumeAction?: ReconciliationActionsProps["confirmAction"];
+  resumeFinalAction?: ReconciliationActionsProps["confirmAction"];
 }
 
 const GREEN_BADGE = "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200";
@@ -87,7 +88,9 @@ export function MovementTable({
   dismissAction,
   loadCandidatesAction,
   confirmCandidateAction,
+  confirmFinalCandidateAction,
   resumeAction,
+  resumeFinalAction,
 }: MovementTableProps) {
   const t = useTranslations("BankMovements");
   const empty = t("emptyValue");
@@ -114,14 +117,17 @@ export function MovementTable({
                 row.direction === "income" &&
                 row.currency === "EUR" &&
                 !row.operation &&
+                !row.finalOperation &&
                 loadCandidatesAction &&
-                confirmCandidateAction ? (
+                confirmCandidateAction &&
+                confirmFinalCandidateAction ? (
                   <MovementBookingDialog
                     movementId={row.id}
                     amountMinor={row.amountMinor}
                     concept={row.concept}
                     loadCandidatesAction={loadCandidatesAction}
                     confirmCandidateAction={confirmCandidateAction}
+                    confirmFinalCandidateAction={confirmFinalCandidateAction}
                   />
                 ) : (
                   (row.concept ?? empty)
@@ -148,7 +154,18 @@ export function MovementTable({
                 </TableCell>
               </TableRow>
             ) : null}
-            {(row.operation ? [] : row.proposals).map((proposal) => (
+            {row.finalOperation ? (
+              <TableRow>
+                <TableCell colSpan={5}>
+                  <PaymentOperationStatus
+                    operation={row.finalOperation}
+                    resumeAction={resumeFinalAction}
+                    final
+                  />
+                </TableCell>
+              </TableRow>
+            ) : null}
+            {(row.operation || row.finalOperation ? [] : row.proposals).map((proposal) => (
               <TableRow key={proposal.id} className="hover:bg-transparent">
                 <TableCell colSpan={5} className="bg-zinc-50/70 py-3 dark:bg-zinc-900/30">
                   <ReconciliationActions

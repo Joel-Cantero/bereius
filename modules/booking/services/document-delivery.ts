@@ -63,8 +63,8 @@ export function resolveDocumentRecipients(
   };
 }
 
-function supportsDelivery(type: string): type is "ESTIMATE" | "RESERVE_INVOICE" {
-  return type === "ESTIMATE" || type === "RESERVE_INVOICE";
+function supportsDelivery(type: string): type is "ESTIMATE" | "RESERVE_INVOICE" | "FINAL_INVOICE" {
+  return type === "ESTIMATE" || type === "RESERVE_INVOICE" || type === "FINAL_INVOICE";
 }
 
 export async function prepareDocumentDelivery(

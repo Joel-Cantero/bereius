@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { z } from "zod";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CalendarDays, ExternalLink, TriangleAlert } from "lucide-react";
+import { CalendarDays, ExternalLink, Trash2, TriangleAlert } from "lucide-react";
 
 import type { BookingState } from "@/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
 import { noIndexMetadata } from "@/lib/seo";
-import { holdedEstimateUrl } from "@/lib/holded/links";
+import { holdedEstimateUrl, holdedInvoiceUrl } from "@/lib/holded/links";
 import {
   confirmBookingPaymentCandidateAction,
   resumeBankPaymentAction,
@@ -15,7 +15,14 @@ import {
 } from "@/modules/banking/actions/reconciliation";
 import { BookingPaymentCandidates } from "@/modules/banking/components/booking-payment-candidates";
 import { PaymentOperationStatus } from "@/modules/banking/components/payment-operation-status";
-import { listBookingPaymentCandidates } from "@/modules/banking/services/queries";
+import {
+  confirmFinalPaymentCandidateAction,
+  resumeFinalPaymentAction,
+} from "@/modules/banking/actions/final-payment";
+import {
+  listBookingPaymentCandidates,
+  listFinalPaymentCandidates,
+} from "@/modules/banking/services/queries";
 import {
   changeCustomerAction,
   createContactAction,
@@ -33,7 +40,18 @@ import {
   updateAdvanceAction,
   updateBookingStayAction,
 } from "@/modules/booking/actions/decisions";
-import { AuthorizationError, requireBookingActor } from "@/modules/booking/authorization";
+import { deleteBookingAction } from "@/modules/booking/actions/deletion";
+import {
+  sendFinalContractAction,
+  startStayReviewAction,
+} from "@/modules/booking/actions/final-settlement";
+import { FinalSettlementForm } from "@/modules/booking/components/final-settlement-form";
+import {
+  AuthorizationError,
+  requireBookingActor,
+  type BookingActor,
+} from "@/modules/booking/authorization";
+import { bookingDeletionRefusal } from "@/modules/booking/deletion";
 import { ContactSyncButton } from "@/modules/booking/components/contact-sync";
 import { CustomerChange } from "@/modules/booking/components/customer-change";
 import { resendQuoteAction } from "@/modules/booking/actions/quotes";
@@ -70,7 +88,8 @@ const LIFECYCLE_PATH = [
   "IN_REVIEW",
   "AWAITING_PAYMENT",
   "CONFIRMED",
-  "INVOICED",
+  "REVIEWING_STAY",
+  "AWAITING_FINAL_PAYMENT",
   "COMPLETED",
 ] as const satisfies readonly BookingState[];
 
@@ -81,11 +100,20 @@ const STEP_STATE = {
   invoice: "AWAITING_PAYMENT",
   calendar: "CONFIRMED",
   confirmationMail: "CONFIRMED",
+  finalContract: "REVIEWING_STAY",
+  finalPayment: "AWAITING_FINAL_PAYMENT",
+  finalInvoice: "AWAITING_FINAL_PAYMENT",
 } as const satisfies Record<string, BookingState>;
 
 const stayDetails = z.object({
   before: z.object({ startDate: z.iso.date(), endDate: z.iso.date(), headcount: z.number().int() }),
   after: z.object({ startDate: z.iso.date(), endDate: z.iso.date(), headcount: z.number().int() }),
+});
+
+const stayReviewDetails = z.object({
+  headcount: z.object({ before: z.number().int(), after: z.number().int() }),
+  depositCredited: z.boolean(),
+  balanceCents: z.number().int(),
 });
 
 interface BookingDetailPageProps {
@@ -104,8 +132,9 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
   const locale = parseLoginLocale(rawLocale);
   setRequestLocale(locale);
 
+  let actor: BookingActor;
   try {
-    await requireBookingActor();
+    actor = await requireBookingActor();
   } catch (error) {
     if (error instanceof AuthorizationError) {
       redirect(
@@ -133,12 +162,16 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
       ? booking.advanceCents + booking.depositCents
       : null;
 
+  const awaitingFinalPayment =
+    booking.state === "AWAITING_FINAL_PAYMENT" && !booking.finalPaymentOperation;
   const [contact, paymentCandidates, googleCalendarSync, confirmationMail, staySyncFailed] =
     await Promise.all([
       inspectCustomerContact(booking.id),
       booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation
         ? listBookingPaymentCandidates(booking.id)
-        : Promise.resolve([]),
+        : awaitingFinalPayment
+          ? listFinalPaymentCandidates(booking.id)
+          : Promise.resolve([]),
       getGoogleCalendarBookingSyncView(booking.id),
       getBookingConfirmationMailStatus(booking.id),
       hasFailedStaySync(booking.id),
@@ -220,6 +253,9 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     contact.status === "differs" ||
     contact.status === "missing" ||
     Boolean(booking.bankPaymentOperation && booking.bankPaymentOperation.status !== "COMPLETED") ||
+    Boolean(
+      booking.finalPaymentOperation && booking.finalPaymentOperation.status !== "COMPLETED",
+    ) ||
     googleCalendarSync.status === "pending" ||
     googleCalendarSync.status === "failed" ||
     (booking.state === "CONFIRMED" && confirmationMail === "failed");
@@ -227,6 +263,14 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
     booking.bankPaymentOperation &&
     ["UNKNOWN", "BLOCKED", "FAILED"].includes(booking.bankPaymentOperation.status),
   );
+  const finalPaymentNeedsAttention = Boolean(
+    booking.finalPaymentOperation &&
+    ["UNKNOWN", "BLOCKED", "FAILED"].includes(booking.finalPaymentOperation.status),
+  );
+  const finalInvoice = booking.documents.find((document) => document.type === "FINAL_INVOICE");
+  const finalInvoiceDelivery = finalInvoice?.delivery?.status;
+  const finalContractDelivery =
+    booking.state === "REVIEWING_STAY" ? linkedEstimate?.delivery?.status : undefined;
   const progressSteps = [
     {
       id: "quote",
@@ -271,6 +315,36 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
           ? "done"
           : "pending",
     },
+    {
+      id: "finalContract",
+      status:
+        finalContractDelivery === "FAILED" || finalContractDelivery === "UNKNOWN"
+          ? "needsAttention"
+          : ["AWAITING_FINAL_PAYMENT", "COMPLETED"].includes(booking.state)
+            ? "done"
+            : "pending",
+    },
+    {
+      id: "finalPayment",
+      status: finalPaymentNeedsAttention
+        ? "needsAttention"
+        : booking.state === "COMPLETED" ||
+            (booking.finalPaymentOperation &&
+              !["PREPARED", "CONVERTED", "CONFIGURED", "APPROVED"].includes(
+                booking.finalPaymentOperation.stage,
+              ))
+          ? "done"
+          : "pending",
+    },
+    {
+      id: "finalInvoice",
+      status:
+        finalInvoiceDelivery === "UNKNOWN" || finalInvoiceDelivery === "FAILED"
+          ? "needsAttention"
+          : finalInvoiceDelivery === "ACCEPTED" || booking.state === "COMPLETED"
+            ? "done"
+            : "pending",
+    },
   ] as const;
   const showProgressChecklist = !["REJECTED", "CANCELLED"].includes(booking.state);
   const lifecycleIndex = (LIFECYCLE_PATH as readonly string[]).indexOf(booking.state);
@@ -292,6 +366,19 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         })
       : null;
   };
+  const stayReviewDetail = (details: unknown) => {
+    const parsed = stayReviewDetails.safeParse(details);
+    return parsed.success
+      ? t("operations.stayReview", {
+          before: parsed.data.headcount.before,
+          after: parsed.data.headcount.after,
+          deposit: t(
+            parsed.data.depositCredited ? "operations.depositCredited" : "operations.depositKept",
+          ),
+          balance: cents(parsed.data.balanceCents) ?? "",
+        })
+      : null;
+  };
   const estimateSent = Boolean(
     linkedEstimate?.sentAt || linkedEstimate?.delivery?.status === "ACCEPTED",
   );
@@ -305,7 +392,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         "estimate",
         estimateSent ? "resend" : "noResend",
         ...(booking.state === "AWAITING_PAYMENT" ? ["paymentWindow" as const] : []),
-        ...(["CONFIRMED", "INVOICED"].includes(booking.state) ? ["advanceKept" as const] : []),
+        ...(booking.state === "CONFIRMED" ? ["advanceKept" as const] : []),
       ];
   if (googleCalendarSync.status === "created") stayNotices.push("calendar");
   if (calendar?.link) stayNotices.push("calendarLink");
@@ -316,7 +403,42 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
         ? "actions.sendQuote"
         : "actions.resendQuote",
   );
+  // Calendar and job checks need a lock, so the service re-checks before deleting.
+  const canDelete =
+    actor.role === "ADMINISTRATOR" &&
+    bookingDeletionRefusal({
+      state: booking.state,
+      paymentCount: booking.payments.length,
+      hasBankPaymentOperation: booking.bankPaymentOperation !== null,
+      reconciliationProposalCount: 0,
+      invoiceIssuanceCount: booking.documentIssuances.length,
+      nonEstimateDocumentCount: booking.documents.filter((document) => document.type !== "ESTIMATE")
+        .length,
+      googleCalendarEventStatus: null,
+      activeJobCount: 0,
+    }) === null;
+
+  const canReopenStayReview = awaitingFinalPayment;
+
   const moreActions: BookingMoreActionsItem[] = [
+    ...(canReopenStayReview
+      ? [
+          {
+            id: "reopenStayReview",
+            label: t("finalSettlement.reopen"),
+            title: t("finalSettlement.reopen"),
+            description: t("finalSettlement.reopenDescription"),
+            content: (
+              <DecisionForm
+                action={startStayReviewAction}
+                bookingRequestId={booking.id}
+                label={t("finalSettlement.reopen")}
+                variant="secondary"
+              />
+            ),
+          },
+        ]
+      : []),
     ...(canEditStay
       ? [
           {
@@ -492,6 +614,26 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
           },
         ]
       : []),
+    ...(canDelete
+      ? [
+          {
+            id: "delete",
+            label: t("actions.delete"),
+            title: t("actions.delete"),
+            description: t("actions.deleteDescription"),
+            icon: <Trash2 aria-hidden="true" />,
+            destructive: true,
+            content: (
+              <DecisionForm
+                action={deleteBookingAction}
+                bookingRequestId={booking.id}
+                label={t("actions.deleteConfirm")}
+                variant="danger"
+              />
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -521,7 +663,16 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                 label={t("actions.approve")}
               />
             ) : null}
-            {booking.state === "AWAITING_PAYMENT" ? (
+            {booking.state === "CONFIRMED" ? (
+              <DecisionForm
+                action={startStayReviewAction}
+                bookingRequestId={booking.id}
+                label={t("finalSettlement.start")}
+              />
+            ) : null}
+            {["AWAITING_PAYMENT", "REVIEWING_STAY", "AWAITING_FINAL_PAYMENT"].includes(
+              booking.state,
+            ) ? (
               <Link
                 href="#payments-heading"
                 className="inline-flex min-h-10 items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -614,6 +765,14 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                   resumeAction={resumeBankPaymentAction}
                 />
               ) : null}
+              {booking.finalPaymentOperation &&
+              booking.finalPaymentOperation.status !== "COMPLETED" ? (
+                <PaymentOperationStatus
+                  operation={booking.finalPaymentOperation}
+                  resumeAction={resumeFinalPaymentAction}
+                  final
+                />
+              ) : null}
               {googleCalendarSync.status === "pending" || googleCalendarSync.status === "failed" ? (
                 <BookingCalendarSyncStatus
                   bookingRequestId={booking.id}
@@ -633,6 +792,170 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
       ) : null}
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-6">
+          <section id="customer-heading" aria-labelledby="customer-title">
+            <Card>
+              <CardHeader>
+                <CardTitle id="customer-title">{t("detail.customer")}</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+                  <dt className="text-muted-foreground">{t("detail.taxId")}</dt>
+                  <dd className="break-words">{booking.customer.taxId}</dd>
+                  <dt className="text-muted-foreground">{t("detail.email")}</dt>
+                  <dd className="break-all">{booking.customer.email}</dd>
+                  {booking.customer.phone ? (
+                    <>
+                      <dt className="text-muted-foreground">{t("detail.phone")}</dt>
+                      <dd>{booking.customer.phone}</dd>
+                    </>
+                  ) : null}
+                  {booking.customer.addressLine ? (
+                    <>
+                      <dt className="text-muted-foreground">{t("detail.address")}</dt>
+                      <dd className="break-words">
+                        {[
+                          booking.customer.addressLine,
+                          booking.customer.postalCode,
+                          booking.customer.city,
+                          booking.customer.province,
+                        ]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </dd>
+                    </>
+                  ) : null}
+                </dl>
+                <div className="flex flex-col gap-2 border-t pt-3 text-sm">
+                  <p className="font-medium">{t("holdedContact.title")}</p>
+                  {contact.status === "no_key" || contact.status === "unavailable" ? (
+                    <p className="text-muted-foreground">{t(`holdedContact.${contact.status}`)}</p>
+                  ) : null}
+                  {contact.status === "missing" ? (
+                    <>
+                      <ContactSyncButton
+                        action={createContactAction}
+                        bookingRequestId={booking.id}
+                        label={t("holdedContact.create")}
+                      />
+                    </>
+                  ) : null}
+                  {contact.status === "matches" ? (
+                    <p className="text-green-700 dark:text-green-400">
+                      {t("holdedContact.matches")}
+                    </p>
+                  ) : null}
+                  {contact.status === "differs" ? (
+                    <>
+                      <details className="rounded-md border p-3">
+                        <summary className="cursor-pointer font-medium">
+                          {t("holdedContact.showDifferences")}
+                        </summary>
+                        <div className="mt-3 flex flex-col gap-3">
+                          <table className="w-full text-left text-xs">
+                            <thead>
+                              <tr className="text-muted-foreground">
+                                <th scope="col" className="py-1">
+                                  {t("holdedContact.field")}
+                                </th>
+                                <th scope="col" className="py-1">
+                                  {t("holdedContact.ours")}
+                                </th>
+                                <th scope="col" className="py-1">
+                                  {t("holdedContact.theirs")}
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {contact.differences.map((difference) => (
+                                <tr key={difference.field} className="border-t">
+                                  <td className="py-1 text-muted-foreground">
+                                    {t(`holdedContact.fields.${difference.field}`)}
+                                  </td>
+                                  <td className="py-1">{difference.ours ?? "—"}</td>
+                                  <td className="py-1">{difference.theirs ?? "—"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                          <ContactSyncButton
+                            action={updateContactAction}
+                            bookingRequestId={booking.id}
+                            label={t("holdedContact.update")}
+                          />
+                        </div>
+                      </details>
+                    </>
+                  ) : null}
+                </div>
+              </CardContent>
+            </Card>
+          </section>
+
+          <section id="documents-heading" aria-labelledby="documents-title">
+            <Card>
+              <CardHeader>
+                <CardTitle id="documents-title">{t("detail.documents")}</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                {booking.documents.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t("detail.noDocuments")}</p>
+                ) : (
+                  <ul className="divide-y text-sm">
+                    {booking.documents.map((document) => (
+                      <li
+                        key={document.id}
+                        className="flex flex-wrap items-center gap-2 py-3 first:pt-0 last:pb-0"
+                      >
+                        <span className="font-medium">{t(`documentTypes.${document.type}`)}</span>
+                        {document.type === "ESTIMATE" ? (
+                          <>
+                            <Link
+                              href={`/contracts/${document.holdedId}`}
+                              className="hover:underline focus-visible:underline"
+                            >
+                              {document.documentNumber ?? t("detail.openEstimate")}
+                            </Link>
+                            <a
+                              href={holdedEstimateUrl(document.holdedId)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-muted-foreground hover:underline focus-visible:underline"
+                            >
+                              {t("detail.openInHolded")}
+                              <ExternalLink className="size-3.5" aria-hidden="true" />
+                            </a>
+                          </>
+                        ) : (
+                          <>
+                            {document.documentNumber ? (
+                              <span>{document.documentNumber}</span>
+                            ) : null}
+                            <a
+                              href={holdedInvoiceUrl(document.holdedId)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-muted-foreground hover:underline focus-visible:underline"
+                            >
+                              {t("detail.openInHolded")}
+                              <ExternalLink className="size-3.5" aria-hidden="true" />
+                            </a>
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {reserveInvoiceStatus && !reserveInvoiceNeedsAttention ? (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    {t(`detail.${reserveInvoiceStatus}`)}
+                  </p>
+                ) : null}
+              </CardContent>
+            </Card>
+          </section>
+        </div>
+
         <section aria-labelledby="progress-heading" className="min-w-0">
           <Card>
             <CardHeader>
@@ -682,103 +1005,6 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
           </Card>
         </section>
 
-        <section id="customer-heading" aria-labelledby="customer-title" className="min-w-0">
-          <Card>
-            <CardHeader>
-              <CardTitle id="customer-title">{t("detail.customer")}</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-                <dt className="text-muted-foreground">{t("detail.taxId")}</dt>
-                <dd className="break-words">{booking.customer.taxId}</dd>
-                <dt className="text-muted-foreground">{t("detail.email")}</dt>
-                <dd className="break-all">{booking.customer.email}</dd>
-                {booking.customer.phone ? (
-                  <>
-                    <dt className="text-muted-foreground">{t("detail.phone")}</dt>
-                    <dd>{booking.customer.phone}</dd>
-                  </>
-                ) : null}
-                {booking.customer.addressLine ? (
-                  <>
-                    <dt className="text-muted-foreground">{t("detail.address")}</dt>
-                    <dd className="break-words">
-                      {[
-                        booking.customer.addressLine,
-                        booking.customer.postalCode,
-                        booking.customer.city,
-                        booking.customer.province,
-                      ]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </dd>
-                  </>
-                ) : null}
-              </dl>
-              <div className="flex flex-col gap-2 border-t pt-3 text-sm">
-                <p className="font-medium">{t("holdedContact.title")}</p>
-                {contact.status === "no_key" || contact.status === "unavailable" ? (
-                  <p className="text-muted-foreground">{t(`holdedContact.${contact.status}`)}</p>
-                ) : null}
-                {contact.status === "missing" ? (
-                  <>
-                    <ContactSyncButton
-                      action={createContactAction}
-                      bookingRequestId={booking.id}
-                      label={t("holdedContact.create")}
-                    />
-                  </>
-                ) : null}
-                {contact.status === "matches" ? (
-                  <p className="text-green-700 dark:text-green-400">{t("holdedContact.matches")}</p>
-                ) : null}
-                {contact.status === "differs" ? (
-                  <>
-                    <details className="rounded-md border p-3">
-                      <summary className="cursor-pointer font-medium">
-                        {t("holdedContact.showDifferences")}
-                      </summary>
-                      <div className="mt-3 flex flex-col gap-3">
-                        <table className="w-full text-left text-xs">
-                          <thead>
-                            <tr className="text-muted-foreground">
-                              <th scope="col" className="py-1">
-                                {t("holdedContact.field")}
-                              </th>
-                              <th scope="col" className="py-1">
-                                {t("holdedContact.ours")}
-                              </th>
-                              <th scope="col" className="py-1">
-                                {t("holdedContact.theirs")}
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {contact.differences.map((difference) => (
-                              <tr key={difference.field} className="border-t">
-                                <td className="py-1 text-muted-foreground">
-                                  {t(`holdedContact.fields.${difference.field}`)}
-                                </td>
-                                <td className="py-1">{difference.ours ?? "—"}</td>
-                                <td className="py-1">{difference.theirs ?? "—"}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                        <ContactSyncButton
-                          action={updateContactAction}
-                          bookingRequestId={booking.id}
-                          label={t("holdedContact.update")}
-                        />
-                      </div>
-                    </details>
-                  </>
-                ) : null}
-              </div>
-            </CardContent>
-          </Card>
-        </section>
-
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
           <section id="payments-heading" aria-labelledby="payments-title">
             <Card>
@@ -820,6 +1046,64 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                     </dl>
                   </div>
                 )}
+                {booking.state === "REVIEWING_STAY" ? (
+                  <div className="flex flex-col gap-3 rounded-lg border p-4">
+                    <h3 className="text-sm font-medium">{t("finalSettlement.title")}</h3>
+                    {booking.unitPriceCents !== null &&
+                    booking.advanceCents !== null &&
+                    booking.depositCents !== null &&
+                    booking.payments.length > 0 ? (
+                      <FinalSettlementForm
+                        action={sendFinalContractAction}
+                        bookingRequestId={booking.id}
+                        startDate={booking.startDate.toISOString()}
+                        endDate={booking.endDate.toISOString()}
+                        headcount={booking.finalHeadcount ?? booking.headcount}
+                        unitPriceCents={booking.unitPriceCents}
+                        advanceCents={booking.advanceCents}
+                        depositCents={booking.depositCents}
+                        retryWarning={
+                          finalContractDelivery === "FAILED" || finalContractDelivery === "UNKNOWN"
+                        }
+                      />
+                    ) : (
+                      <p role="alert" className="text-sm">
+                        {t("errors.final_missing_terms")}
+                      </p>
+                    )}
+                  </div>
+                ) : null}
+                {booking.finalBalanceCents !== null &&
+                booking.finalStayTotalCents !== null &&
+                ["AWAITING_FINAL_PAYMENT", "COMPLETED"].includes(booking.state) ? (
+                  <div className="flex flex-col gap-2">
+                    <h3 className="text-sm font-medium">{t("finalSettlement.summary")}</h3>
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                      <dt className="text-muted-foreground">{t("finalSettlement.headcount")}</dt>
+                      <dd>{booking.finalHeadcount}</dd>
+                      <dt className="text-muted-foreground">{t("finalSettlement.stayTotal")}</dt>
+                      <dd>{cents(booking.finalStayTotalCents)}</dd>
+                      <dt className="text-muted-foreground">{t("finalSettlement.houseClean")}</dt>
+                      <dd>
+                        {t(
+                          booking.depositCredited
+                            ? "finalSettlement.depositCredited"
+                            : "finalSettlement.depositKept",
+                        )}
+                      </dd>
+                      <dt className="text-muted-foreground">{t("finalSettlement.balance")}</dt>
+                      <dd className="font-medium">{cents(booking.finalBalanceCents)}</dd>
+                    </dl>
+                  </div>
+                ) : null}
+                {awaitingFinalPayment ? (
+                  <BookingPaymentCandidates
+                    bookingRequestId={booking.id}
+                    candidates={paymentCandidates}
+                    confirmAction={confirmFinalPaymentCandidateAction}
+                    final
+                  />
+                ) : null}
                 {booking.state === "AWAITING_PAYMENT" && !booking.bankPaymentOperation ? (
                   <BookingPaymentCandidates
                     bookingRequestId={booking.id}
@@ -857,58 +1141,6 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
             </Card>
           </section>
 
-          <section id="documents-heading" aria-labelledby="documents-title">
-            <Card>
-              <CardHeader>
-                <CardTitle id="documents-title">{t("detail.documents")}</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                {booking.documents.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">{t("detail.noDocuments")}</p>
-                ) : (
-                  <ul className="divide-y text-sm">
-                    {booking.documents
-                      .filter((document) => document.type === "ESTIMATE" || document.documentNumber)
-                      .map((document) => (
-                        <li
-                          key={document.id}
-                          className="flex flex-wrap items-center gap-2 py-3 first:pt-0 last:pb-0"
-                        >
-                          <span className="font-medium">{t(`documentTypes.${document.type}`)}</span>
-                          {document.type === "ESTIMATE" ? (
-                            <>
-                              <Link
-                                href={`/contracts/${document.holdedId}`}
-                                className="hover:underline focus-visible:underline"
-                              >
-                                {document.documentNumber ?? t("detail.openEstimate")}
-                              </Link>
-                              <a
-                                href={holdedEstimateUrl(document.holdedId)}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-muted-foreground hover:underline focus-visible:underline"
-                              >
-                                {t("detail.openInHolded")}
-                                <ExternalLink className="size-3.5" aria-hidden="true" />
-                              </a>
-                            </>
-                          ) : document.documentNumber ? (
-                            <span>{document.documentNumber}</span>
-                          ) : null}
-                        </li>
-                      ))}
-                  </ul>
-                )}
-                {reserveInvoiceStatus && !reserveInvoiceNeedsAttention ? (
-                  <p role="status" className="text-sm text-muted-foreground">
-                    {t(`detail.${reserveInvoiceStatus}`)}
-                  </p>
-                ) : null}
-              </CardContent>
-            </Card>
-          </section>
-
           <Card>
             <CardContent className="pt-4">
               <BookingHistory
@@ -920,7 +1152,12 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                     createdAt: event.createdAt.toISOString(),
                     timeLabel: dateTimeFormat.format(event.createdAt),
                     actorLabel: event.actor?.name ?? null,
-                    detail: event.type === "STAY_CHANGED" ? stayChangeDetail(event.details) : null,
+                    detail:
+                      event.type === "STAY_CHANGED"
+                        ? stayChangeDetail(event.details)
+                        : event.type === "STAY_REVIEWED"
+                          ? stayReviewDetail(event.details)
+                          : null,
                   })),
                   ...(calendarCreation
                     ? [

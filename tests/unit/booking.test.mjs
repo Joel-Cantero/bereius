@@ -4,8 +4,10 @@ import { test } from "node:test";
 import {
   BookingPricingError,
   calculateFinalSettlement,
+  calculatePayableFinalSettlement,
   countNights,
 } from "../../modules/booking/services/pricing.ts";
+import { bookingDeletionRefusal } from "../../modules/booking/deletion.ts";
 import { bookingManagementSubject, stayDescription } from "../../modules/booking/wording.ts";
 
 const day = (date) => new Date(`${date}T00:00:00Z`);
@@ -36,6 +38,36 @@ test("uses the minimum billable headcount and credits amounts already paid", () 
   );
 });
 
+test("keeps the deposit when the house was not left clean", () => {
+  const settlement = calculatePayableFinalSettlement({
+    startDate: day("2027-06-01"),
+    endDate: day("2027-06-03"),
+    actualHeadcount: 40,
+    agreedUnitPriceCents: 2_500,
+    paidAdvanceCents: 42_500,
+    paidDepositCents: 20_000,
+    creditDeposit: false,
+  });
+  assert.equal(settlement.creditedDepositCents, 0);
+  assert.equal(settlement.balanceCents, 157_500);
+});
+
+test("refuses a final settlement with nothing left to collect", () => {
+  assert.throws(
+    () =>
+      calculatePayableFinalSettlement({
+        startDate: day("2027-06-01"),
+        endDate: day("2027-06-02"),
+        actualHeadcount: 30,
+        agreedUnitPriceCents: 2_000,
+        paidAdvanceCents: 40_000,
+        paidDepositCents: 20_000,
+        creditDeposit: true,
+      }),
+    (error) => error instanceof BookingPricingError && error.code === "no_balance",
+  );
+});
+
 test("keeps localized booking subjects and the Holded stay description format", () => {
   assert.deepEqual(["ca", "es", "en"].map(bookingManagementSubject), [
     "Gestió de reserves Berea",
@@ -46,4 +78,29 @@ test("keeps localized booking subjects and the Holded stay description format", 
     stayDescription(day("2027-01-05"), day("2027-01-07"), 30, "PC"),
     "05/01/27 - 07/01/27 - 30 persones PC",
   );
+});
+
+test("only allows deleting closed bookings without money or pending work", () => {
+  const clean = {
+    state: "CANCELLED",
+    paymentCount: 0,
+    hasBankPaymentOperation: false,
+    reconciliationProposalCount: 0,
+    invoiceIssuanceCount: 0,
+    nonEstimateDocumentCount: 0,
+    googleCalendarEventStatus: "DELETED",
+    activeJobCount: 0,
+  };
+  assert.equal(bookingDeletionRefusal(clean), null);
+  assert.equal(
+    bookingDeletionRefusal({ ...clean, state: "REJECTED", googleCalendarEventStatus: null }),
+    null,
+  );
+  assert.equal(bookingDeletionRefusal({ ...clean, state: "APPROVED" }), "state");
+  assert.equal(bookingDeletionRefusal({ ...clean, paymentCount: 1 }), "money");
+  assert.equal(bookingDeletionRefusal({ ...clean, hasBankPaymentOperation: true }), "money");
+  assert.equal(bookingDeletionRefusal({ ...clean, nonEstimateDocumentCount: 1 }), "money");
+  assert.equal(bookingDeletionRefusal({ ...clean, invoiceIssuanceCount: 1 }), "money");
+  assert.equal(bookingDeletionRefusal({ ...clean, googleCalendarEventStatus: "CREATED" }), "busy");
+  assert.equal(bookingDeletionRefusal({ ...clean, activeJobCount: 1 }), "busy");
 });

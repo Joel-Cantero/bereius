@@ -110,6 +110,26 @@ export function quoteNotes(input: {
   );
 }
 
+/** Notes of the final contract: the stay as it happened and what is left to pay. */
+export function finalSettlementNotes(input: {
+  startDate: Date;
+  endDate: Date;
+  headcount: number;
+  nights: number;
+  advanceCents: number;
+  creditedDepositCents: number;
+  balanceCents: number;
+}): string {
+  return (
+    `${stayPhrase(input.startDate, input.endDate, input.headcount, input.nights)} ` +
+    `Bestreta rebuda: ${euros(input.advanceCents)}. ` +
+    (input.creditedDepositCents > 0
+      ? `Dipòsit retornat: ${euros(input.creditedDepositCents)}. `
+      : "Dipòsit retingut. ") +
+    `Total pendent de pagament: ${euros(input.balanceCents)}`
+  );
+}
+
 export const DEPOSIT_LINE = {
   name: "Dipòsit",
   description: "Es retornarà un cop finalitzada l'estada i tot estigui en condicions.",
@@ -123,4 +143,9 @@ export const ADVANCE_LINE = {
 export const RECEIVED_ADVANCE_LINE = {
   name: "Bestreta",
   description: "Import rebut a compte del pressupost.",
+} as const;
+
+export const RETURNED_DEPOSIT_LINE = {
+  name: "Dipòsit retornat",
+  description: "La casa s'ha deixat en bones condicions.",
 } as const;

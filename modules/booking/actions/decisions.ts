@@ -48,6 +48,16 @@ export type DecisionActionState =
         | "calendar_sync"
         | "stay_busy"
         | "stay_calendar_failed"
+        | "delete_has_money"
+        | "delete_busy"
+        | "final_busy"
+        | "final_missing_terms"
+        | "final_invalid_headcount"
+        | "final_no_balance"
+        | "final_estimate_unverified"
+        | "final_incomplete_configuration"
+        | "final_delivery_failed"
+        | "final_delivery_unknown"
         | "unknown";
     };
 

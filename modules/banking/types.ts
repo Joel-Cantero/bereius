@@ -103,6 +103,7 @@ export interface BankMovementRow {
   direction: "income" | "expense";
   proposals: ReconciliationProposalSummary[];
   operation?: BankPaymentOperationSummary | null;
+  finalOperation?: BankPaymentOperationSummary | null;
 }
 
 export interface BankPaymentOperationSummary {
@@ -120,6 +121,8 @@ export interface BankPaymentOperationSummary {
 }
 
 export interface MovementBookingCandidate {
+  /** An advance confirms the booking; a final payment settles the balance after the stay. */
+  kind: "advance" | "final";
   bookingRequestId: string;
   customerName: string;
   startDate: string;

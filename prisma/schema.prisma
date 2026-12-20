@@ -50,8 +50,8 @@ model User {
   bankProposalsDecided       BankReconciliationProposal[] @relation("BankProposalsDecided")
   calendarBookingsLinked     CalendarBookingLink[]        @relation("CalendarBookingsLinked")
   calendarBookingAuditEvents CalendarBookingAuditEvent[]
-  customerSyncRuns            CustomerSyncRun[]
-  customerAdminEvents         CustomerAdminEvent[]
+  customerSyncRuns           CustomerSyncRun[]
+  customerAdminEvents        CustomerAdminEvent[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -152,7 +152,8 @@ enum BookingState {
   IN_REVIEW
   AWAITING_PAYMENT
   CONFIRMED
-  INVOICED
+  REVIEWING_STAY
+  AWAITING_FINAL_PAYMENT
   COMPLETED
   REJECTED
   CANCELLED
@@ -164,6 +165,8 @@ enum BookingAuditState {
   AWAITING_PAYMENT
   CONFIRMED
   INVOICED
+  REVIEWING_STAY
+  AWAITING_FINAL_PAYMENT
   COMPLETED
   REJECTED
   EXPIRED
@@ -304,27 +307,32 @@ model Customer {
 }
 
 model BookingRequest {
-  id             String       @id @default(cuid())
+  id                  String       @id @default(cuid())
   // Not unique alone: WordPress reuses entry ids after a database restore.
-  gravityEntryId String
-  customerId     String
-  state          BookingState @default(IN_REVIEW)
-  boardType      BoardType
+  gravityEntryId      String
+  customerId          String
+  state               BookingState @default(IN_REVIEW)
+  boardType           BoardType
   // Calendar dates, never timestamps: night counts must not depend on a time zone.
-  startDate      DateTime     @db.Date
-  endDate        DateTime     @db.Date
-  headcount      Int
+  startDate           DateTime     @db.Date
+  endDate             DateTime     @db.Date
+  headcount           Int
   // Person-nights actually billed, after the 30-place floor.
-  billableUnits  Int?
+  billableUnits       Int?
   // Amounts in integer cents; floating point never touches money.
-  unitPriceCents Int?
-  advanceCents   Int?
-  depositCents   Int?
-  paymentDueAt   DateTime?
-  submittedAt    DateTime
-  decidedAt      DateTime?
-  decidedById    String?
-  decisionReason String?
+  unitPriceCents      Int?
+  advanceCents        Int?
+  depositCents        Int?
+  // Final settlement, recorded once the operator has reviewed the stay.
+  finalHeadcount      Int?
+  depositCredited     Boolean?
+  finalStayTotalCents Int?
+  finalBalanceCents   Int?
+  paymentDueAt        DateTime?
+  submittedAt         DateTime
+  decidedAt           DateTime?
+  decidedById         String?
+  decisionReason      String?
 
   customer                    Customer                     @relation(fields: [customerId], references: [id], onDelete: Restrict)
   decidedBy                   User?                        @relation("BookingDecisions", fields: [decidedById], references: [id], onDelete: SetNull)
@@ -335,6 +343,7 @@ model BookingRequest {
   operationEvents             BookingOperationEvent[]
   bankReconciliationProposals BankReconciliationProposal[]
   bankPaymentOperation        BankPaymentOperation?
+  finalPaymentOperation       FinalPaymentOperation?
   calendarLink                CalendarBookingLink?
   googleCalendarEvent         GoogleCalendarBookingEvent?
   calendarAuditEvents         CalendarBookingAuditEvent[]
@@ -347,15 +356,15 @@ model BookingRequest {
 }
 
 model GoogleCalendarBookingEvent {
-  id               String                          @id @default(cuid())
-  bookingRequestId String                          @unique
-  calendarId       String                          @db.Text
-  eventId          String                          @db.VarChar(1024)
+  id               String                           @id @default(cuid())
+  bookingRequestId String                           @unique
+  calendarId       String                           @db.Text
+  eventId          String                           @db.VarChar(1024)
   status           GoogleCalendarBookingEventStatus @default(PENDING)
   lastFailureCode  String?
   syncedAt         DateTime?
-  createdAt        DateTime                        @default(now())
-  updatedAt        DateTime                        @updatedAt
+  createdAt        DateTime                         @default(now())
+  updatedAt        DateTime                         @updatedAt
 
   bookingRequest BookingRequest @relation(fields: [bookingRequestId], references: [id], onDelete: Cascade)
 
@@ -379,7 +388,7 @@ model CalendarBookingLink {
   createdAt        DateTime @default(now())
 
   bookingRequest BookingRequest @relation(fields: [bookingRequestId], references: [id], onDelete: Cascade)
-  linkedBy       User? @relation("CalendarBookingsLinked", fields: [linkedById], references: [id], onDelete: SetNull)
+  linkedBy       User?          @relation("CalendarBookingsLinked", fields: [linkedById], references: [id], onDelete: SetNull)
 
   @@unique([sourceKey, eventKey])
 }
@@ -390,17 +399,17 @@ enum CalendarBookingLinkAction {
 }
 
 model CalendarBookingAuditEvent {
-  id               String @id @default(cuid())
+  id               String                    @id @default(cuid())
   bookingRequestId String
   actorUserId      String?
   action           CalendarBookingLinkAction
-  eventTitle       String @db.Text
-  sourceKey        String @db.VarChar(64)
-  eventKey         String @db.VarChar(64)
-  createdAt        DateTime @default(now())
+  eventTitle       String                    @db.Text
+  sourceKey        String                    @db.VarChar(64)
+  eventKey         String                    @db.VarChar(64)
+  createdAt        DateTime                  @default(now())
 
   bookingRequest BookingRequest @relation(fields: [bookingRequestId], references: [id], onDelete: Cascade)
-  actor          User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  actor          User?          @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
 
   @@index([bookingRequestId, createdAt])
 }
@@ -481,14 +490,14 @@ model Payment {
 }
 
 model BookingAuditEvent {
-  id               String            @id @default(cuid())
+  id               String             @id @default(cuid())
   bookingRequestId String
   // Null for a system transition or if the operator later deleted their account.
   actorUserId      String?
   fromState        BookingAuditState?
   toState          BookingAuditState
   reason           String?
-  createdAt        DateTime          @default(now())
+  createdAt        DateTime           @default(now())
 
   bookingRequest BookingRequest @relation(fields: [bookingRequestId], references: [id], onDelete: Cascade)
   actor          User?          @relation("BookingAuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
@@ -509,6 +518,7 @@ enum BookingOperationEventType {
   CUSTOMER_CHANGED
   STAY_CHANGED
   ESTIMATE_UPDATED
+  STAY_REVIEWED
 }
 
 model BookingOperationEvent {
@@ -644,10 +654,11 @@ model BankMovement {
   createdAt        DateTime              @default(now())
   updatedAt        DateTime              @updatedAt
 
-  account   HoldedTreasuryAccount        @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  proposals BankReconciliationProposal[]
-  payment   Payment?
-  paymentOperation BankPaymentOperation?
+  account               HoldedTreasuryAccount        @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  proposals             BankReconciliationProposal[]
+  payment               Payment?
+  paymentOperation      BankPaymentOperation?
+  finalPaymentOperation FinalPaymentOperation?
 
   @@unique([accountId, holdedMovementId])
   @@index([bookingDate(sort: Desc), holdedMovementId])
@@ -657,6 +668,34 @@ model BankMovement {
 }
 
 model BankPaymentOperation {
+  id               String            @id @default(cuid())
+  bookingRequestId String            @unique
+  movementId       String            @unique
+  actorUserId      String
+  stage            BankPaymentStage  @default(PREPARED)
+  status           BankPaymentStatus @default(PENDING)
+  amountCents      Int
+  receivedAt       DateTime          @db.Date
+  reference        String?           @db.Text
+  contactId        String
+  estimateId       String
+  invoiceId        String?           @unique
+  collectionId     String?
+  lastFailureCode  String?
+  attemptedAt      DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  bookingRequest BookingRequest @relation(fields: [bookingRequestId], references: [id], onDelete: Restrict)
+  movement       BankMovement   @relation(fields: [movementId], references: [id], onDelete: Restrict)
+
+  @@index([status, updatedAt])
+}
+
+// The balance paid after the stay. Kept apart from the advance operation so
+// both payments, invoices and receipts stay independently auditable.
+model FinalPaymentOperation {
   id               String            @id @default(cuid())
   bookingRequestId String            @unique
   movementId       String            @unique

@@ -17,6 +17,7 @@ export async function getConsoleDashboard() {
         currency: "EUR",
         payment: null,
         paymentOperation: null,
+        finalPaymentOperation: null,
       },
     }),
     db.bookingRequest.count({
@@ -28,7 +29,7 @@ export async function getConsoleDashboard() {
     }),
     db.bookingRequest.findMany({
       where: {
-        state: { in: ["CONFIRMED", "INVOICED"] },
+        state: { in: ["CONFIRMED", "REVIEWING_STAY", "AWAITING_FINAL_PAYMENT"] },
         startDate: { gte: todayDate, lte: horizon },
       },
       orderBy: [{ startDate: "asc" }, { id: "asc" }],
