@@ -1316,6 +1316,18 @@
       "noDocuments": "Todavía no se ha emitido ningún documento.",
       "openEstimate": "Ver el presupuesto",
       "openInHolded": "Ver en Holded",
+      "unnumberedDocument": "Sin número",
+      "holdedLookup": {
+        "title": "Documentos de Holded sin vincular",
+        "description": "Busca en Holded presupuestos y facturas de este cliente que no están vinculados a ninguna reserva de bereius.",
+        "search": "Buscar en Holded",
+        "searching": "Buscando…",
+        "none": "No hay ningún documento de Holded de este cliente sin vincular.",
+        "numbersUpdated": "{count, plural, one {Se ha actualizado el número de un documento.} other {Se han actualizado los números de # documentos.}}",
+        "unnumbered": "Sin número",
+        "open": "Ver en Holded",
+        "types": { "estimate": "Presupuesto", "invoice": "Factura" }
+      },
       "deliveryUnknown": "Holded podría haber enviado este presupuesto, pero no ha confirmado el resultado. Compruébalo en Holded antes de realizar ninguna acción; no se volverá a enviar automáticamente.",
       "reserveInvoiceProcessing": "La factura de reserva está pendiente de emisión o envío.",
       "reserveInvoiceSent": "La factura de reserva está aprobada y enviada.",

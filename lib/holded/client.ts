@@ -576,6 +576,11 @@ export interface HoldedClient {
     options?: HoldedReadOptions,
   ): Promise<HoldedEstimateSummary[]>;
   /** Every estimate in the account, so an operator can find one without a booking. */
+  /** The same summary shape as estimates; `number` is null while the invoice is a draft. */
+  listInvoicesByContact(
+    contactId: string,
+    options?: HoldedReadOptions,
+  ): Promise<HoldedEstimateSummary[]>;
   listEstimates(): Promise<HoldedEstimateSummary[]>;
   getEstimate(
     estimateId: string,
@@ -1228,6 +1233,31 @@ export function createHoldedClient(
               .filter((item) => item.contact_id === contactId)
               .map(toEstimate)
           );
+        },
+        options,
+      );
+    },
+
+    listInvoicesByContact(contactId, options) {
+      return cachedHoldedRead(
+        `${credentialScope}:invoice:contact:${contactId}`,
+        HOLDED_DOCUMENT_READ_CACHE_MS,
+        async () => {
+          const query = new URLSearchParams({ contact_id: contactId, limit: "100" });
+          const payload = await request("GET", `/invoices?${query.toString()}`);
+          const parsed = z
+            .object({ items: z.array(estimateSummarySchema) })
+            .catchall(z.unknown())
+            .safeParse(payload);
+
+          if (!parsed.success) {
+            throw new HoldedError(
+              "malformed_response",
+              "Holded invoice list did not match the expected shape",
+            );
+          }
+
+          return parsed.data.items.filter((item) => item.contact_id === contactId).map(toEstimate);
         },
         options,
       );

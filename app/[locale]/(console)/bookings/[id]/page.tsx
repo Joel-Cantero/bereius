@@ -54,6 +54,7 @@ import {
 import { bookingDeletionRefusal } from "@/modules/booking/deletion";
 import { ContactSyncButton } from "@/modules/booking/components/contact-sync";
 import { CustomerChange } from "@/modules/booking/components/customer-change";
+import { HoldedDocumentLookup } from "@/modules/booking/components/holded-document-lookup";
 import { resendQuoteAction } from "@/modules/booking/actions/quotes";
 import {
   AdvanceEditor,
@@ -930,7 +931,11 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                           <>
                             {document.documentNumber ? (
                               <span>{document.documentNumber}</span>
-                            ) : null}
+                            ) : (
+                              <span className="text-muted-foreground">
+                                {t("detail.unnumberedDocument")}
+                              </span>
+                            )}
                             <a
                               href={holdedInvoiceUrl(document.holdedId)}
                               target="_blank"
@@ -951,6 +956,7 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
                     {t(`detail.${reserveInvoiceStatus}`)}
                   </p>
                 ) : null}
+                <HoldedDocumentLookup bookingRequestId={booking.id} />
               </CardContent>
             </Card>
           </section>

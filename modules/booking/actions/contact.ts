@@ -19,6 +19,10 @@ import {
   linkExistingEstimate,
   updateCustomerContact,
 } from "@/modules/booking/services/contact-sync";
+import {
+  type HoldedDocumentLookup,
+  lookupHoldedDocuments,
+} from "@/modules/booking/services/holded-documents";
 import { BookingPricingError } from "@/modules/booking/services/pricing";
 import { IntegrationSettingsError } from "@/modules/booking/services/settings";
 
@@ -71,6 +75,11 @@ const contractBookingSchema = z
     boardType: z.enum(["SELF_CATERING", "FULL_BOARD"]),
   })
   .refine((value) => value.endDate > value.startDate);
+
+export type HoldedDocumentLookupState =
+  | { status: "idle" }
+  | ({ status: "found" } & HoldedDocumentLookup)
+  | { status: "error"; reason: ContactErrorReason };
 
 export type ContractBookingState =
   | { status: "idle" }
@@ -268,5 +277,29 @@ export async function createBookingFromContractAction(
     }
   } catch (error) {
     return toErrorState(error);
+  }
+}
+
+/** Runs only when the operator asks, so the booking page never waits on Holded. */
+export async function lookupHoldedDocumentsAction(
+  _previous: HoldedDocumentLookupState,
+  formData: FormData,
+): Promise<HoldedDocumentLookupState> {
+  let bookingRequestId: string | undefined;
+  try {
+    await requireBookingActor();
+    ({ bookingRequestId } = bookingSchema.parse({
+      bookingRequestId: formData.get("bookingRequestId"),
+    }));
+    const lookup = await lookupHoldedDocuments(bookingRequestId);
+    if (lookup.numbersUpdated > 0) refresh(bookingRequestId);
+    return { status: "found", ...lookup };
+  } catch (error) {
+    const state = toErrorState(error);
+    logger.warn(
+      { event: "booking.holded_documents.lookup", bookingRequestId, reason: state.reason },
+      "holded document lookup failed",
+    );
+    return state;
   }
 }
