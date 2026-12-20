@@ -334,6 +334,7 @@ const estimateSummarySchema = z
     contact_id: z.string().nullish(),
     contact_name: z.string().nullish(),
     draft: z.boolean().nullish(),
+    from: z.object({ id: z.string(), doc_type: z.string() }).catchall(z.unknown()).nullish(),
   })
   .catchall(z.unknown());
 
@@ -400,6 +401,11 @@ function toEstimate(raw: z.infer<typeof estimateSummarySchema>): HoldedEstimateS
     contactId: raw.contact_id ?? null,
     contactName: raw.contact_name?.trim() || null,
     draft: raw.draft ?? null,
+    // Undefined when the payload omits the field, so callers can tell "no source" from "unknown".
+    source:
+      raw.from === undefined
+        ? undefined
+        : raw.from && { id: raw.from.id, docType: raw.from.doc_type },
   };
 }
 
@@ -548,6 +554,8 @@ export interface HoldedEstimateSummary {
   contactName: string | null;
   /** False once approved; Holded's `status` stays "pending" either way. */
   draft?: boolean | null;
+  /** The document this one was converted from, when Holded reports it. */
+  source?: { id: string; docType: string } | null;
 }
 
 export interface HoldedClient {
