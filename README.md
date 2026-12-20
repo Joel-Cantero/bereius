@@ -347,7 +347,7 @@ See the [bank payment recovery runbook](docs/bank-payment-reconciliation.md) and
 
 ## Database, backups & health
 
-- **Migrations**: versioned in `prisma/migrations/`; applied by the `migrate` service on deploy.
+- **Migrations**: versioned in `prisma/migrations/`; applied by the `migrate` service on deploy. Amplify applies the matching SQL files in `migrations/` instead, so every schema change needs both.
   Deployments create and gzip-verify a logical database backup before applying migrations.
 - **Persistent data**: the named volume `pgdata`.
 - **Backup / restore**: `pnpm db:backup:dev` creates a portable logical development dump and
