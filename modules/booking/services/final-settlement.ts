@@ -60,7 +60,12 @@ type SettlementBooking = {
   updatedAt: Date;
   advanceCents: number | null;
   depositCents: number | null;
-  customer: { holdedContactId: string | null; negotiatedServiceId: string | null };
+  customer: {
+    id: string;
+    taxId: string;
+    holdedContactId: string | null;
+    negotiatedServiceId: string | null;
+  };
   payments: readonly unknown[];
 };
 
@@ -93,7 +98,6 @@ async function loadTerms(
   config: HoldedConfig,
 ) {
   if (
-    !booking.customer.holdedContactId ||
     booking.advanceCents === null ||
     booking.advanceCents <= 0 ||
     booking.depositCents === null ||
@@ -102,9 +106,21 @@ async function loadTerms(
   ) {
     throw new FinalSettlementError("missing_terms");
   }
+  const storedContactId = booking.customer.holdedContactId;
+  // Customers linked to Holded outside bereius are matched by tax ID, as the contact panel does.
+  const contactId =
+    storedContactId ?? (await client.findContactByTaxId(booking.customer.taxId))?.id;
+  if (!contactId) throw new FinalSettlementError("missing_terms");
   const remote = await client.readEstimateDetail(estimateId);
-  if (remote.id !== estimateId || remote.contactId !== booking.customer.holdedContactId) {
+  if (remote.id !== estimateId || remote.contactId !== contactId) {
     throw new FinalSettlementError("estimate_unverified");
+  }
+  if (!storedContactId) {
+    // Delivery and the final payment read the stored link, so it is recorded once verified.
+    await db.customer.updateMany({
+      where: { id: booking.customer.id, holdedContactId: null },
+      data: { holdedContactId: contactId },
+    });
   }
   if (!config.advanceServiceId || !config.depositServiceId) {
     throw new FinalSettlementError("incomplete_configuration");
@@ -155,7 +171,7 @@ async function loadTerms(
       ]),
     )
     .digest("hex");
-  return { remote, kept, subtotalCents, match, replacements, tariffs, revision };
+  return { remote, contactId, kept, subtotalCents, match, replacements, tariffs, revision };
 }
 
 export async function getFinalSettlementTerms(booking: SettlementBooking, estimateId: string) {
@@ -439,7 +455,7 @@ export async function sendFinalContract(
   if (
     !updated ||
     updated.id !== estimate.holdedId ||
-    updated.contactId !== booking.customer.holdedContactId ||
+    updated.contactId !== terms.contactId ||
     updated.totalCents !== settlement.balanceCents
   ) {
     throw new FinalSettlementError("estimate_unverified");
