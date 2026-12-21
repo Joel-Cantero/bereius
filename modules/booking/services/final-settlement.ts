@@ -115,9 +115,9 @@ async function loadTerms(
     throw new FinalSettlementError("missing_terms");
   }
   const storedContactId = booking.customer.holdedContactId;
-  const remote = await client.readEstimateDetail(estimateId);
-  const contactId = remote.contactId;
-  if (remote.id !== estimateId) {
+  const document = await client.readEstimateDetail(estimateId);
+  const contactId = document.contactId;
+  if (document.id !== estimateId) {
     throw new FinalSettlementError("estimate_unverified", "estimate_id");
   }
   if (storedContactId && contactId !== storedContactId) {
@@ -142,23 +142,31 @@ async function loadTerms(
   if (!config.advanceServiceId || !config.depositServiceId) {
     throw new FinalSettlementError("incomplete_configuration");
   }
-  const { taxIncluded } = remote;
   const stayIds = new Set([
     ...Object.values(config.serviceIdsBySku),
     ...(config.negotiatedServiceId ? [config.negotiatedServiceId] : []),
     ...(booking.customer.negotiatedServiceId ? [booking.customer.negotiatedServiceId] : []),
   ]);
-  const entries = remote.items.map((line, index) => {
-    const rate = rateOf(line, taxIncluded);
-    return { line, rate, index, totalCents: settlementLineTotal(rate, line.units) };
-  });
-  const linesCents = entries.reduce((sum, entry) => sum + entry.totalCents, 0);
-  if (linesCents !== remote.totalCents) {
+  const priced = (taxIncluded: boolean) => {
+    const entries = document.items.map((line, index) => {
+      const rate = rateOf(line, taxIncluded);
+      return { line, rate, index, totalCents: settlementLineTotal(rate, line.units) };
+    });
+    return { taxIncluded, entries, cents: entries.reduce((sum, e) => sum + e.totalCents, 0) };
+  };
+  // Holded's tax_included flag does not always describe the stored line prices (estimates flagged
+  // tax-inclusive may hold net prices), so the reading that reproduces the total is used and
+  // written back explicitly.
+  const readings = [priced(document.taxIncluded), priced(!document.taxIncluded)];
+  const reading = readings.find((candidate) => candidate.cents === document.totalCents);
+  if (!reading) {
     throw new FinalSettlementError(
       "estimate_unverified",
-      `total: lines=${linesCents} estimate=${remote.totalCents} taxIncluded=${taxIncluded}`,
+      `total: lines=${readings.map((r) => `${r.cents}(taxIncluded=${r.taxIncluded})`).join("/")} estimate=${document.totalCents}`,
     );
   }
+  const { taxIncluded, entries } = reading;
+  const remote = { ...document, taxIncluded };
   const { kept, match, replacements } = classifySettlementLines(
     entries,
     stayIds,
