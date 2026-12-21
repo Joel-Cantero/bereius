@@ -701,23 +701,11 @@ function classify(outcome: ProviderHttpOutcome): HoldedError | null {
 }
 
 /**
- * Keeps Holded's validation message for a refused request, bounded, so the log
- * says which field it rejected without echoing the whole response.
+ * Keeps Holded's validation response for a refused request, bounded, so the
+ * log says which field it rejected.
  */
 export function holdedRejection(body: string | null): string | null {
-  if (!body) return null;
-  let text = body;
-  try {
-    const parsed: unknown = JSON.parse(body);
-    if (parsed && typeof parsed === "object") {
-      const { message, error, errors, info, detail } = parsed as Record<string, unknown>;
-      const picked = [message, error, errors, info, detail].filter((value) => value != null);
-      if (picked.length > 0) text = JSON.stringify(picked);
-    }
-  } catch {
-    // Not JSON: keep the raw text.
-  }
-  return text.replace(/\s+/gu, " ").trim().slice(0, 500) || null;
+  return body?.replace(/\s+/gu, " ").trim().slice(0, 800) || null;
 }
 
 function toCents(amount: number): number {
