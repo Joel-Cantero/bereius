@@ -700,6 +700,26 @@ function classify(outcome: ProviderHttpOutcome): HoldedError | null {
   return null;
 }
 
+/**
+ * Keeps Holded's validation message for a refused request, bounded, so the log
+ * says which field it rejected without echoing the whole response.
+ */
+export function holdedRejection(body: string | null): string | null {
+  if (!body) return null;
+  let text = body;
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (parsed && typeof parsed === "object") {
+      const { message, error, errors, info, detail } = parsed as Record<string, unknown>;
+      const picked = [message, error, errors, info, detail].filter((value) => value != null);
+      if (picked.length > 0) text = JSON.stringify(picked);
+    }
+  } catch {
+    // Not JSON: keep the raw text.
+  }
+  return text.replace(/\s+/gu, " ").trim().slice(0, 500) || null;
+}
+
 function toCents(amount: number): number {
   return Math.round(amount * 100);
 }
@@ -851,6 +871,9 @@ export function createHoldedClient(
         statusClass: outcome.kind === "response" ? outcome.statusClass : null,
         bodyTooLarge: outcome.kind === "response" && outcome.bodyTooLarge,
         durationMs: outcome.durationMs,
+        ...(outcome.kind === "response" && (outcome.status === 400 || outcome.status === 422)
+          ? { rejection: holdedRejection(outcome.body) }
+          : {}),
       },
       "Holded request completed",
     );

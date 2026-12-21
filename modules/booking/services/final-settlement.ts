@@ -48,6 +48,7 @@ export class FinalSettlementError extends Error {
       | "holded_unavailable"
       | "no_balance"
       | "estimate_unverified"
+      | "estimate_rejected"
       | "incomplete_configuration"
       | "delivery_failed"
       | "delivery_unknown",
@@ -193,15 +194,7 @@ async function loadTerms(
     throw new FinalSettlementError("incomplete_configuration");
   }
   const revision = createHash("sha256")
-    .update(
-      JSON.stringify([
-        remote,
-        tariffs,
-        booking.updatedAt,
-        booking.advanceCents,
-        booking.depositCents,
-      ]),
-    )
+    .update(JSON.stringify([remote, tariffs, booking.advanceCents, booking.depositCents]))
     .digest("hex");
   return { remote, contactId, kept, subtotalCents, match, replacements, tariffs, revision };
 }
@@ -475,19 +468,26 @@ export async function sendFinalContract(
     });
   });
 
-  await client.updateEstimate(estimate.holdedId, {
-    description,
-    notes: finalSettlementNotes({
-      startDate: booking.startDate,
-      endDate: booking.endDate,
-      units: command.units,
-      advanceCents: settlement.paidAdvanceCents,
-      creditedDepositCents: settlement.creditedDepositCents,
-      balanceCents: settlement.balanceCents,
-    }),
-    items,
-    taxIncluded,
-  });
+  try {
+    await client.updateEstimate(estimate.holdedId, {
+      description,
+      notes: finalSettlementNotes({
+        startDate: booking.startDate,
+        endDate: booking.endDate,
+        units: command.units,
+        advanceCents: settlement.paidAdvanceCents,
+        creditedDepositCents: settlement.creditedDepositCents,
+        balanceCents: settlement.balanceCents,
+      }),
+      items,
+      taxIncluded,
+    });
+  } catch (error) {
+    if (error instanceof HoldedError && error.code === "invalid_request") {
+      throw new FinalSettlementError("estimate_rejected", `holded_${error.code}: ${error.message}`);
+    }
+    throw error;
+  }
   const updated = await client.getEstimate(estimate.holdedId, { fresh: true });
   if (
     !updated ||

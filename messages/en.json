@@ -1659,6 +1659,7 @@
       "final_holded_unavailable": "The estimate cannot be read in Holded right now. Try again later.",
       "final_no_balance": "The settlement leaves nothing to collect. Handle the refund manually.",
       "final_estimate_unverified": "The estimate could not be verified in Holded (contact, stay line or total). Review it in Holded.",
+      "final_estimate_rejected": "Holded rejected the estimate update, so it was not sent. Check the estimate in Holded or try again later.",
       "final_incomplete_configuration": "Holded configuration is missing, so the estimate cannot be updated.",
       "final_delivery_failed": "The estimate was updated but could not be sent. Try again.",
       "final_delivery_unknown": "Holded may have sent the estimate but did not confirm the result. Check Holded before trying again.",
