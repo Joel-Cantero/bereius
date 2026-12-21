@@ -246,6 +246,25 @@ export function settlementLineTotal(rate: SettlementRate, units: number): number
   return netCents + roundCents((netCents * rate.vatPercent) / 10_000);
 }
 
+/**
+ * Holded's API rounds line prices to cents while the document keeps more precision (30.9092 is
+ * read as 30.91). With a single taxed line, its net unit price is recovered from the document
+ * subtotal; callers must still check the result against Holded's total.
+ */
+export function preciseNetLines<
+  T extends { price: number; units: number; taxes?: string[]; discount?: number },
+>(lines: readonly T[], subtotalCents: number | null): T[] | null {
+  if (subtotalCents === null || lines.some((line) => line.discount)) return null;
+  const taxed = lines.filter((line) => line.taxes?.some((tax) => /^s_iva_[1-9]\d?$/u.test(tax)));
+  if (taxed.length !== 1 || taxed[0].units <= 0) return null;
+  const otherCents = lines
+    .filter((line) => line !== taxed[0])
+    .reduce((sum, line) => sum + roundCents(line.units * line.price), 0);
+  const price = Number(((subtotalCents - otherCents) / 100 / taxed[0].units).toFixed(6));
+  if (!(price > 0) || Math.abs(price - taxed[0].price) >= 0.01) return null;
+  return lines.map((line) => (line === taxed[0] ? { ...line, price } : line));
+}
+
 export interface FinalSettlementInput {
   units: number;
   rate: SettlementRate;

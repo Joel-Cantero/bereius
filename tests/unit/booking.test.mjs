@@ -8,6 +8,7 @@ import {
   classifySettlementLines,
   countNights,
   documentLineRate,
+  preciseNetLines,
   quoteStay,
   resolveServiceSku,
 } from "../../modules/booking/services/pricing.ts";
@@ -126,6 +127,19 @@ test("refuses a final settlement with nothing left to collect", () => {
       }),
     (error) => error instanceof BookingPricingError && error.code === "no_balance",
   );
+});
+
+test("recovers the unrounded stay price from the Holded subtotal", () => {
+  const stay = { name: "Pensió completa", units: 50, price: 30.91, taxes: ["s_iva_10"] };
+  const deposit = { name: "Dipòsit", units: 1, price: 200, taxes: ["s_iva_nosujeto"] };
+
+  const lines = preciseNetLines([stay, deposit], 174_546);
+  assert.equal(lines?.[0].price, 30.9092);
+  assert.equal(lines?.[1], deposit);
+  // Two taxed lines, or a subtotal far from the rounded price, cannot be resolved.
+  assert.equal(preciseNetLines([stay, { ...stay }], 309_092), null);
+  assert.equal(preciseNetLines([stay], 160_000), null);
+  assert.equal(preciseNetLines([stay], null), null);
 });
 
 test("recognizes an imported stay by its concept and removes prior deductions on retry", () => {

@@ -471,6 +471,8 @@ export interface HoldedEstimateDetail {
   number: string | null;
   contactId: string;
   totalCents: number;
+  /** Net amount before tax; line prices are rounded to cents, the subtotal is not. */
+  subtotalCents: number | null;
   taxIncluded: boolean;
   items: HoldedDocumentLine[];
 }
@@ -1736,6 +1738,7 @@ export function createHoldedClient(
         document_number: z.string().nullish(),
         contact_id: z.string().min(1),
         total: decimal,
+        subtotal: decimal.nullish(),
         // Production documents may omit this flag; their line prices exclude tax.
         tax_included: z.boolean().optional(),
         lines: z.array(invoiceLineSchema.extend({ discount: decimal.nullish() })),
@@ -1762,6 +1765,7 @@ export function createHoldedClient(
         number: parsed.data.document_number?.trim() || null,
         contactId: parsed.data.contact_id,
         totalCents: toCents(amount(parsed.data.total)),
+        subtotalCents: parsed.data.subtotal == null ? null : toCents(amount(parsed.data.subtotal)),
         taxIncluded: parsed.data.tax_included ?? false,
         items: parsed.data.lines.map((line) => ({
           name: line.name ?? undefined,

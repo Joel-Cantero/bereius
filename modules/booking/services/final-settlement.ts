@@ -18,6 +18,7 @@ import {
   classifySettlementLines,
   settlementLineTotal,
   documentLineRate,
+  preciseNetLines,
   validFinalUnits,
   VAT_PERCENT,
 } from "@/modules/booking/services/pricing";
@@ -147,8 +148,8 @@ async function loadTerms(
     ...(config.negotiatedServiceId ? [config.negotiatedServiceId] : []),
     ...(booking.customer.negotiatedServiceId ? [booking.customer.negotiatedServiceId] : []),
   ]);
-  const priced = (taxIncluded: boolean) => {
-    const entries = document.items.map((line, index) => {
+  const priced = (taxIncluded: boolean, lines = document.items) => {
+    const entries = lines.map((line, index) => {
       const rate = rateOf(line, taxIncluded);
       return { line, rate, index, totalCents: settlementLineTotal(rate, line.units) };
     });
@@ -158,6 +159,8 @@ async function loadTerms(
   // tax-inclusive may hold net prices), so the reading that reproduces the total is used and
   // written back explicitly.
   const readings = [priced(document.taxIncluded), priced(!document.taxIncluded)];
+  const precise = preciseNetLines(document.items, document.subtotalCents);
+  if (precise) readings.push(priced(false, precise));
   const reading = readings.find((candidate) => candidate.cents === document.totalCents);
   if (!reading) {
     throw new FinalSettlementError(
