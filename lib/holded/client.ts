@@ -935,6 +935,18 @@ export function createHoldedClient(
     };
   }
 
+  // A PUT replaces every field it omits, and an omitted date becomes today, which Holded rejects
+  // as a "duplicate" number for an older estimate. Every full rewrite therefore sends them back.
+  async function estimateDates(estimateId: string) {
+    const parsed = z
+      .object({ date: z.string().min(1), due_date: z.string().nullish() })
+      .safeParse(await request("GET", `/estimates/${holdedProviderIdSchema.parse(estimateId)}`));
+    if (!parsed.success) {
+      throw new HoldedError("malformed_response", "Estimate date could not be read");
+    }
+    return { date: parsed.data.date, due_date: parsed.data.due_date ?? null };
+  }
+
   async function mutate(method: "POST" | "PUT", path: string, body: unknown): Promise<unknown> {
     const outcome = await execute({
       client: httpClient,
@@ -1795,6 +1807,8 @@ export function createHoldedClient(
       const schema = z.object({
         id: z.string(),
         contact_id: z.string(),
+        date: z.string().min(1),
+        due_date: z.string().nullish(),
         tax_included: z.boolean(),
         lines: z
           .array(
@@ -1838,6 +1852,8 @@ export function createHoldedClient(
         );
       try {
         await request("PUT", `/estimates/${estimateId}`, {
+          date: parsed.data.date,
+          due_date: parsed.data.due_date ?? null,
           tax_included: parsed.data.tax_included,
           items,
         });
@@ -1849,8 +1865,10 @@ export function createHoldedClient(
 
     async replaceEstimateLines(estimateId, items) {
       // Sending `items` replaces the whole collection; there is no line patch.
+      const dates = await estimateDates(estimateId);
       try {
         await request("PUT", `/estimates/${estimateId}`, {
+          ...dates,
           tax_included: TAX_INCLUDED,
           items: items.map(toLine),
         });
@@ -1860,8 +1878,10 @@ export function createHoldedClient(
     },
 
     async updateEstimate(estimateId, input) {
+      const dates = await estimateDates(estimateId);
       try {
         await request("PUT", `/estimates/${estimateId}`, {
+          ...dates,
           description: input.description,
           notes: input.notes,
           tax_included: input.taxIncluded ?? TAX_INCLUDED,
