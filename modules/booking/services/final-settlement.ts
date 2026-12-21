@@ -24,6 +24,7 @@ import {
 import { prepareAndDeliverEstimate } from "@/modules/booking/services/quoting";
 import {
   IntegrationSettingsError,
+  normalizeTaxId,
   resolveIntegration,
   type HoldedConfig,
 } from "@/modules/booking/services/settings";
@@ -107,15 +108,21 @@ async function loadTerms(
     throw new FinalSettlementError("missing_terms");
   }
   const storedContactId = booking.customer.holdedContactId;
-  // Customers linked to Holded outside bereius are matched by tax ID, as the contact panel does.
-  const contactId =
-    storedContactId ?? (await client.findContactByTaxId(booking.customer.taxId))?.id;
-  if (!contactId) throw new FinalSettlementError("missing_terms");
   const remote = await client.readEstimateDetail(estimateId);
-  if (remote.id !== estimateId || remote.contactId !== contactId) {
+  const contactId = remote.contactId;
+  if (remote.id !== estimateId || (storedContactId && contactId !== storedContactId)) {
     throw new FinalSettlementError("estimate_unverified");
   }
   if (!storedContactId) {
+    // Customers linked to Holded outside bereius: Holded may hold several contacts with the
+    // same tax ID, so the estimate's own contact must carry the customer's.
+    const contact = await client.getContact(contactId, { fresh: true });
+    if (
+      !contact?.taxId ||
+      normalizeTaxId(contact.taxId) !== normalizeTaxId(booking.customer.taxId)
+    ) {
+      throw new FinalSettlementError("estimate_unverified");
+    }
     // Delivery and the final payment read the stored link, so it is recorded once verified.
     await db.customer.updateMany({
       where: { id: booking.customer.id, holdedContactId: null },
