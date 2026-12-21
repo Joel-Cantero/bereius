@@ -406,11 +406,17 @@ export async function sendFinalContract(
       taxes: ["s_iva_nosujeto"],
     });
   }
+  // Holded's PDF design hides the VAT breakdown of tax-exclusive estimates and prints the net
+  // amount as "TOTAL", so the settlement is always written with tax-inclusive prices.
+  const written = taxIncluded
+    ? items
+    : items.map((line) => ({
+        ...line,
+        price: Number(((line.price * (100 + rateOf(line, false).vatPercent)) / 100).toFixed(6)),
+      }));
   if (
-    items.reduce(
-      (sum, line) => sum + settlementLineTotal(rateOf(line, taxIncluded), line.units),
-      0,
-    ) !== settlement.balanceCents
+    written.reduce((sum, line) => sum + settlementLineTotal(rateOf(line, true), line.units), 0) !==
+    settlement.balanceCents
   ) {
     throw new FinalSettlementError("estimate_unverified");
   }
@@ -479,13 +485,13 @@ export async function sendFinalContract(
         creditedDepositCents: settlement.creditedDepositCents,
         balanceCents: settlement.balanceCents,
       }),
-      items,
-      taxIncluded,
+      items: written,
+      taxIncluded: true,
     });
   } catch (error) {
     if (error instanceof HoldedError && error.code === "invalid_request") {
       // The lines carry no customer data, and Holded does not name the rejected field.
-      const sent = items.map(({ name, serviceId, accountId, units, price, discount, taxes }) => ({
+      const sent = written.map(({ name, serviceId, accountId, units, price, discount, taxes }) => ({
         name,
         serviceId,
         accountId,
@@ -496,7 +502,7 @@ export async function sendFinalContract(
       }));
       throw new FinalSettlementError(
         "estimate_rejected",
-        `holded_${error.code}: ${error.message}; taxIncluded=${taxIncluded}; items=${JSON.stringify(sent)}`,
+        `holded_${error.code}: ${error.message}; items=${JSON.stringify(sent)}`,
       );
     }
     throw error;
