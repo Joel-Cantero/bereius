@@ -1744,7 +1744,11 @@ export function createHoldedClient(
         await request("GET", `/estimates/${holdedProviderIdSchema.parse(estimateId)}`),
       );
       if (!parsed.success) {
-        throw new HoldedError("malformed_response", "Estimate lines could not be read");
+        const paths = parsed.error.issues.map((issue) => issue.path.join(".") || "(root)");
+        throw new HoldedError(
+          "malformed_response",
+          `Estimate lines could not be read: ${[...new Set(paths)].join(", ")}`,
+        );
       }
       function amount(value: string | number) {
         const parsed = parseDecimal(value);
