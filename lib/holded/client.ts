@@ -1736,7 +1736,8 @@ export function createHoldedClient(
         document_number: z.string().nullish(),
         contact_id: z.string().min(1),
         total: decimal,
-        tax_included: z.boolean(),
+        // Production documents may omit this flag; their line prices exclude tax.
+        tax_included: z.boolean().optional(),
         lines: z.array(invoiceLineSchema.extend({ discount: decimal.nullish() })),
       });
       const parsed = schema.safeParse(
@@ -1757,7 +1758,7 @@ export function createHoldedClient(
         number: parsed.data.document_number?.trim() || null,
         contactId: parsed.data.contact_id,
         totalCents: toCents(amount(parsed.data.total)),
-        taxIncluded: parsed.data.tax_included,
+        taxIncluded: parsed.data.tax_included ?? false,
         items: parsed.data.lines.map((line) => ({
           name: line.name ?? undefined,
           description: line.description ?? undefined,
