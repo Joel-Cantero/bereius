@@ -50,6 +50,8 @@ export class FinalSettlementError extends Error {
       | "incomplete_configuration"
       | "delivery_failed"
       | "delivery_unknown",
+    /** Non-identifying diagnostic for logs. */
+    readonly detail?: string,
   ) {
     super(code);
     this.name = "FinalSettlementError";
@@ -72,7 +74,12 @@ type SettlementBooking = {
 
 function rateOf(line: HoldedDocumentLine, taxIncluded: boolean) {
   const rate = documentLineRate(line, taxIncluded);
-  if (!rate) throw new FinalSettlementError("estimate_unverified");
+  if (!rate) {
+    throw new FinalSettlementError(
+      "estimate_unverified",
+      `line_rate: taxes=${(line.taxes ?? []).join("+") || "none"} discount=${line.discount ?? 0}`,
+    );
+  }
   return rate;
 }
 
@@ -110,8 +117,11 @@ async function loadTerms(
   const storedContactId = booking.customer.holdedContactId;
   const remote = await client.readEstimateDetail(estimateId);
   const contactId = remote.contactId;
-  if (remote.id !== estimateId || (storedContactId && contactId !== storedContactId)) {
-    throw new FinalSettlementError("estimate_unverified");
+  if (remote.id !== estimateId) {
+    throw new FinalSettlementError("estimate_unverified", "estimate_id");
+  }
+  if (storedContactId && contactId !== storedContactId) {
+    throw new FinalSettlementError("estimate_unverified", "contact_id");
   }
   if (!storedContactId) {
     // Customers linked to Holded outside bereius: Holded may hold several contacts with the
@@ -121,7 +131,7 @@ async function loadTerms(
       !contact?.taxId ||
       normalizeTaxId(contact.taxId) !== normalizeTaxId(booking.customer.taxId)
     ) {
-      throw new FinalSettlementError("estimate_unverified");
+      throw new FinalSettlementError("estimate_unverified", "contact_tax_id");
     }
     // Delivery and the final payment read the stored link, so it is recorded once verified.
     await db.customer.updateMany({
@@ -142,8 +152,12 @@ async function loadTerms(
     const rate = rateOf(line, taxIncluded);
     return { line, rate, index, totalCents: settlementLineTotal(rate, line.units) };
   });
-  if (entries.reduce((sum, entry) => sum + entry.totalCents, 0) !== remote.totalCents) {
-    throw new FinalSettlementError("estimate_unverified");
+  const linesCents = entries.reduce((sum, entry) => sum + entry.totalCents, 0);
+  if (linesCents !== remote.totalCents) {
+    throw new FinalSettlementError(
+      "estimate_unverified",
+      `total: lines=${linesCents} estimate=${remote.totalCents} taxIncluded=${taxIncluded}`,
+    );
   }
   const { kept, match, replacements } = classifySettlementLines(
     entries,
@@ -209,8 +223,13 @@ export async function getFinalSettlementTerms(booking: SettlementBooking, estima
       tariffs: terms.tariffs.map(({ sku, rate }) => ({ sku, rate })),
     };
   } catch (error) {
-    const code = settlementReadError(error).code;
-    logger.warn({ event: "booking_final_terms_failed", bookingRequestId: booking.id, code });
+    const { code, detail } = settlementReadError(error);
+    logger.warn({
+      event: "booking_final_terms_failed",
+      bookingRequestId: booking.id,
+      code,
+      detail,
+    });
     return { status: "error" as const, reason: `final_${code}` as const };
   }
 }
