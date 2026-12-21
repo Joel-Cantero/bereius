@@ -484,7 +484,20 @@ export async function sendFinalContract(
     });
   } catch (error) {
     if (error instanceof HoldedError && error.code === "invalid_request") {
-      throw new FinalSettlementError("estimate_rejected", `holded_${error.code}: ${error.message}`);
+      // The lines carry no customer data, and Holded does not name the rejected field.
+      const sent = items.map(({ name, serviceId, accountId, units, price, discount, taxes }) => ({
+        name,
+        serviceId,
+        accountId,
+        units,
+        price,
+        discount,
+        taxes,
+      }));
+      throw new FinalSettlementError(
+        "estimate_rejected",
+        `holded_${error.code}: ${error.message}; taxIncluded=${taxIncluded}; items=${JSON.stringify(sent)}`,
+      );
     }
     throw error;
   }
