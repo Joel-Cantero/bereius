@@ -59,6 +59,7 @@ export type DecisionActionState =
         | "final_holded_unavailable"
         | "final_no_balance"
         | "final_estimate_unverified"
+        | "final_estimate_rejected"
         | "final_incomplete_configuration"
         | "final_delivery_failed"
         | "final_delivery_unknown"

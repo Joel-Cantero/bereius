@@ -92,7 +92,14 @@ export async function sendFinalContractAction(
     });
   } catch (error) {
     const reason = errorReason(error);
-    logger.warn({ event: "booking_final_contract_failed", reason }, "final contract not sent");
+    logger.warn(
+      {
+        event: "booking_final_contract_failed",
+        reason,
+        detail: error instanceof FinalSettlementError ? error.detail : undefined,
+      },
+      "final contract not sent",
+    );
     revalidateBooking();
     return { status: "error", reason };
   }

@@ -1674,6 +1674,7 @@
       "final_holded_unavailable": "Ahora no se puede leer el presupuesto en Holded. Vuelve a intentarlo más tarde.",
       "final_no_balance": "La liquidación no deja ningún importe por cobrar. Gestiona la devolución manualmente.",
       "final_estimate_unverified": "No se ha podido verificar el presupuesto en Holded (contacto, línea de la estancia o total). Revísalo en Holded.",
+      "final_estimate_rejected": "Holded ha rechazado la actualización del presupuesto, así que no se ha enviado. Revisa el presupuesto en Holded o vuelve a intentarlo más tarde.",
       "final_incomplete_configuration": "Falta configuración de Holded para actualizar el presupuesto.",
       "final_delivery_failed": "El presupuesto se ha actualizado, pero no se ha podido enviar. Vuelve a intentarlo.",
       "final_delivery_unknown": "Holded podría haber enviado el presupuesto, pero no ha confirmado el resultado. Compruébalo en Holded antes de volver a intentarlo.",
