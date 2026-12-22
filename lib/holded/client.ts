@@ -1597,7 +1597,7 @@ export function createHoldedClient(
         notes: input.notes,
         language: input.language,
         currency: "EUR",
-        tax_included: TAX_INCLUDED,
+        tax_included: false,
         number_line_id: input.numberingSeriesId,
         payment_method_id: input.paymentMethodId,
         items: input.items.map(toLine),
@@ -1869,7 +1869,7 @@ export function createHoldedClient(
       try {
         await request("PUT", `/estimates/${estimateId}`, {
           ...dates,
-          tax_included: TAX_INCLUDED,
+          tax_included: false,
           items: items.map(toLine),
         });
       } finally {

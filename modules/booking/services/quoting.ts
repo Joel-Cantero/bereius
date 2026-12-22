@@ -23,8 +23,8 @@ import { paymentDeadlineFrom } from "@/modules/booking/services/payment-deadline
 import {
   calculateConfirmationAmounts,
   documentLineRate,
+  grossUnitPriceCents,
   quoteStay,
-  settlementLineTotal,
   type StayQuote,
 } from "@/modules/booking/services/pricing";
 import { resolveIntegration, type HoldedConfig } from "@/modules/booking/services/settings";
@@ -625,6 +625,7 @@ async function generateQuote(
       booking.stayRate === null ? null : requireStayRate(booking.stayRate),
       estimateId,
     );
+    let draftStayLine: HoldedDocumentLine | undefined;
     if (existingEstimateIsDraft && stored && stored.source !== "estimate") {
       // Initial generation may have stopped before replacing the draft's lines.
       const { quote: priced, stayLine } = await priceStay(
@@ -634,7 +635,7 @@ async function generateQuote(
         config,
       );
       quote = priced;
-      await client.replaceEstimateLines(estimateId, [stayLine]);
+      draftStayLine = stayLine;
     } else {
       const [agreed, deposit] = await Promise.all([
         readEstimateStay(
@@ -649,11 +650,21 @@ async function generateQuote(
       ]);
       quote = {
         units: agreed.match.line.units,
-        unitPriceCents: settlementLineTotal(agreed.match.rate, 1),
+        unitPriceCents: grossUnitPriceCents(agreed.match.rate),
         stayTotalCents: agreed.remote.totalCents,
         ...calculateConfirmationAmounts(agreed.remote.totalCents, deposit.priceCents),
       };
     }
+    // The existing document's notes were generated from the recorded total.
+    if (
+      stored &&
+      stored.source !== "estimate" &&
+      existingEstimate.totalCents !== null &&
+      existingEstimate.totalCents !== quote.stayTotalCents
+    ) {
+      throw new StayRateError("stay_rate_estimate_unverified");
+    }
+    if (draftStayLine) await client.replaceEstimateLines(estimateId, [draftStayLine]);
     await recordBookingOperation(booking.id, "ESTIMATE_REUSED");
     if (existingEstimateIsDraft) {
       await client.approveEstimate(estimateId);

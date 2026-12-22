@@ -427,11 +427,11 @@ Rates per person and night, as published:
 | Self-catering (`dc`) | 18 EUR | 16 EUR | 15 EUR | 13 EUR |
 | Full board (`pc`) | 34 EUR | 32 EUR | 30 EUR | 29 EUR |
 
-This table is documentation only. Bereius reads and saves the applicable Holded service rate when
-it imports a booking request, including the unit price, service reference, tax treatment and
-capture time. A later catalogue or headcount-band change does not change the rate used by the
-first estimate or by corrections to that estimate. Units and the amount due are recalculated
-according to the stay and existing payment rules.
+The table shows VAT-inclusive rates for reference only. Bereius reads and saves the applicable net
+Holded service rate when it imports a booking request, including the unit price, service reference,
+tax treatment and capture time. A later catalogue or headcount-band change does not change the rate
+used by the first estimate or by corrections to that estimate. Units and the amount due are
+recalculated according to the stay and existing payment rules.
 
 A small set of customers, identified by tax identifier, is billed against a single negotiated
 service regardless of headcount and board type. In the workflow this list is hardcoded in an
@@ -459,11 +459,11 @@ The deposit is refunded within seven working days of the stay ending.
 
 ### Monetary handling
 
-Amounts are held as integer minor units or an exact decimal type, never as floating point. The
-application creates Holded documents with tax-inclusive prices, so the VAT-bearing advance line
-uses the agreed gross amount without dividing it by `1.10`. When checking a historical
-tax-exclusive invoice, the application converts its taxable line to a gross amount and rounds
-explicitly to integer cents before comparison.
+Amounts are held as integer minor units or an exact decimal type. For a catalogue-based estimate,
+Bereius multiplies the net rate by the billable units, rounds the line base to cents, and adds 10%
+VAT rounded to cents. It verifies the resulting total against Holded before sending. The reserve
+invoice's VAT-bearing advance line is likewise submitted net; the invoice is checked against the
+gross amount actually received.
 
 ## Calendar synchronisation
 

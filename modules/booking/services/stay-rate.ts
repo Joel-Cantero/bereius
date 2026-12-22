@@ -78,7 +78,7 @@ async function catalogueRate(
     accountId,
     label: name ?? null,
     price: String(price),
-    taxIncluded: true,
+    taxIncluded: false,
     taxes: [`s_iva_${VAT_PERCENT}`],
     discount: 0,
     source,
