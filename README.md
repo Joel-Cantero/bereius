@@ -284,6 +284,10 @@ on approval. A bank-backed payment selection creates the linked reserve invoice.
   `BOOKING_SECRET_KEY` to the derived key.
 - **Booking mail is a separate channel.** Operational notices are sent over the configured SMTP
   mailbox, independently of the account mail provider; commercial documents are delivered by Holded.
+- **Stay catalogue prices exclude VAT.** Bereius adds 10% VAT to the rounded line base and only
+  sends a new estimate after verifying the exact total in Holded. If a previously created
+  estimate shows a different total than Bereius had recorded, review its payment notes in
+  Holded before refreshing the linked estimate and sending it from the booking.
 
 The lifecycle, the pricing rules and the delivery phases are specified in
 [`specs/20260909-project-specification/spec.md`](specs/20260909-project-specification/spec.md).

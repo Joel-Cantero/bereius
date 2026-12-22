@@ -160,7 +160,7 @@ export function quoteStay(input: StayQuoteInput): StayQuote {
     nights,
     billableHeadcount: billable,
     units,
-    unitPriceCents: settlementLineTotal(input.rate, 1),
+    unitPriceCents: grossUnitPriceCents(input.rate),
     stayTotalCents,
     ...confirmation,
   };
@@ -236,6 +236,11 @@ export function documentLineRate(
 function roundCents(amount: number): number {
   const scaled = Math.abs(amount) * 100;
   return Math.sign(amount) * Math.round(scaled + Number.EPSILON * scaled);
+}
+
+export function grossUnitPriceCents(rate: SettlementRate): number {
+  const amount = rate.price * (1 - rate.discount / 100);
+  return roundCents(rate.taxIncluded ? amount : amount * (1 + rate.vatPercent / 100));
 }
 
 /** Holded keeps more precision than the PDF displays. Round the line base and VAT, not the unit. */
